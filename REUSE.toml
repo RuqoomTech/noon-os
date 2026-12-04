@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 RuqoomTech
 # SPDX-License-Identifier: Apache-2.0
 #
-# Licensing for files that cannot carry an SPDX header (binary assets and similar).
-# Files with their own header keep it ("closest" precedence).
-# symbian/** gets its EPL entry in task 0.3, once the upstream EPL version is confirmed.
+# Licensing for files that cannot carry an SPDX header (binary assets and upstream
+# Symbian files, whose headers are plain text). When several annotations match a file,
+# the last one wins. "closest": a file's own SPDX header, if any, is used first.
 
 version = 1
 
@@ -12,3 +12,33 @@ path = ["**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.ico", "**/*.bin"]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 RuqoomTech"
 SPDX-License-Identifier = "Apache-2.0"
+
+# Upstream Symbian^3 packages: Eclipse Public License v1.0 (ADR 0006).
+# Noon OS's own files under symbian/ (README.md, UPSTREAM.md) carry Apache-2.0 headers.
+[[annotations]]
+path = ["symbian/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Nokia Corporation and/or its subsidiary(-ies)"
+SPDX-License-Identifier = "EPL-1.0"
+
+# kernelhwsrv: ARM's exception-handling specimen code, under its own licence
+# (kernel/eka/compsupp/ARM EABI LICENCE.txt, copied to LICENSES/LicenseRef-ARM-EABI.txt).
+[[annotations]]
+path = [
+  "symbian/kernelhwsrv/kernel/eka/compsupp/aehabi/**",
+  "symbian/kernelhwsrv/kernel/eka/compsupp/ARM EABI LICENCE.txt",
+]
+precedence = "override"
+SPDX-FileCopyrightText = ["ARM Limited", "Nokia Corporation and/or its subsidiary(-ies)"]
+SPDX-License-Identifier = "LicenseRef-ARM-EABI"
+
+# kernelhwsrv: third-party binaries kept unchanged; Noon OS grants no rights (ADR 0006).
+[[annotations]]
+path = [
+  "symbian/kernelhwsrv/kernel/eka/compsupp/rt_*.zip",
+  "symbian/kernelhwsrv/kerneltest/e32test/usb/t_usb_win/bin_distribution/devcon.exe",
+  "symbian/kernelhwsrv/kerneltest/e32test/usb/t_usb_win/bin_distribution/tusbwin.sys",
+]
+precedence = "override"
+SPDX-FileCopyrightText = ["ARM Limited", "Microsoft Corporation", "Thesycon GmbH"]
+SPDX-License-Identifier = "LicenseRef-Upstream-ThirdParty"

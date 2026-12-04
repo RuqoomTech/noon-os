@@ -19,3 +19,10 @@
 *.elf binary
 *.ttf binary
 *.otf binary
+
+# Upstream Symbian packages are stored byte-for-byte (mostly CRLF): no line-ending
+# conversion, so diffs against upstream show only Noon OS changes (ADR 0006).
+symbian/** -text -eol
+# Noon OS's own files under symbian/ are normal text.
+symbian/README.md text eol=lf
+symbian/*/UPSTREAM.md text eol=lf
