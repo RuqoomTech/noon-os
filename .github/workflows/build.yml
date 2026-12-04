@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 RuqoomTech
+# SPDX-License-Identifier: Apache-2.0
+
+# Installs the pinned toolchain on Windows and Linux and runs scripts/env-check.py,
+# including the AArch64 smoke build (ADR 0005).
+name: build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  LLVM_VERSION: "23.1.7"
+  LLVM_MSI_SHA256: "cd0b22824b56c238f1049d87d62e849469b1cc8e8101b594e1d96d66d12ddbac"
+
+jobs:
+  env-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      # Actions are pinned to commit hashes; the tag is in the comment.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install Python tools (reuse, ninja)
+        run: python -m pip install -r scripts/requirements.txt ninja==1.13.2
+
+      # Same MSI as the local winget install, checked against its release checksum and
+      # unpacked (msiexec /a) into a private folder, so the runner's own LLVM is not used.
+      - name: Install LLVM (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = Join-Path $env:RUNNER_TEMP "LLVM-$env:LLVM_VERSION-win64.msi"
+          $url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-$env:LLVM_VERSION/LLVM-$env:LLVM_VERSION-win64.msi"
+          Invoke-WebRequest -Uri $url -OutFile $msi
+          $hash = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:LLVM_MSI_SHA256) { throw "LLVM MSI checksum mismatch: $hash" }
+          $dest = Join-Path $env:RUNNER_TEMP "llvm"
+          $proc = Start-Process msiexec.exe -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$dest`"" -Wait -PassThru -NoNewWindow
+          if ($proc.ExitCode -ne 0) { throw "msiexec failed: $($proc.ExitCode)" }
+          $clang = Get-ChildItem $dest -Recurse -Filter clang.exe | Select-Object -First 1
+          if (-not $clang) { throw "clang.exe not found after unpacking" }
+          $clang.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      # apt.llvm.org, LLVM 23 for Ubuntu 24.04 (noble).
+      - name: Install LLVM (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc > /dev/null
+          echo "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-23 main" | sudo tee /etc/apt/sources.list.d/llvm-23.list
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang-23 lld-23 llvm-23 clang-tidy-23
+          echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
+
+      - name: env-check
+        run: python scripts/env-check.py --profile ci

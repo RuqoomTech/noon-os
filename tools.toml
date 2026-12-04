@@ -1,0 +1,118 @@
+# SPDX-FileCopyrightText: 2026 RuqoomTech
+# SPDX-License-Identifier: Apache-2.0
+#
+# Pinned host tools for Noon OS (ADR 0005). Checked by scripts/env-check.py.
+#
+# Fields per tool:
+#   command      executable name looked up on PATH
+#   windows_path full path used on Windows instead of PATH (MSYS2 tools)
+#   venv         also look in the repo's .venv first
+#   args         arguments that print the version
+#   pattern      regex whose first group is the version (default: first X.Y[.Z])
+#   expect       pinned version
+#   match        exact | minor | major | min   (how strictly `expect` must match)
+#   profiles     where the tool is required: local (this PC), ci (GitHub runners)
+#   source       where the pinned build comes from (documentation only)
+#
+# Search order: .venv (if venv) -> windows_path (Windows) -> PATH -> extra_dirs.
+# Python itself is checked by env-check.py: 3.11 or newer.
+
+[search]
+# Searched after PATH, so a fresh install is found before PATH is refreshed.
+windows_extra_dirs = ['C:\Program Files\LLVM\bin']
+linux_extra_dirs = ["/usr/lib/llvm-23/bin"]
+
+[tools.clang]
+command = "clang"
+args = ["--version"]
+expect = "23.1.7"
+match = "minor"
+profiles = ["local", "ci"]
+source = "winget LLVM.LLVM 23.1.7 (llvm.org); CI: same MSI / apt.llvm.org 23"
+
+[tools.ld-lld]
+command = "ld.lld"
+args = ["--version"]
+expect = "23.1.7"
+match = "minor"
+profiles = ["local", "ci"]
+source = "LLVM"
+
+[tools.llvm-objcopy]
+command = "llvm-objcopy"
+args = ["--version"]
+expect = "23.1.7"
+match = "minor"
+profiles = ["local", "ci"]
+source = "LLVM"
+
+[tools.llvm-readelf]
+command = "llvm-readelf"
+args = ["--version"]
+expect = "23.1.7"
+match = "minor"
+profiles = ["local", "ci"]
+source = "LLVM"
+
+[tools.clang-tidy]
+command = "clang-tidy"
+args = ["--version"]
+expect = "23.1.7"
+match = "minor"
+profiles = ["local", "ci"]
+source = "LLVM"
+
+[tools.ninja]
+command = "ninja"
+args = ["--version"]
+expect = "1.11"
+match = "min"
+profiles = ["local", "ci"]
+source = "already installed (Scoop 1.13.2); CI: runner package"
+
+[tools.reuse]
+command = "reuse"
+venv = true
+args = ["--version"]
+pattern = 'version (\d+\.\d+\.\d+)'
+expect = "6.3.0"
+match = "exact"
+profiles = ["local", "ci"]
+source = "pip, scripts/requirements.txt"
+
+[tools.qemu-system-aarch64]
+command = "qemu-system-aarch64"
+windows_path = 'C:\msys64\mingw64\bin\qemu-system-aarch64.exe'
+args = ["--version"]
+expect = "11.1"
+match = "min"
+profiles = ["local"]
+source = "MSYS2 mingw-w64-x86_64-qemu"
+
+[tools.dtc]
+command = "dtc"
+windows_path = 'C:\msys64\mingw64\bin\dtc.exe'
+args = ["--version"]
+expect = "1.8.1"
+match = "minor"
+profiles = ["local"]
+source = "MSYS2 mingw-w64-x86_64-dtc"
+
+[tools.lz4]
+command = "lz4"
+windows_path = 'C:\msys64\mingw64\bin\lz4.exe'
+args = ["--version"]
+pattern = 'v(\d+\.\d+\.\d+)'
+expect = "1.10.0"
+match = "minor"
+profiles = ["local"]
+source = "MSYS2 mingw-w64-x86_64-lz4"
+
+[tools.adb]
+command = "adb"
+args = ["--version"]
+pattern = 'Version (\d+\.\d+\.\d+)'
+expect = "37.0.3"
+match = "major"
+profiles = ["local"]
+source = "winget Google.PlatformTools 37.0.3"
