@@ -27,26 +27,34 @@ State on 2026-12-04: `LongPathsEnabled` is already 1; `core.longpaths` is not se
 
 ## 2. Build tools
 
-Needed: Git, Python 3.11+, LLVM (clang, lld, llvm-objcopy), Ninja, QEMU
-(`qemu-system-aarch64`), dtc (device-tree compiler), lz4, the `reuse` tool, and
-Android platform-tools (`adb`).
+The pinned versions live in `tools.toml`; ADR 0005 explains the choices.
 
-Task 0.2 chooses one package manager for these (winget, Scoop or MSYS2) and records it
-as an ADR. Do not install LLVM before then, so we do not end up with two copies.
+| Tool | Version | From |
+| --- | --- | --- |
+| LLVM (clang, lld, llvm-objcopy, llvm-readobj, clang-tidy) | 23.1.7 | winget `LLVM.LLVM` |
+| adb (Android platform-tools) | 37.0.3 | winget `Google.PlatformTools` |
+| Ninja | 1.11 or newer | winget, Scoop or MSYS2 |
+| QEMU, dtc, lz4 | 11.1+, 1.8.1, 1.10.0 | MSYS2, called by full path |
+| reuse | 6.3.0 | pip, into the repo's `.venv` |
+| Python | 3.11 or newer | python.org, run as `py -3` |
 
-State on 2026-12-04:
+`scripts\setup-windows.ps1` prints every install command; it does not run them:
 
-| Tool | Found |
-| --- | --- |
-| Git | 2.56, Git for Windows |
-| Python | `py` launcher present. `python` on PATH points at another tool's private venv |
-| Ninja | Scoop |
-| QEMU | MSYS2 (`C:\msys64\mingw64\bin`) |
-| GitHub CLI | Yes |
-| clang, lld, reuse, adb | Missing |
+```
+powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
+```
 
-Use `py -3` (the Python launcher) for Noon OS scripts until task 0.2 settles which
-Python is on PATH.
+Then check the machine:
+
+```
+py -3 scripts\env-check.py
+```
+
+It prints each tool's version and location, warns about extra copies on PATH, and
+builds a tiny AArch64 program with the kernel's compiler flags.
+
+Use `py -3` for Noon OS scripts: on this PC, `python` on PATH points at another
+tool's private venv.
 
 ## 3. Claude Code
 

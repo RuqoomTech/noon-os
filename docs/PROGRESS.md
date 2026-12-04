@@ -13,7 +13,7 @@ Gate: kernel audited, platform inventory done, exception level known.
 | # | Task | Status | Notes |
 | --- | --- | --- | --- |
 | 0.1 | Repo foundation (layout, REUSE licensing, README, CONTRIBUTING, lint CI) | Done | Public at github.com/RuqoomTech/noon-os |
-| 0.2 | Build environment (native Windows toolchain, env check, Windows + Linux CI) | Not started | Picks the package manager |
+| 0.2 | Build environment (native Windows toolchain, env check, Windows + Linux CI) | Done | ADR 0005; LLVM 23.1 |
 | 0.3 | Import kernelhwsrv and audit it | Not started | Confirms the EPL version |
 | 0.3b | Platform inventory (everything Avkon needs: source, binary-only, missing) | Not started | Fonts, codecs, artwork, Arabic support |
 | 0.4 | Syborg baseport and SymOS research | Not started | |
@@ -26,6 +26,18 @@ Gate: kernel audited, platform inventory done, exception level known.
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-04 — Task 0.2, build environment. Added `tools.toml` (pinned tools),
+  `scripts/env-check.py` (checks each pin, reports where every tool came from and any
+  extra copies on PATH, then builds a tiny AArch64 program with the kernel's flags),
+  `scripts/setup-windows.ps1` (prints install commands), `scripts/requirements.txt`
+  and `.github/workflows/build.yml` (windows-2025 and ubuntu-24.04). ADR 0005: winget
+  first, MSYS2 only for QEMU/dtc/lz4 by full path, LLVM 23.1. The first two CI runs
+  found three real issues, all fixed: LLVM 23 ld.lld rejects `-Ttext` below its image
+  base (now a linker script), the Windows MSI has no `llvm-readelf.exe` (now
+  `llvm-readobj`), and the header check expected the wrong text. Drive C: was full
+  (0.22 GB), so LLVM on the dev PC is unpacked to `D:\Work\noon-tools\llvm`.
+  Check: env-check passes locally (12 tools + smoke build) and on both CI runners
+  (build run 47399090204, lint run 47399090008). Next: task 0.3.
 - 2026-12-04 — Task 0.1, repo foundation. Added the top-level layout with READMEs,
   LICENSES/Apache-2.0.txt, REUSE.toml, SPDX headers on every file, .gitattributes (LF
   in the repo), .gitignore, .editorconfig, CONTRIBUTING.md, TRADEMARKS.md, a new
@@ -64,3 +76,5 @@ Newest first. One entry per finished task: date, task, what changed, what's next
   charger drivers exist? Answer in task 0.7.
 - Emulator ABI on Windows x64 (MSVC or MinGW). Decide in Phase 1.
 - Bootloader is still locked (2026-12-04). Omar unlocks it before task 0.6.
+- Drive C: on the dev PC is nearly full. Free space before tasks that download or
+  cache a lot (Python packages, Windows updates).
