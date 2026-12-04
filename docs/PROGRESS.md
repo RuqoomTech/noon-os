@@ -12,7 +12,7 @@ Gate: kernel audited, platform inventory done, exception level known.
 
 | # | Task | Status | Notes |
 | --- | --- | --- | --- |
-| 0.1 | Repo foundation (layout, REUSE licensing, README, CONTRIBUTING, lint CI) | Done, push pending | Waits for the empty GitHub repo |
+| 0.1 | Repo foundation (layout, REUSE licensing, README, CONTRIBUTING, lint CI) | Done | Public at github.com/RuqoomTech/noon-os |
 | 0.2 | Build environment (native Windows toolchain, env check, Windows + Linux CI) | Not started | Picks the package manager |
 | 0.3 | Import kernelhwsrv and audit it | Not started | Confirms the EPL version |
 | 0.3b | Platform inventory (everything Avkon needs: source, binary-only, missing) | Not started | Fonts, codecs, artwork, Arabic support |
@@ -33,7 +33,8 @@ Newest first. One entry per finished task: date, task, what changed, what's next
   copyright "2026 RuqoomTech", assets under Apache-2.0, name and logo as trademarks.
   Check: `reuse lint` compliant (24/24 files), `git ls-files --eol` all `i/lf`.
   `reuse` 6.3.0 runs from a git-ignored `.venv` until task 0.2.
-  Next: Omar creates the empty RuqoomTech/noon-os repo, then push; then task 0.2.
+  Pushed to https://github.com/RuqoomTech/noon-os (public); the `lint` workflow passed
+  on the first push (run 47390998769). Next: task 0.2.
 - 2026-12-04 — Second design discussion. ADR 0003 records: kernel work plus a 64-bit
   Windows emulator in one combined phase list (phases 0-9), E32Image64, 360x800 layout
   at 2x, Noto fonts, Samsung GPL source reference only, our own firmware, one phone,
