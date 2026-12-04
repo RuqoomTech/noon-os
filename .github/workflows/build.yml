@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Installs the pinned toolchain on Windows and Linux and runs scripts/env-check.py,
-# including the AArch64 smoke build (ADR 0005).
+# including the AArch64 smoke build (ADR 0005), then tests the audit tool and checks
+# that the committed kernelhwsrv audit report is current (task 0.3b).
 name: build
 
 on:
@@ -64,3 +65,11 @@ jobs:
 
       - name: env-check
         run: python scripts/env-check.py --profile ci
+
+      - name: Audit tool tests
+        run: python -m unittest discover -s noon/tools/audit -v
+
+      # Reruns the kernelhwsrv audit and fails if the committed report is stale. Running it
+      # on both runners also shows the results do not depend on file-system letter case.
+      - name: kernelhwsrv audit is current
+        run: python noon/tools/audit/audit.py symbian/kernelhwsrv --check docs/research/kernelhwsrv-audit.md
