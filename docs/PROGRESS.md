@@ -16,7 +16,8 @@ Gate: kernel audited, platform inventory done, exception level known.
 | 0.2 | Build environment (native Windows toolchain, env check, Windows + Linux CI) | Done | ADR 0005; LLVM 23.1 |
 | 0.3a | Import kernelhwsrv | Done | ADR 0006; master 0c32086, byte-for-byte, EPL-1.0 |
 | 0.3b | Audit kernelhwsrv (audit.py + report) | Done | docs/research/kernelhwsrv-audit.md; CI keeps it current |
-| 0.3c | Platform inventory (everything Avkon needs: source, binary-only, missing) | Not started | Fonts, codecs, artwork, Arabic support |
+| 0.3c-1 | Platform inventory, part 1: repo list, dependency walk, fetch size | Done | docs/research/platform-inventory.md; 38 packages, 2.70 GB |
+| 0.3c-2 | Platform inventory, part 2: fetch, per-package status, fonts, artwork, Arabic, verdict | Not started | Fetch needs Omar's OK (over 1 GB) |
 | 0.4 | Syborg baseport and SymOS research | Not started | |
 | 0.5 | Stock boot.img analysis, flashing and backup guide | Not started | Needs stock firmware; checks the arm64 Image header |
 | 0.6 | CurrentEL test stub (QEMU virt + A21s image) | Not started | Needs unlocked bootloader and EFS backup; flash with Omar's OK |
@@ -26,6 +27,27 @@ Gate: kernel audited, platform inventory done, exception level known.
 ## Log
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
+
+- 2026-12-04 — Task 0.3c-1, platform inventory part 1. Task 0.3c is split into 0.3c-1
+  and 0.3c-2, because the fetch needs Omar's OK in between.
+  - Added:
+    - `scripts/fetch-upstream.py` (`list`, `index`, `fetch`; private mirror in
+      `D:\Work\noon-private\upstream\`);
+    - `noon/tools/audit/deps.py` and `test_deps.py` (8 tests);
+    - `docs/research/symbiansource-repos.md` (all 216 repos);
+    - part 1 of `docs/research/platform-inventory.md`.
+  - `audit.py` now uses the real build macros from `platform_paths.hrh`
+    (`os.deviceplatformrelease` @ `b7c8389`). They confirm every 0.3b assumption, and no
+    kernelhwsrv number changed. It also parses `TARGET`, `LIBRARY`, `PRJ_MMPFILES` and
+    generated `.rsg`/`.mbg` headers.
+  - Findings:
+    - The core Avkon walk reaches 38 packages, 2.70 GB checked out.
+    - 18 libraries have no `.mmp` that builds them: Orbit (`hbcore`, `hbwidgets`, built
+      by qmake), Phonebook, `lockclient`, DRM helpers.
+    - Six `mw` repos are empty at HEAD.
+  - Check: 22 unit tests pass; the index covers 150 repos with none failed; both walks
+    run.
+  - Next: task 0.3c-2, after Omar's OK for the 2.70 GB fetch.
 
 - 2026-12-04 — Task 0.3b, kernelhwsrv audit. Added `noon/tools/audit/audit.py`
   (stdlib only), its tests (`test_audit.py`, 14 tests), and

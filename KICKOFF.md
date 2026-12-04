@@ -135,6 +135,14 @@ Do not modify any file under symbian/ in this task.
 
 ## Task 0.3c — Platform inventory
 
+Split in two because the fetch needs Omar's OK in between:
+- **0.3c-1 (done):** repo list, build-file index, `deps.py`, dependency walk and fetch
+  size (part 1 of `docs/research/platform-inventory.md`).
+- **0.3c-2:** after the size OK, fetch the needed packages
+  (`scripts/fetch-upstream.py fetch`), rerun the walk with headers followed in every
+  package, and write the rest of the inventory: per-package status, replacements, fonts,
+  artwork, Arabic support, verdict.
+
 ```
 Phase 0, task 0.3c: platform inventory. Follow CLAUDE.md.
 
