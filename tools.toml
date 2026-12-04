@@ -46,8 +46,9 @@ match = "minor"
 profiles = ["local", "ci"]
 source = "LLVM"
 
-[tools.llvm-readelf]
-command = "llvm-readelf"
+# llvm-readobj, not llvm-readelf: the llvm.org Windows MSI ships only llvm-readobj.
+[tools.llvm-readobj]
+command = "llvm-readobj"
 args = ["--version"]
 expect = "23.1.7"
 match = "minor"

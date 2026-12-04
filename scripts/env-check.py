@@ -45,6 +45,17 @@ _start:
 """
 SMOKE_BIN_SIZE = 12  # three 4-byte instructions
 
+# Place the code at 0x80000 with a linker script, as the kernel will. (lld rejects
+# -Ttext below its default image base.)
+SMOKE_LDS = """\
+ENTRY(_start)
+SECTIONS
+{
+    . = 0x80000;
+    .text : { *(.text*) }
+}
+"""
+
 
 @dataclass
 class Found:
@@ -176,7 +187,7 @@ def print_result(item: Found) -> None:
 
 def smoke_test(tools: dict[str, Path]) -> bool:
     """Assemble, link and inspect a tiny bare-metal AArch64 program."""
-    needed = ["clang", "ld-lld", "llvm-readelf", "llvm-objcopy"]
+    needed = ["clang", "ld-lld", "llvm-readobj", "llvm-objcopy"]
     missing = [name for name in needed if name not in tools]
     if missing:
         print(f"  [FAIL] skipped: missing {', '.join(missing)}")
@@ -184,8 +195,10 @@ def smoke_test(tools: dict[str, Path]) -> bool:
 
     with tempfile.TemporaryDirectory(prefix="noon-smoke-") as tmp:
         work = Path(tmp)
-        src, elf, raw = work / "smoke.S", work / "smoke.elf", work / "smoke.bin"
+        src, lds = work / "smoke.S", work / "smoke.ld"
+        elf, raw = work / "smoke.elf", work / "smoke.bin"
         src.write_text(SMOKE_ASM, encoding="ascii")
+        lds.write_text(SMOKE_LDS, encoding="ascii")
 
         steps: list[tuple[str, list[str | Path]]] = [
             (
@@ -196,8 +209,7 @@ def smoke_test(tools: dict[str, Path]) -> bool:
                     "-ffreestanding",
                     "-nostdlib",
                     f"--ld-path={tools['ld-lld']}",
-                    "-Wl,-e,_start",
-                    "-Wl,-Ttext=0x80000",
+                    f"-Wl,-T,{lds}",
                     "-o",
                     elf,
                     src,
@@ -213,9 +225,14 @@ def smoke_test(tools: dict[str, Path]) -> bool:
                 return False
             print(f"  [ok  ] {label}")
 
-        header = run([tools["llvm-readelf"], "--file-header", elf]).stdout
-        is_a64 = "AArch64" in header and "ELF64" in header
-        print(f"  [{'ok  ' if is_a64 else 'FAIL'}] ELF header says ELF64 / AArch64")
+        header = run([tools["llvm-readobj"], "--file-headers", elf]).stdout
+        is_a64 = "EM_AARCH64" in header and "ELF64" in header
+        entry = re.search(r"Entry:\s*(0x[0-9A-Fa-f]+)", header)
+        entry_ok = entry is not None and int(entry.group(1), 16) == 0x80000
+        print(f"  [{'ok  ' if is_a64 else 'FAIL'}] ELF header says ELF64 / EM_AARCH64")
+        entry_text = entry.group(1) if entry else "?"
+        print(f"  [{'ok  ' if entry_ok else 'FAIL'}] entry point is {entry_text} (want 0x80000)")
+        is_a64 = is_a64 and entry_ok
 
         size = raw.stat().st_size
         size_ok = size == SMOKE_BIN_SIZE
