@@ -1,0 +1,49 @@
+// Copyright (c) 2008-2010 Nokia Corporation and/or its subsidiary(-ies).
+// All rights reserved.
+// This component and the accompanying materials are made available
+// under the terms of the License "Eclipse Public License v1.0"
+// which accompanies this distribution, and is available
+// at the URL "http://www.eclipse.org/legal/epl-v10.html".
+//
+// Initial Contributors:
+// Nokia Corporation - initial contribution.
+//
+// Contributors:
+//
+// Description:
+// Hardware Configuration Respoitory Tests
+//
+
+// Defined when the HCR API must not be exported e.g. when compiled
+// into a test driver.
+macro HCRTEST_NO_EXPORT
+
+// No DFCQ thread when this is defined, test cases execute in user-side
+// test application thread context
+macro HCRTEST_CLIENT_THREAD 
+
+// Defined to ensure PIL does not make use of production HCR.DAT in core 
+// image when under test.
+macro HCRTEST_AVOID_BSP_HCR_DAT
+
+// Define this to increase amount of trace output from HCR code.
+//macro HCR_TRACE
+
+#define HCRTEST_TEST_MMP
+#include "../../../kernel/eka/drivers/hcr/hcr.mmh"
+target			d_hcrsim_client.ldd
+targettype		ldd
+userinclude		../../../kernel/eka/drivers/hcr
+sourcepath		../../../kernel/eka/drivers/hcr
+source			HCR_PIL_SOURCE
+sourcepath		.
+source			d_hcrsim.cpp
+source			d_hcrsim_psl.cpp
+source			d_hcrsim_psl_config.cpp
+
+epocallowdlldata
+smpsafe
+
+start wins
+win32_headers
+end

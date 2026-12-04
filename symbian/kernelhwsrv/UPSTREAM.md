@@ -1,0 +1,63 @@
+<!--
+SPDX-FileCopyrightText: 2026 RuqoomTech
+SPDX-License-Identifier: Apache-2.0
+-->
+
+# kernelhwsrv — upstream record
+
+The Symbian^3 kernel and hardware services package (EKA2 kernel, nanokernel, memory
+models, F32 file server, HAL, template baseport, kernel tests). Imported unchanged.
+This file is the only Noon OS addition to this folder.
+
+## Source
+
+| Field | Value |
+| --- | --- |
+| Repository | https://github.com/SymbianSource/oss.FCL.sf.os.kernelhwsrv |
+| Branch | `master` (feature contribution line) |
+| Commit | `0c3208650587ac0230aed8a74e9bddb5288023eb` |
+| Commit date | 2010-11-02T15:42:21Z |
+| Commit subject | `201043_12` |
+| Upstream tree | `902585f500145cb44c25b7d9f55ea4cd6268daa7` |
+| Files | 5982 (82.1 MB) |
+| License | Eclipse Public License v1.0 (file headers), except the third-party files below |
+
+Alternative not imported: `BRANCH_RCL_3`, the Symbian^3 release-candidate line,
+commit `75a20cd9979f9fd1ecf7b693ca45bcaf8f63b434` (2010-12-16, `Revision: 201050`).
+On 2026-12-04 `master` was 48 commits ahead of it and 18 behind, mostly in
+`baseapitest/` and `bsptemplate/`.
+
+## Import
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-04 |
+| Task | 0.3a (ADR 0006) |
+| Method | `git -c core.autocrlf=false archive 0c32086` from a shallow clone, unpacked here |
+| Line endings | Kept byte-for-byte (`symbian/** -text` in `.gitattributes`); most files are CRLF |
+| Pre-checks | No paths that differ only in case; longest path 144 characters from the repo root's parent |
+
+Verify: every file except this one has the same Git blob hash as in the upstream tree.
+
+```
+git ls-tree -r HEAD symbian/kernelhwsrv      # compare with: git ls-tree -r 0c32086 in the upstream clone
+```
+
+## Third-party files (not EPL)
+
+Kept unchanged by Omar's decision (ADR 0006). Noon OS does not build, run or ship them,
+and grants no rights to them. Their status must be settled before any commercial use.
+
+| Path | What it is | REUSE license |
+| --- | --- | --- |
+| `kernel/eka/compsupp/rt_2_2.zip`, `rt_3_1.zip`, `rt_4_0.zip` | Prebuilt ARM RVCT runtime libraries and DLLs | `LicenseRef-Upstream-ThirdParty` |
+| `kerneltest/e32test/usb/t_usb_win/bin_distribution/devcon.exe` | Microsoft DevCon (Microsoft-signed) | `LicenseRef-Upstream-ThirdParty` |
+| `kerneltest/e32test/usb/t_usb_win/bin_distribution/tusbwin.sys` | Thesycon USBIO Windows driver | `LicenseRef-Upstream-ThirdParty` |
+| `kernel/eka/compsupp/aehabi/` and `ARM EABI LICENCE.txt` | ARM exception-handling specimen code (ARM and Nokia copyright) | `LicenseRef-ARM-EABI` |
+
+Task 0.3b scans every file header for other non-EPL code.
+
+## Noon OS changes
+
+None. Every future change to a file here is marked with a `// NOON:` comment and
+listed in this section.
