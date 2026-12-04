@@ -2,41 +2,45 @@
 
 Noon OS is an all-64-bit port of the Symbian^3 platform (EKA2 kernel, Avkon/S60 UI)
 to the Samsung Galaxy A21s (SM-A217F, Exynos 850, 4 GB RAM).
-Owner: Omar, RuqoomTech. Hobby first, product later. Public on GitHub from day one.
+Owner: Omar, RuqoomTech. Hobby first, product later. Public on GitHub once task 0.1 lands.
 
 Full plan: "Symbian 64-bit Port Plan: Galaxy A21s" (Claude Docs). This file is the
-working summary. If they disagree, ask Omar.
+working summary. Decisions live in `docs/decisions/` (ADR 0001, updated by ADR 0002).
+If they disagree, ask Omar.
 
 ## Confirmed decisions
 
 | Topic | Decision |
 | --- | --- |
 | Bitness | All 64-bit (AArch64), kernel and user space. LP64. `TInt` stays 32-bit. |
-| Old apps | Ported from source to 64-bit. Old 32-bit binaries do not run. |
+| Old apps | 1.0: ported from source to 64-bit. After 1.0: 32-bit binaries run through a compatibility layer. Keep the design hooks from ADR 0002 open from Phase 2. |
 | New apps | Noon OS SDK (Symbian C++ APIs, Clang, QEMU image). |
-| App packages | Extended SIS with a 64-bit architecture tag. |
+| App packages | Extended SIS with an architecture tag (64-bit, 32-bit, both). |
 | UI | Original Avkon/S60, scaled to 720x1600. |
 | Compiler | Clang/LLVM only. Kernel: `--target=aarch64-none-elf -ffreestanding`. |
 | Build | Python 3 generator: `bld.inf` + `.mmp` -> Ninja. No Raptor, Perl or Python 2. |
 | Memory model | Port the flexible memory model; drop moving and multiple models. |
-| Host | Windows + WSL2 (Ubuntu) + Docker. Source lives in the WSL2 filesystem, never `/mnt/c`. |
-| Licenses | EPL-2.0 for Symbian files, Apache-2.0 for new code. SPDX header on every file. |
+| Host | Native Windows 11. Working copy at `D:\Work\NoonOs`. No WSL2, no Docker. CI builds on Windows and Linux. |
+| QEMU | `virt` board for phases 2 and 3. |
+| Debug output | On the phone: the display (colors, then a text console). |
+| Licenses | `symbian/` keeps its upstream EPL version (expected EPL-1.0; confirm at import). Apache-2.0 for new code. SPDX header on every file. |
 | Repo | One monorepo in the RuqoomTech GitHub org. |
 | Language | Language picker on first boot (Arabic, English). |
+| 1.0 scope | Offline device. No Wi-Fi, modem, camera or GPU acceleration. |
 
 ## Repo layout
 
 ```
 noon-os/
-  symbian/        EPL-2.0: upstream Symbian^3 packages, minimal changes
+  symbian/        EPL (upstream version): Symbian^3 packages, minimal changes
   noon/           Apache-2.0: all new code
     baseport/     Exynos 850 and A21s
     build/        .mmp-to-Ninja generator
     tools/        elf2e32, ROM builder, porting kit
     apps/         new built-in apps
   docs/           PROGRESS.md, decisions/, hardware/, research/, devlog/
-  docker/         build environment
-  scripts/        helper scripts
+  scripts/        helper scripts (Python; PowerShell for Windows-only setup)
+  assets/         logos and artwork
   LICENSES/       license texts (REUSE layout)
   .github/        CI
 ```
@@ -46,9 +50,15 @@ noon-os/
 1. **One task at a time.** Work only on the task Omar names. Do not start the next task.
 2. **Plan, then build.** For each task: restate the goal, list the files you will touch,
    wait for Omar's OK, then implement.
-3. **Never touch the phone.** Never flash, run Odin/Heimdall or write to a device.
-   Prepare images and written steps; Omar flashes by hand.
-4. **License hygiene.** New files under `noon/`, `docker/`, `scripts/`, `docs/` get
+3. **Phone work: OK per flash.** Claude may work with the connected A21s directly
+   (adb, device info, reboots, pulling logs). Every flash needs Omar's explicit OK for
+   that flash. Before the first flash, all three must be true:
+   - matching stock firmware is kept in `D:\Work\noon-private\stock\`;
+   - an EFS/IMEI backup exists in `D:\Work\noon-private\backup\`;
+   - written restore steps for that flash are in the flash request.
+   Never write the bootloader, EFS or modem partitions unless Omar's OK names them.
+   Bootloader unlock and factory resets are Omar's, by hand.
+4. **License hygiene.** New files under `noon/`, `scripts/`, `docs/` get
    `SPDX-License-Identifier: Apache-2.0`. Files under `symbian/` keep their original
    EPL headers. Mark every change to an EPL file with a `// NOON:` comment. Never copy
    EPL code into `noon/`. Keep `reuse lint` passing.
@@ -69,7 +79,14 @@ noon-os/
 - Conventional commits: `feat(baseport): ...`, `build: ...`, `docs: ...`, `chore: ...`.
 - One task = one or a few focused commits. Never commit secrets, firmware dumps or
   Samsung binaries.
-- Firmware files (stock boot.img, AP tars) stay in `~/noon-private/`, outside the repo.
+- Firmware, backups and Samsung source stay in `D:\Work\noon-private\`, outside the repo.
+
+## Windows notes
+
+- The repo stores text with LF line endings (`.gitattributes`). Git for Windows defaults
+  to `autocrlf=true`; `.gitattributes` overrides it.
+- Git long paths must be on (`core.longpaths`); Symbian paths are deep.
+- Scripts that CI runs are Python, so they work on both Windows and Linux runners.
 
 ## Phases and gates
 

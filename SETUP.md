@@ -1,94 +1,82 @@
-# Noon OS — One-Time Setup (Windows + WSL2)
+# Noon OS — One-Time Setup (Windows)
 
-Do these steps yourself, once, before the first Claude Code session.
+Do these steps yourself, once. Noon OS builds natively on Windows 11 (ADR 0002).
+Task 0.2 pins exact tool versions and adds `scripts/env-check.py` to verify them;
+this file only gets the machine ready.
 
-## 1. WSL2 and Ubuntu
+## 1. Windows long paths
 
-In PowerShell (as Administrator):
-
-```
-wsl --install -d Ubuntu-24.04
-wsl --update
-```
-
-Reboot if asked, open Ubuntu, create your Linux user.
-
-Give WSL2 enough memory. Create `C:\Users\<you>\.wslconfig`:
+Symbian source has deep paths. In PowerShell as Administrator:
 
 ```
-[wsl2]
-memory=12GB
-processors=6
-swap=8GB
+New-ItemProperty -Path HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force
 ```
 
-Then `wsl --shutdown` and reopen Ubuntu. Adjust to your PC: leave Windows at least 4 GB.
-
-## 2. Docker
-
-Install Docker Desktop for Windows, enable "Use the WSL 2 based engine" and
-WSL integration for Ubuntu-24.04. Check inside Ubuntu:
+Then, as your normal user:
 
 ```
-docker run --rm hello-world
+git config --global core.longpaths true
 ```
 
-## 3. Base tools inside Ubuntu
+State on 2026-12-04: `LongPathsEnabled` is already 1; `core.longpaths` is not set yet.
 
-```
-sudo apt update
-sudo apt install -y git git-lfs python3 python3-pip pipx curl unzip
-pipx install reuse
-git lfs install
-```
+## 2. Build tools
 
-## 4. Claude Code inside Ubuntu
+Needed: Git, Python 3.11+, LLVM (clang, lld, llvm-objcopy), Ninja, QEMU
+(`qemu-system-aarch64`), dtc (device-tree compiler), lz4, the `reuse` tool, and
+Android platform-tools (`adb`).
 
-Install Claude Code inside WSL2 (not Windows) using the current instructions at
-https://docs.claude.com (Claude Code > Getting started). Run `claude` once to sign in.
+Task 0.2 chooses one package manager for these (winget, Scoop or MSYS2) and records it
+as an ADR. Do not install LLVM before then, so we do not end up with two copies.
 
-## 5. GitHub repo
+State on 2026-12-04:
+
+| Tool | Found |
+| --- | --- |
+| Git | 2.56, Git for Windows |
+| Python | `py` launcher present. `python` on PATH points at another tool's private venv |
+| Ninja | Scoop |
+| QEMU | MSYS2 (`C:\msys64\mingw64\bin`) |
+| GitHub CLI | Yes |
+| clang, lld, reuse, adb | Missing |
+
+Use `py -3` (the Python launcher) for Noon OS scripts until task 0.2 settles which
+Python is on PATH.
+
+## 3. Claude Code
+
+Claude Code runs in the Claude desktop app on Windows, with `D:\Work\NoonOs` as the
+working folder.
+
+## 4. Git repo
+
+The repo already exists locally at `D:\Work\NoonOs` (branch `main`). It is pushed to
+GitHub after task 0.1:
 
 1. In the RuqoomTech GitHub org, create an empty public repo `noon-os`
-   (no README, no license; Claude Code adds them in task 0.1).
-2. Clone it inside the Linux filesystem, never under /mnt/c:
+   (no README, no license).
+2. After task 0.1 is committed, add it as `origin` and push.
+
+## 5. Private folder (never committed)
 
 ```
-mkdir -p ~/src && cd ~/src
-git clone git@github.com:<ruqoomtech-org>/noon-os.git
-cd noon-os
+New-Item -ItemType Directory -Force D:\Work\noon-private\stock, D:\Work\noon-private\backup, D:\Work\noon-private\samsung-kernel
 ```
 
-3. Copy everything from this starter kit into the repo root
-   (CLAUDE.md, KICKOFF.md, SETUP.md, README.md, docs/, assets/).
-4. First commit:
+Stock firmware, boot images, phone backups and Samsung's kernel source live here.
 
-```
-git add -A
-git commit -m "chore: add Noon OS starter kit"
-git push
-```
+## 6. Phone prep (before task 0.5)
 
-## 6. Private folder (never committed)
-
-```
-mkdir -p ~/noon-private/stock ~/noon-private/samsung-kernel
-```
-
-Stock firmware, boot images and Samsung's kernel source live here.
-
-## 7. Phone prep (when you reach task 0.5)
-
-- Download the latest stock firmware for SM-A217F for your region
-  (e.g. with Samfirm-style tools or Frija) and keep a full copy.
+- Note the exact firmware version on the phone (Settings > About phone > Software
+  information > Baseband and Build number).
+- Download the matching stock firmware for SM-A217F, same region and same or newer
+  anti-rollback revision, and keep a full copy in `D:\Work\noon-private\stock\`.
 - Back up anything on the phone you care about. Unlocking the bootloader wipes it.
-- Install Samsung USB drivers and Odin on Windows.
+- Install the Samsung USB drivers.
+- Unlock the bootloader yourself, by hand, following the guide from task 0.5.
+- After unlocking, take the EFS/IMEI backup (steps in the task 0.5 guide) before any
+  other flash.
 
-## 8. Start
+## 7. Start
 
-```
-cd ~/src/noon-os
-claude
-```
-
-Paste Prompt 0 from KICKOFF.md.
+Open `D:\Work\NoonOs` in Claude Code and name the next task from `KICKOFF.md`.

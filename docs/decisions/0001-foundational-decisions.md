@@ -1,7 +1,8 @@
 # ADR 0001 — Foundational decisions
 
 Date: 2026-11-20
-Status: Accepted
+Status: Accepted. Partly superseded by ADR 0002 (Host, Old apps, Licenses for Symbian
+files). The rows below are kept as written; ADR 0002 wins where they differ.
 
 ## Context
 
