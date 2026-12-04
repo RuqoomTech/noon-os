@@ -226,10 +226,17 @@ def smoke_test(tools: dict[str, Path]) -> bool:
             print(f"  [ok  ] {label}")
 
         header = run([tools["llvm-readobj"], "--file-headers", elf]).stdout
-        is_a64 = "EM_AARCH64" in header and "ELF64" in header
+        fmt = re.search(r"Format:\s*(\S+)", header)
+        machine = re.search(r"Machine:\s*(\w+)", header)
+        fmt_text = fmt.group(1) if fmt else "?"
+        machine_text = machine.group(1) if machine else "?"
+        is_a64 = fmt_text == "elf64-littleaarch64" and machine_text == "EM_AARCH64"
         entry = re.search(r"Entry:\s*(0x[0-9A-Fa-f]+)", header)
         entry_ok = entry is not None and int(entry.group(1), 16) == 0x80000
-        print(f"  [{'ok  ' if is_a64 else 'FAIL'}] ELF header says ELF64 / EM_AARCH64")
+        print(
+            f"  [{'ok  ' if is_a64 else 'FAIL'}] ELF is {fmt_text} / {machine_text}"
+            " (want elf64-littleaarch64 / EM_AARCH64)"
+        )
         entry_text = entry.group(1) if entry else "?"
         print(f"  [{'ok  ' if entry_ok else 'FAIL'}] entry point is {entry_text} (want 0x80000)")
         is_a64 = is_a64 and entry_ok
@@ -248,7 +255,10 @@ def main() -> int:
 
     config = tomllib.loads((REPO / "tools.toml").read_text(encoding="utf-8"))
     search = config.get("search", {})
-    extra_dirs = search.get("windows_extra_dirs" if IS_WINDOWS else "linux_extra_dirs", [])
+    extra_dirs = [
+        os.path.expandvars(directory)
+        for directory in search.get("windows_extra_dirs" if IS_WINDOWS else "linux_extra_dirs", [])
+    ]
 
     host = "Windows" if IS_WINDOWS else sys.platform
     print(f"Noon OS env-check  profile={args.profile}  host={host}")

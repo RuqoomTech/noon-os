@@ -19,7 +19,13 @@
 
 [search]
 # Searched after PATH, so a fresh install is found before PATH is refreshed.
-windows_extra_dirs = ['C:\Program Files\LLVM\bin']
+windows_extra_dirs = [
+  'D:\Work\noon-tools\llvm\LLVM\bin',  # dev PC: MSI unpacked with msiexec /a (C: is full)
+  'C:\Program Files\LLVM\bin',          # normal winget install
+  '%LOCALAPPDATA%\Microsoft\WinGet\Links',  # winget command aliases
+  # winget Google.PlatformTools package folder (its alias may be missing from Links)
+  '%LOCALAPPDATA%\Microsoft\WinGet\Packages\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\platform-tools',
+]
 linux_extra_dirs = ["/usr/lib/llvm-23/bin"]
 
 [tools.clang]

@@ -8,6 +8,9 @@
 $commands = @(
     '# 1. LLVM 23.1.7 (clang, lld, llvm-objcopy, clang-tidy). Needs a UAC prompt.',
     'winget install --id LLVM.LLVM --version 23.1.7 --exact',
+    '#    Low on space on C:? Unpack the same MSI elsewhere instead (no admin needed):',
+    '#    msiexec /a LLVM-23.1.7-win64.msi /qn TARGETDIR=D:\Work\noon-tools\llvm',
+    '#    SHA-256 of the MSI: cd0b22824b56c238f1049d87d62e849469b1cc8e8101b594e1d96d66d12ddbac',
     '',
     '# 2. Android platform-tools (adb) 37.0.3.',
     'winget install --id Google.PlatformTools --version 37.0.3 --exact',
