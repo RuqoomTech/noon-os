@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 RuqoomTech
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # ADR 0001 — Foundational decisions
 
 Date: 2026-11-20

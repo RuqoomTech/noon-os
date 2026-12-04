@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 RuqoomTech
+# SPDX-License-Identifier: Apache-2.0
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{md,yml,yaml,toml,json,svg}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[{*.ninja,Makefile,*.mk}]
+indent_style = tab
+
+[*.{ps1,bat,cmd}]
+end_of_line = crlf
+
+# Upstream Symbian files keep their own formatting.
+[symbian/**]
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = false

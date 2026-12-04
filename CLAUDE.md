@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 RuqoomTech
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Noon OS (نون) — Project Guide for Claude Code
 
 Noon OS is an all-64-bit port of the Symbian^3 platform (EKA2 kernel, Avkon/S60 UI)
@@ -68,8 +73,10 @@ noon-os/
    Never leave a test image running unattended while the phone charges, until Noon OS
    has its own thermal and charger control.
    Bootloader unlock and factory resets are Omar's, by hand.
-4. **License hygiene.** New files under `noon/`, `scripts/`, `docs/` get
-   `SPDX-License-Identifier: Apache-2.0`. Files under `symbian/` keep their original
+4. **License hygiene.** Every new file outside `symbian/` gets an SPDX header:
+   copyright `2026 RuqoomTech`, license `Apache-2.0` (copy the header of any file in
+   `docs/`). Files that cannot hold a comment are covered in `REUSE.toml`.
+   Files under `symbian/` keep their original
    EPL headers. Mark every change to an EPL file with a `// NOON:` comment. Never copy
    EPL code into `noon/`. Keep `reuse lint` passing.
    Samsung's kernel source is GPL-2.0 and is reference only: cite hardware facts

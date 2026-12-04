@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 RuqoomTech
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Noon OS — Claude Code Prompts for Phase 0
 
 How to use this file:

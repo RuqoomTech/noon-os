@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 RuqoomTech
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Noon OS — Full Plan
 
 The full plan lives in the Claude Doc "Symbian 64-bit Port Plan: Galaxy A21s":

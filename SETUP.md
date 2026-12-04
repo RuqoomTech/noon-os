@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 RuqoomTech
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Noon OS — One-Time Setup (Windows)
 
 Do these steps yourself, once. Noon OS builds natively on Windows 11 (ADR 0002).
