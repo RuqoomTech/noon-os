@@ -46,6 +46,8 @@ Deliver:
 - .gitattributes: `* text=auto eol=lf`, so Git for Windows' autocrlf does not turn
   sources into CRLF; binary assets marked binary. Renormalize the existing files.
 - .editorconfig.
+- CONTRIBUTING.md: the repo is public to read, outside pull requests are not accepted
+  yet (ADR 0003); issues are welcome.
 - A CI workflow .github/workflows/lint.yml that runs `reuse lint` on push and PR.
 
 Check: `reuse lint` passes locally and `git ls-files --eol` shows LF in the index.
@@ -116,6 +118,42 @@ Do not modify any file under symbian/ in this task.
 
 ---
 
+## Task 0.3b — Platform inventory
+
+```
+Phase 0, task 0.3b: platform inventory. Follow CLAUDE.md.
+
+Goal: find out, before any UI work, whether everything Avkon needs exists as source.
+Parts of Symbian^3 were never released as source (ADR 0003).
+
+Deliver:
+- A list of the SymbianSource GitHub repos (use `gh api`), with size, last commit and
+  a one-line description of each package.
+- noon/tools/audit/deps.py (Python 3, stdlib only): starting from the Avkon package,
+  follows LIBRARY lines in .mmp files and #include paths to find every package Avkon
+  needs, directly or indirectly. Maps each library and header to the package that
+  provides it.
+- Fetch only the repos the dependency walk needs, shallow, into
+  D:\Work\noon-private\upstream\ (not the repo). Tell me the total size first and
+  wait for my OK if it is over 1 GB.
+- docs/research/platform-inventory.md:
+  * every package in Avkon's dependency chain, marked: source present,
+    binary-only / stub, or missing;
+  * for each missing or binary-only part: what needs it, and a replacement plan;
+  * fonts: which fonts Symbian^3 expected, which are absent, and the Noto replacement
+    (Noto Sans, Noto Kufi Arabic, Noto Naskh Arabic) for each;
+  * codecs, themes, icons and other artwork that are absent;
+  * Arabic support in the source: bidi, shaping, input methods; what exists and what
+    is missing;
+  * a short verdict: can Avkon be built from released source plus replacements?
+
+Check: deps.py runs and its summary matches the inventory doc; every package claim
+cites a repo URL and path. Update docs/PROGRESS.md, commit.
+Do not import packages into symbian/ in this task.
+```
+
+---
+
 ## Task 0.4 — Syborg baseport and SymOS research
 
 ```
@@ -151,6 +189,9 @@ Deliver:
 - noon/tools/bootimg/inspect.py: parses an Android boot image (header v0-v4),
   prints header version, page size, kernel/ramdisk/second/dtb sizes and load
   addresses, cmdline and OS version. No external deps.
+- Find out what the Samsung bootloader expects at the start of the kernel: does the
+  stock kernel carry a Linux arm64 Image header (magic, text_offset, image_size)?
+  Record the stock values; our kernel and the 0.6 stub must match what is required.
 - noon/tools/bootimg/pack.py: builds a boot.img from a raw kernel binary using
   the same header version, page size and addresses as a reference image.
 - Extract the DTB (from the dtb section or appended to the kernel) and decompile it
@@ -214,11 +255,22 @@ Phase 0, task 0.7: size the hard drivers. Follow CLAUDE.md.
 I will download Samsung's kernel source for SM-A217F from opensource.samsung.com and
 unpack it at D:\Work\noon-private\samsung-kernel\. Never copy it into the repo.
 
+The Samsung source is GPL-2.0 and reference only (CLAUDE.md rule 4): cite facts by
+file and line, never copy or translate code.
+
 Deliver docs/hardware/driver-sizing.md covering audio (Exynos 850 ABOX and the codec),
-power management / charger / fuel gauge, touchscreen, display (DECON/DSIM and panel),
-eMMC and USB device mode. For each: source files involved, lines of code, which
-mainline Linux drivers exist for the same block (cite paths), firmware blobs required,
-and a size estimate (S/M/L/XL) with one line of reasoning.
+power management / charger / fuel gauge, thermal, touchscreen, display (DECON/DSIM and
+panel), eMMC and USB device mode. For each: source files involved, lines of code, which
+mainline Linux drivers exist for the same block (cite paths), and a size estimate
+(S/M/L/XL) with one line of reasoning.
+
+Firmware (Noon OS writes its own, ADR 0003). For each block also record:
+- does the host load firmware into it, or does it keep firmware in its own flash/ROM;
+- what processor runs that firmware and whether any documentation exists;
+- what works without it, and a size estimate for writing our own.
+
+Also answer: what keeps the phone safe from overheating and overcharging before Noon OS
+has its own thermal and charger drivers? Cite the source for each claim.
 
 Check: every file path cited exists. Update docs/PROGRESS.md, commit.
 ```
@@ -233,12 +285,13 @@ Phase 0, task 0.8: close Phase 0. Follow CLAUDE.md.
 Deliver:
 - docs/devlog/0001-hello-noon-os.md: first devlog post (600-900 words): what Noon OS
   is, why Symbian, the plan, what Phase 0 found (audit numbers, exception level,
-  driver sizing). Plain, direct tone. No emojis.
+  driver sizing, platform inventory). Plain, direct tone. No emojis.
 - docs/devlog/0001-x-thread.md: a 4-6 post X thread drafted from the devlog.
 - GitHub Pages setup for docs/ (ADR 0002): the minimal config and the repo setting
   I need to turn on.
-- Phase 0 gate review in docs/PROGRESS.md: is "source audited, exception level known"
-  met? List anything that changes the plan for Phase 1.
+- Phase 0 gate review in docs/PROGRESS.md: is "kernel audited, platform inventory
+  done, exception level known" met? List anything that changes the plan for Phase 1,
+  including what the inventory means for the emulator phases (3, 5, 7).
 
 Check: I review both drafts. Update docs/PROGRESS.md, commit.
 ```
