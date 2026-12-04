@@ -33,22 +33,75 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-# --- Assumed Symbian^3 build macros -----------------------------------------------
-# platform_paths.hrh is not part of kernelhwsrv. These are the standard Symbian^3
-# meanings; task 0.3c checks them against the real file.
-EXPORT_MACROS = {
-    "SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH": "epoc32/include/",
-    "SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH": "epoc32/include/platform/",
-    "OS_LAYER_PUBLIC_EXPORT_PATH": "epoc32/include/",
-    "OS_LAYER_PLATFORM_EXPORT_PATH": "epoc32/include/platform/",
+# --- Symbian^3 build macros ----------------------------------------------------------
+# From platform_paths.hrh in SymbianSource oss.FCL.sf.os.deviceplatformrelease @ b7c8389,
+# symbianosbld/cedarutils/platform_paths.hrh (task 0.3c). SYMBIAN_OLD_EXPORT_LOCATION is
+# commented out there (line 309), so the "new location" branches apply.
+_INC = "epoc32/include"
+EXPORT_MACROS = {  # lines 204-274, 726-727 and the MW/APP lines after them
+    "OS_LAYER_PUBLIC_EXPORT_PATH": f"{_INC}/",
+    "OS_LAYER_PLATFORM_EXPORT_PATH": f"{_INC}/platform/",
+    "MW_LAYER_PUBLIC_EXPORT_PATH": f"{_INC}/mw/",
+    "MW_LAYER_PLATFORM_EXPORT_PATH": f"{_INC}/platform/mw/",
+    "APP_LAYER_PUBLIC_EXPORT_PATH": f"{_INC}/app/",
+    "APP_LAYER_PLATFORM_EXPORT_PATH": f"{_INC}/platform/app/",
+    "SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH": f"{_INC}/",
+    "SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH": f"{_INC}/platform/",
+    "SYMBIAN_MW_LAYER_PUBLIC_EXPORT_PATH": f"{_INC}/mw/",
+    "SYMBIAN_MW_LAYER_PLATFORM_EXPORT_PATH": f"{_INC}/platform/mw/",
+    "SYMBIAN_APP_LAYER_PUBLIC_EXPORT_PATH": f"{_INC}/app/",
+    "SYMBIAN_APP_LAYER_PLATFORM_EXPORT_PATH": f"{_INC}/platform/app/",
+    "CORE_OS_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/core/os/",
+    "CORE_MW_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/core/mw/",
+    "CORE_APP_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/core/app/",
+    "CORE_ADAPT_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/",
+    "LANGUAGE_OS_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/language/os/",
+    "LANGUAGE_MW_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/language/mw/",
+    "LANGUAGE_APP_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/language/app/",
 }
-SYSTEMINCLUDE_MACROS = {
-    "OS_LAYER_SYSTEMINCLUDE_SYMBIAN": ["epoc32/include", "epoc32/include/platform"],
-    "OS_LAYER_SYSTEMINCLUDE": ["epoc32/include", "epoc32/include/platform"],
+
+
+def _inc(*folders: str) -> list[str]:
+    """epoc32/include folders; "" is epoc32/include itself."""
+    return [f"{_INC}/{f}" if f else _INC for f in folders]
+
+
+SYSTEMINCLUDE_MACROS = {  # whole-line macros, lines 321-483
+    "OS_LAYER_SYSTEMINCLUDE": _inc("", "platform", "platform/loc", "platform/loc/sc"),
+    "OS_LAYER_SYSTEMINCLUDE_SYMBIAN": _inc("", "platform"),
+    "OS_LAYER_KERNEL_SYSTEMINCLUDE": _inc("platform"),
+    "MW_LAYER_SYSTEMINCLUDE": _inc(
+        "", "mw", "platform/mw", "platform",
+        "platform/loc", "platform/mw/loc", "platform/loc/sc", "platform/mw/loc/sc",
+    ),
+    "MW_LAYER_SYSTEMINCLUDE_SYMBIAN": _inc("", "mw", "platform/mw", "platform"),
+    "APP_LAYER_SYSTEMINCLUDE": _inc(
+        "", "mw", "platform/mw", "platform", "app", "platform/app",
+        "platform/loc", "platform/mw/loc", "platform/app/loc",
+        "platform/loc/sc", "platform/mw/loc/sc", "platform/app/loc/sc",
+    ),
+    "APP_LAYER_SYSTEMINCLUDE_SYMBIAN": _inc("", "mw", "platform/mw", "platform", "app", "platform/app"),
+    "OS_LAYER_LIBC_SYSTEMINCLUDE": _inc("stdapis"),
+    "OS_LAYER_GLIB_SYSTEMINCLUDE": _inc("stdapis/glib-2.0", "stdapis/glib-2.0/glib", "stdapis/glib-2.0/gobject"),
+    "OS_LAYER_SSL_SYSTEMINCLUDE": _inc("stdapis/openssl"),
+    "OS_LAYER_STDCPP_SYSTEMINCLUDE": _inc("stdapis/stlport"),
+    "OS_LAYER_BOOST_SYSTEMINCLUDE": _inc("stdapis/boost"),
+    "OS_LAYER_DBUS_SYSTEMINCLUDE": _inc("stdapis/dbus-1.0", "stdapis/dbus-1.0/dbus"),
+    "OS_LAYER_LIBUTILITY_SYSTEMINCLUDE": _inc("platform/stdapis/utility"),
+    "OS_LAYER_LIBOIL_SYSTEMINCLUDE": _inc("platform/stdapis/liboil"),
+    "MW_LAYER_KHRONOS_SYSTEMINCLUDE": _inc("platform/mw/khronos"),
+    "MW_LAYER_GSTREAMER_SYSTEMINCLUDE": _inc("platform/mw/gstreamer"),
+    "OS_LAYER_ESTLIB_SYSTEMINCLUDE": _inc("libc"),
+    "OS_LAYER_STLPORTV5_SYSTEMINCLUDE": _inc("stdapis/stlportv5"),
+    "OS_LAYER_LIBXML2_SYSTEMINCLUDE": _inc("stdapis/libxml2"),
 }
-# Function-style macros that expand to "SYSTEMINCLUDE <root><argument>".
+# Function-style macros that expand to "SYSTEMINCLUDE <root><argument>" (lines 677-701).
 SYSTEMINCLUDE_FUNC_MACROS = {
-    "SYMBIAN_BASE_SYSTEMINCLUDE": "epoc32/include/platform/",
+    "SYMBIAN_BASE_SYSTEMINCLUDE": f"{_INC}/platform/",
+    "SYMBIAN_ASSP_SYSTEMINCLUDE": f"{_INC}/platform/assp/",
+    "SYMBIAN_INTERNAL_SYSTEMINCLUDE": f"{_INC}/platform/internal/",
+    "SYMBIAN_WINS_SYSTEMINCLUDE": f"{_INC}/platform/wins/",
+    "SYMBIAN_CONFIG_SYSTEMINCLUDE": f"{_INC}/platform/",
 }
 DEFAULT_EXPORT_ROOT = "epoc32/include/"
 FALLBACK_SYSTEMINCLUDE = ["epoc32/include", "epoc32/include/platform"]
@@ -141,7 +194,11 @@ def norm(path: str) -> str:
 
 
 def read_text(path: Path) -> str | None:
-    data = path.read_bytes()
+    """File text, or None for a binary file or one not on disk (sparse checkouts)."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
     if b"\0" in data[:8192]:
         return None
     return data.decode("latin-1")
@@ -152,6 +209,12 @@ def read_text(path: Path) -> str | None:
 class Exports:
     count: int = 0
     skipped: list[str] = field(default_factory=list)
+    mmps: list[str] = field(default_factory=list)  # PRJ_MMPFILES, real paths
+    test_mmps: list[str] = field(default_factory=list)  # PRJ_TESTMMPFILES
+
+
+# Lines in PRJ_MMPFILES that name a makefile or an extension, not an .mmp.
+MMP_SECTION_KEYWORDS = {"MAKEFILE", "GNUMAKEFILE", "NMAKEFILE", "START", "END", "OPTION"}
 
 
 def expand_export_dest(dest: str) -> str | None:
@@ -189,7 +252,7 @@ def parse_bld_inf(root: Path, inf: str, index: FileIndex, exports: Exports, seen
     seen.add(inf)
     text = read_text(root / inf) or ""
     here = parent_of(inf)
-    in_exports = False
+    section = ""
     for raw in text.splitlines():
         line = raw.split("//", 1)[0].strip()
         if not line:
@@ -203,9 +266,18 @@ def parse_bld_inf(root: Path, inf: str, index: FileIndex, exports: Exports, seen
         if line.startswith("#"):
             continue
         if line.upper().startswith("PRJ_"):
-            in_exports = line.upper() in ("PRJ_EXPORTS", "PRJ_TESTEXPORTS")
+            section = line.split()[0].upper()
             continue
-        if not in_exports or line.startswith(":"):
+        if section in ("PRJ_MMPFILES", "PRJ_TESTMMPFILES"):
+            first = line.split()[0]
+            if first.upper() in MMP_SECTION_KEYWORDS or first.upper() == "TIDY":
+                continue
+            name = first if first.lower().endswith(".mmp") else first + ".mmp"
+            real = find_real(index, join(here, name))
+            if real:
+                (exports.mmps if section == "PRJ_MMPFILES" else exports.test_mmps).append(real)
+            continue
+        if section not in ("PRJ_EXPORTS", "PRJ_TESTEXPORTS") or line.startswith(":"):
             continue
         tokens = line.split(None, 1)
         src = find_real(index, join(here, tokens[0])) if tokens else None
@@ -228,6 +300,19 @@ class Mmp:
     user: list[str] = field(default_factory=list)  # real relative folders
     system: list[str] = field(default_factory=list)  # real or virtual folders
     unknown_vars: set[str] = field(default_factory=set)
+    target: str = ""  # TARGET, lower case, e.g. "avkon.dll"
+    targettype: str = ""  # TARGETTYPE, lower case, e.g. "dll"
+    libraries: set[str] = field(default_factory=set)  # LIBRARY/STATICLIBRARY, lower case
+    generated: set[str] = field(default_factory=set)  # .rsg/.mbg headers this .mmp makes
+
+    def import_lib(self) -> str:
+        """The .lib name other .mmp files use to link against this one."""
+        if not self.target:
+            return ""
+        return PurePosixPath(self.target).stem + ".lib"
+
+
+LIBRARY_KEYWORDS = {"LIBRARY", "DEBUGLIBRARY", "STATICLIBRARY", "LIBRARY_DEBUG"}
 
 
 def mmp_text_with_includes(root: Path, rel: str, index: FileIndex, seen: set[str]) -> str:
@@ -264,6 +349,8 @@ def parse_mmp(root: Path, rel: str, index: FileIndex) -> Mmp:
     mmp = Mmp(rel)
     base = parent_of(rel)
     source_dir = base
+    block: tuple[str, str] | None = None  # inside START <kind> <name> ... END
+    block_header = False
 
     def folder(value: str) -> str:
         value = value.replace("\\", "/")
@@ -284,7 +371,30 @@ def parse_mmp(root: Path, rel: str, index: FileIndex) -> Mmp:
             continue
         keyword, *values = line.split()  # .mmp files mix spaces and tabs
         keyword = keyword.upper()
-        if keyword == "SOURCEPATH" and values:
+        if keyword == "START" and values:
+            block = (values[0].upper(), values[1] if len(values) > 1 else "")
+            block_header = False
+            continue
+        if block:
+            if keyword == "HEADER":
+                block_header = True
+            elif keyword == "TARGET" and values:  # renames the .rsc and its .rsg
+                block = (block[0], values[0])
+            elif keyword == "END":
+                kind, name = block
+                if block_header and name:
+                    ext = {"RESOURCE": ".rsg", "BITMAP": ".mbg"}.get(kind)
+                    if ext:
+                        mmp.generated.add(PurePosixPath(name.replace("\\", "/")).stem.lower() + ext)
+                block = None
+            continue
+        if keyword == "TARGET" and values:
+            mmp.target = values[0].lower()
+        elif keyword == "TARGETTYPE" and values:
+            mmp.targettype = values[0].lower()
+        elif keyword in LIBRARY_KEYWORDS:
+            mmp.libraries.update(v.lower() for v in values)
+        elif keyword == "SOURCEPATH" and values:
             source_dir = join(base, values[0])
         elif keyword == "SOURCE":
             for value in values:
@@ -379,6 +489,42 @@ def scan_includes(text: str) -> list[tuple[str, str]]:
     return found
 
 
+def follow_includes(
+    index: FileIndex,
+    text_of,
+    start: list[str],
+    user: list[str],
+    system: list[str],
+    best: dict[tuple[str, str], IncludeResult],
+) -> set[str]:
+    """Follow #include from the start files; keep the best result per (file, include).
+
+    text_of(rel) returns a file's text or None (binary, or not on disk). Returns every
+    file reached.
+    """
+    reached: set[str] = set()
+    stack = list(start)
+    while stack:
+        rel = stack.pop()
+        if rel in reached:
+            continue
+        reached.add(rel)
+        text = text_of(rel)
+        if text is None:
+            continue
+        for delim, name in scan_includes(text):
+            key = (rel, f"{delim}{name}")
+            if delim == "macro":
+                best[key] = IncludeResult("computed", None)
+                continue
+            result = resolve_include(index, rel, delim, name, user, system)
+            if key not in best or RANK[result.kind] < RANK[best[key].kind]:
+                best[key] = result
+            if result.target and result.target not in reached:
+                stack.append(result.target)
+    return reached
+
+
 def audit(root: Path) -> Report:
     root = root.resolve()
     index = FileIndex()
@@ -415,27 +561,7 @@ def audit(root: Path) -> Report:
     unknown_vars: Counter = Counter()
 
     def visit(start: list[str], user: list[str], system: list[str]) -> set[str]:
-        reached: set[str] = set()
-        stack = list(start)
-        while stack:
-            rel = stack.pop()
-            if rel in reached:
-                continue
-            reached.add(rel)
-            text = text_of(rel)
-            if text is None:
-                continue
-            for delim, name in scan_includes(text):
-                key = (rel, f"{delim}{name}")
-                if delim == "macro":
-                    best[key] = IncludeResult("computed", None)
-                    continue
-                result = resolve_include(index, rel, delim, name, user, system)
-                if key not in best or RANK[result.kind] < RANK[best[key].kind]:
-                    best[key] = result
-                if result.target and result.target not in reached:
-                    stack.append(result.target)
-        return reached
+        return follow_includes(index, text_of, start, user, system, best)
 
     reached_any: set[str] = set()
     for mmp in mmps:
@@ -738,17 +864,18 @@ def markdown(report: Report, top: int) -> str:
         out.extend(report.license_none)
         add("```")
         add("")
-    add("### Assumed build macros")
+    add("### Build macros")
     add("")
-    add("`platform_paths.hrh` is not in this package. The audit assumes the standard Symbian^3 "
-        "meanings (to be checked in task 0.3c):")
+    add("Export and include-folder macros come from `platform_paths.hrh` in SymbianSource "
+        "`oss.FCL.sf.os.deviceplatformrelease` @ `b7c8389`, "
+        "`symbianosbld/cedarutils/platform_paths.hrh` (checked in task 0.3c). The table is in "
+        "`audit.py`. The ones this report depends on most:")
     add("")
-    for name, value in EXPORT_MACROS.items():
-        add(f"- `{name}(x)` -> `{value}x`")
-    for name, values in SYSTEMINCLUDE_MACROS.items():
-        add(f"- `{name}` -> " + ", ".join(f"`{v}`" for v in values))
-    for name, value in SYSTEMINCLUDE_FUNC_MACROS.items():
-        add(f"- `{name}(x)` -> `{value}x`")
+    for name in ("SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH", "SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH"):
+        add(f"- `{name}(x)` -> `{EXPORT_MACROS[name]}x`")
+    add("- `OS_LAYER_SYSTEMINCLUDE_SYMBIAN` -> "
+        + ", ".join(f"`{v}`" for v in SYSTEMINCLUDE_MACROS["OS_LAYER_SYSTEMINCLUDE_SYMBIAN"]))
+    add(f"- `SYMBIAN_BASE_SYSTEMINCLUDE(x)` -> `{SYSTEMINCLUDE_FUNC_MACROS['SYMBIAN_BASE_SYSTEMINCLUDE']}x`")
     add("")
     add("The audit does not run the preprocessor: every `#if` branch in a .mmp counts, so "
         "ARM, x86 and emulator include folders are all searched.")

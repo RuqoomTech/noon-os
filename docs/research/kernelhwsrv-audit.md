@@ -28,8 +28,9 @@ py -3 noon/tools/audit/audit.py symbian/kernelhwsrv
   or `generic` (shared folders).
 - Limits: it does not run the preprocessor, so every `#if` branch counts. The address
   and cast numbers are pattern matches: they show where to look, not exact bug counts.
-  `platform_paths.hrh` is not in this package, so the export and include macros use their
-  standard Symbian^3 meanings (listed at the end); task 0.3c checks them.
+  `platform_paths.hrh` is not in this package. Task 0.3c found it in
+  `os.deviceplatformrelease`; it confirmed the macro meanings this audit first assumed
+  (listed at the end), and no number changed.
 
 ## Findings
 
@@ -437,16 +438,13 @@ kerneltest/e32utils/nistsecurerng/include/cephes.h: copyright protection and is 
 kerneltest/e32utils/nistsecurerng/include/config.h: copyright protection and is in the public domain. The NIST Statistical Test Suite is
 ```
 
-### Assumed build macros
+### Build macros
 
-`platform_paths.hrh` is not in this package. The audit assumes the standard Symbian^3 meanings (to be checked in task 0.3c):
+Export and include-folder macros come from `platform_paths.hrh` in SymbianSource `oss.FCL.sf.os.deviceplatformrelease` @ `b7c8389`, `symbianosbld/cedarutils/platform_paths.hrh` (checked in task 0.3c). The table is in `audit.py`. The ones this report depends on most:
 
 - `SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(x)` -> `epoc32/include/x`
 - `SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(x)` -> `epoc32/include/platform/x`
-- `OS_LAYER_PUBLIC_EXPORT_PATH(x)` -> `epoc32/include/x`
-- `OS_LAYER_PLATFORM_EXPORT_PATH(x)` -> `epoc32/include/platform/x`
 - `OS_LAYER_SYSTEMINCLUDE_SYMBIAN` -> `epoc32/include`, `epoc32/include/platform`
-- `OS_LAYER_SYSTEMINCLUDE` -> `epoc32/include`, `epoc32/include/platform`
 - `SYMBIAN_BASE_SYSTEMINCLUDE(x)` -> `epoc32/include/platform/x`
 
 The audit does not run the preprocessor: every `#if` branch in a .mmp counts, so ARM, x86 and emulator include folders are all searched.
