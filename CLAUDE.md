@@ -32,7 +32,7 @@ and ADR 0003). If they disagree, ask Omar.
 | Host | Native Windows 11. Working copy at `D:\Work\NoonOs`. No WSL2, no Docker. CI builds on Windows and Linux. |
 | QEMU | `virt` board for phases 2 and 3. |
 | Debug output | On the phone: the display (colors, then a text console). |
-| Licenses | `symbian/` keeps its upstream EPL version (expected EPL-1.0; confirm at import). Apache-2.0 for new code. SPDX header on every file. |
+| Licenses | EPL-1.0 for `symbian/` (confirmed from headers). Apache-2.0 for new code. SPDX header on every file. Upstream third-party files are kept as-is and labelled in REUSE.toml (ADR 0006). |
 | Repo | One monorepo in the RuqoomTech GitHub org. Public to read; no outside pull requests yet. |
 | Test device | One SM-A217F. No spare. |
 | Pace | Under 5 hours a week. |
@@ -43,7 +43,7 @@ and ADR 0003). If they disagree, ask Omar.
 
 ```
 noon-os/
-  symbian/        EPL (upstream version): Symbian^3 packages, minimal changes
+  symbian/        EPL-1.0: upstream Symbian^3 packages, byte-for-byte, minimal changes
   noon/           Apache-2.0: all new code
     baseport/     Exynos 850 and A21s
     build/        .mmp-to-Ninja generator

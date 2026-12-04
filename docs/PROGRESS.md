@@ -14,8 +14,9 @@ Gate: kernel audited, platform inventory done, exception level known.
 | --- | --- | --- | --- |
 | 0.1 | Repo foundation (layout, REUSE licensing, README, CONTRIBUTING, lint CI) | Done | Public at github.com/RuqoomTech/noon-os |
 | 0.2 | Build environment (native Windows toolchain, env check, Windows + Linux CI) | Done | ADR 0005; LLVM 23.1 |
-| 0.3 | Import kernelhwsrv and audit it | Not started | Confirms the EPL version |
-| 0.3b | Platform inventory (everything Avkon needs: source, binary-only, missing) | Not started | Fonts, codecs, artwork, Arabic support |
+| 0.3a | Import kernelhwsrv | Done | ADR 0006; master 0c32086, byte-for-byte, EPL-1.0 |
+| 0.3b | Audit kernelhwsrv (audit.py + report) | Not started | |
+| 0.3c | Platform inventory (everything Avkon needs: source, binary-only, missing) | Not started | Fonts, codecs, artwork, Arabic support |
 | 0.4 | Syborg baseport and SymOS research | Not started | |
 | 0.5 | Stock boot.img analysis, flashing and backup guide | Not started | Needs stock firmware; checks the arm64 Image header |
 | 0.6 | CurrentEL test stub (QEMU virt + A21s image) | Not started | Needs unlocked bootloader and EFS backup; flash with Omar's OK |
@@ -26,6 +27,13 @@ Gate: kernel audited, platform inventory done, exception level known.
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-04 — Task 0.3a, kernelhwsrv import. `symbian/kernelhwsrv/` from
+  SymbianSource oss.FCL.sf.os.kernelhwsrv `master` @ `0c32086` (2010-11-02): 5982
+  files, 82 MB, mostly CRLF, stored byte-for-byte. License confirmed EPL-1.0. Upstream
+  third-party files (ARM RVCT runtime zips, Microsoft devcon.exe, Thesycon tusbwin.sys,
+  ARM EABI specimen code) kept as-is and labelled in REUSE.toml. Task 0.3 split into
+  0.3a/0.3b/0.3c. Check: all 5982 blob hashes match upstream; `reuse lint` compliant
+  (6014 files). Next: task 0.3b, the audit.
 - 2026-12-04 — Task 0.2, build environment. Added `tools.toml` (pinned tools),
   `scripts/env-check.py` (checks each pin, reports where every tool came from and any
   extra copies on PATH, then builds a tiny AArch64 program with the kernel's flags),
@@ -50,7 +58,7 @@ Newest first. One entry per finished task: date, task, what changed, what's next
 - 2026-12-04 — Second design discussion. ADR 0003 records: kernel work plus a 64-bit
   Windows emulator in one combined phase list (phases 0-9), E32Image64, 360x800 layout
   at 2x, Noto fonts, Samsung GPL source reference only, our own firmware, one phone,
-  no outside PRs yet, tasks sized for under 5 hours a week. Task 0.3b added.
+  no outside PRs yet, tasks sized for under 5 hours a week. Task 0.3b (now 0.3c) added.
   CLAUDE.md and KICKOFF.md updated. Next: task 0.1.
 - 2026-12-04 — Orientation review and design discussion. Repo initialized with git
   (branch `main`). ADR 0002 records: native Windows host, phone access with an OK per

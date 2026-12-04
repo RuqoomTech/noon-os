@@ -93,28 +93,38 @@ choice as an ADR, commit.
 
 ---
 
-## Task 0.3 — Import the kernel source and audit it
+## Task 0.3a — Import the kernel source (done, ADR 0006)
 
 ```
-Phase 0, task 0.3: import the Symbian kernel and audit it. Follow CLAUDE.md.
-
-Goal: get the EKA2 kernel package into symbian/ with provenance, and measure
-what the 64-bit port is up against.
+Phase 0, task 0.3a: import kernelhwsrv. Follow CLAUDE.md.
 
 Deliver:
-- symbian/kernelhwsrv/ imported from https://github.com/SymbianSource/oss.FCL.sf.os.kernelhwsrv
-  (tell me the download size first and wait for my OK if it is over 1 GB).
-  Record repo URL and commit hash in symbian/kernelhwsrv/UPSTREAM.md.
-- Confirm the EPL version from the file headers (expected EPL-1.0). Add the matching
-  text to LICENSES/ and a REUSE.toml entry for symbian/**. Report any file whose
-  header is missing or differs.
+- symbian/kernelhwsrv/ imported byte-for-byte from
+  https://github.com/SymbianSource/oss.FCL.sf.os.kernelhwsrv (master), with
+  symbian/kernelhwsrv/UPSTREAM.md.
+- EPL-1.0 in LICENSES/ and REUSE.toml; third-party upstream files labelled.
+
+Check: every blob hash matches upstream; reuse lint passes.
+```
+
+---
+
+## Task 0.3b — Audit the kernel source
+
+```
+Phase 0, task 0.3b: audit kernelhwsrv. Follow CLAUDE.md.
+
+Goal: measure what the 64-bit port is up against.
+
+Deliver:
 - noon/tools/audit/audit.py (Python 3, no external deps) that reports:
   * counts of .mmp, bld.inf, .cpp, .h, .s/.cia files;
   * every #include that does not resolve case-sensitively but does case-insensitively
     (these build on Windows but fail on the Linux CI runner);
   * every #include that does not resolve at all (missing headers, by package);
   * occurrences of __NAKED__, asm blocks and other RVCT-only syntax;
-  * occurrences of TLinAddr / TPhysAddr / casts between pointers and TInt/TUint32.
+  * occurrences of TLinAddr / TPhysAddr / casts between pointers and TInt/TUint32;
+  * files whose license header is missing or is not EPL-1.0 (list only).
 - docs/research/kernelhwsrv-audit.md with the numbers and the top 20 problem files.
 
 Check: run the audit and show the summary. Update docs/PROGRESS.md, commit.
@@ -123,10 +133,10 @@ Do not modify any file under symbian/ in this task.
 
 ---
 
-## Task 0.3b — Platform inventory
+## Task 0.3c — Platform inventory
 
 ```
-Phase 0, task 0.3b: platform inventory. Follow CLAUDE.md.
+Phase 0, task 0.3c: platform inventory. Follow CLAUDE.md.
 
 Goal: find out, before any UI work, whether everything Avkon needs exists as source.
 Parts of Symbian^3 were never released as source (ADR 0003).
