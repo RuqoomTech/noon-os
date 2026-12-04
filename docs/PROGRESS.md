@@ -15,7 +15,7 @@ Gate: kernel audited, platform inventory done, exception level known.
 | 0.1 | Repo foundation (layout, REUSE licensing, README, CONTRIBUTING, lint CI) | Done | Public at github.com/RuqoomTech/noon-os |
 | 0.2 | Build environment (native Windows toolchain, env check, Windows + Linux CI) | Done | ADR 0005; LLVM 23.1 |
 | 0.3a | Import kernelhwsrv | Done | ADR 0006; master 0c32086, byte-for-byte, EPL-1.0 |
-| 0.3b | Audit kernelhwsrv (audit.py + report) | Not started | |
+| 0.3b | Audit kernelhwsrv (audit.py + report) | Done | docs/research/kernelhwsrv-audit.md; CI keeps it current |
 | 0.3c | Platform inventory (everything Avkon needs: source, binary-only, missing) | Not started | Fonts, codecs, artwork, Arabic support |
 | 0.4 | Syborg baseport and SymOS research | Not started | |
 | 0.5 | Stock boot.img analysis, flashing and backup guide | Not started | Needs stock firmware; checks the arm64 Image header |
@@ -26,6 +26,25 @@ Gate: kernel audited, platform inventory done, exception level known.
 ## Log
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
+
+- 2026-12-04 — Task 0.3b, kernelhwsrv audit. Added `noon/tools/audit/audit.py`
+  (stdlib only), its tests (`test_audit.py`, 14 tests), and
+  `docs/research/kernelhwsrv-audit.md`.
+  - How it works: the tool rebuilds the virtual `epoc32/include` tree from 654 bld.inf
+    exports and resolves includes through each of the 1,290 `.mmp` files. Letter case
+    is checked against real directory listings.
+  - Findings:
+    - `kernel/eka` has ~23,000 ARM32 `asm` statements and 2,786 naked functions. Most
+      user-side ones have C++ fallbacks behind `__MINIMUM_MACHINE_CODE__`. The
+      nanokernel, vectors, exec dispatch and MMU code do not.
+    - Pointer-sized types are `TUint32` (`e32def.h:589`).
+    - The emulator has 2,759 MSVC `_asm` statements.
+    - All 162 case-only and 17 backslash includes are in `kerneltest/`; `kernel/eka`
+      has none.
+  - Check: audit runs (summary in the report); unit tests pass. The build workflow now
+    runs the tests and `audit.py --check` on both runners, so the report cannot go
+    stale.
+  - Next: task 0.3c, the platform inventory.
 
 - 2026-12-04 — Task 0.3a, kernelhwsrv import. `symbian/kernelhwsrv/` from
   SymbianSource oss.FCL.sf.os.kernelhwsrv `master` @ `0c32086` (2010-11-02): 5982
@@ -82,7 +101,13 @@ Newest first. One entry per finished task: date, task, what changed, what's next
   each? Answer in task 0.7.
 - What protects the phone from overheating and overcharging before our own thermal and
   charger drivers exist? Answer in task 0.7.
-- Emulator ABI on Windows x64 (MSVC or MinGW). Decide in Phase 1.
+- Emulator ABI on Windows x64 (MSVC or MinGW). Decide in Phase 1. The old emulator
+  has 2,759 MSVC `_asm` statements, and 64-bit MSVC has no inline assembler (audit,
+  finding 3).
+- AArch64 nanokernel: start from `nkern` (single core) or `nkernsmp`? Phase 9 needs SMP
+  on the phone. Decide in Phase 2.
+- Does A21s RAM sit above 4 GB physical, so `TPhysAddr` must be 64-bit? Answer in task
+  0.7 from the device tree.
 - Bootloader is still locked (2026-12-04). Omar unlocks it before task 0.6.
 - Drive C: on the dev PC is nearly full. Free space before tasks that download or
   cache a lot (Python packages, Windows updates).
