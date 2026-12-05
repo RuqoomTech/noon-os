@@ -190,16 +190,32 @@ def index_repos(dest: Path, layers: list[str], extra: list[str]) -> None:
 
 
 # --- fetch ---------------------------------------------------------------------------
+def fetch_repo(dest: Path, row: dict) -> str:
+    work = dest / row["name"]
+    if not (work / ".git").is_dir():
+        index_repo(dest, row)
+    git("sparse-checkout", "disable", cwd=work)  # downloads the rest of HEAD
+    size = sum(p.stat().st_size for p in work.rglob("*") if p.is_file() and ".git" not in p.parts)
+    return f"{row['name']}: {size / 1024 / 1024:.1f} MB checked out"
+
+
 def fetch_repos(dest: Path, names: list[str]) -> None:
     rows = {r["name"]: r for r in load_rows(dest)}
-    for name in names:
-        if name not in rows:
-            sys.exit(f"fetch-upstream: unknown repo {name}")
-        work = dest / name
-        if not (work / ".git").is_dir():
-            index_repo(dest, rows[name])
-        git("sparse-checkout", "disable", cwd=work)  # downloads the rest of HEAD
-        print(f"Fetched {name}")
+    unknown = [n for n in names if n not in rows]
+    if unknown:
+        sys.exit(f"fetch-upstream: unknown repo(s) {', '.join(unknown)}")
+    failed = []
+    with ThreadPoolExecutor(4) as pool:
+        futures = {pool.submit(fetch_repo, dest, rows[n]): n for n in names}
+        for future, name in futures.items():
+            try:
+                print(f"Fetched {future.result()}", flush=True)
+            except subprocess.CalledProcessError as err:
+                failed.append(name)
+                print(f"  FAILED {name}: {err.stderr.strip()[:300]}", file=sys.stderr, flush=True)
+    print(f"Fetched {len(names) - len(failed)}, failed {len(failed)}")
+    if failed:
+        sys.exit(1)
 
 
 def main() -> int:

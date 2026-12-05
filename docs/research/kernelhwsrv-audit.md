@@ -104,7 +104,10 @@ The test fixes are small `// NOON:` edits, made when Phase 2 first builds `e32te
 
 ### 5. Unresolved includes point to other packages
 
-819 includes do not resolve inside kernelhwsrv. The most common fall into five groups:
+821 includes do not resolve inside kernelhwsrv. The most common fall into five groups.
+(Task 0.3c-2 made `.mmh` paths resolve relative to the `.mmh` file, as Raptor does.
+That moved 2 includes, in the SD card reference driver and the emulator memory model,
+from resolved by accident to unresolved; the count was 819 before.)
 
 | Likely source | Examples |
 | --- | --- |
@@ -175,11 +178,11 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9861 | resolves with matching letter case |
+| exact | 9859 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
-| unresolved | 819 | not in this package (another package, or the baseport) |
+| unresolved | 821 | not in this package (another package, or the baseport) |
 
 bld.inf exports parsed: 654; skipped: 0. .mmp files: 1290. Compiled files outside any .mmp: 103 (their includes are resolved against the exported headers only).
 
@@ -257,6 +260,7 @@ Most-included unresolved headers (top 40):
 | `stdafx.h` | 7 |
 | `cusbmassstoragecontroller.h` | 7 |
 | `bootloader_variantconfig.h` | 6 |
+| `platform.h` | 6 |
 | `nk_priv.h` | 6 |
 | `windermere.h` | 6 |
 | `iomanip` | 6 |
@@ -266,7 +270,6 @@ Most-included unresolved headers (top 40):
 | `testman.h` | 6 |
 | `pccd_ifc.h` | 5 |
 | `win32crt.h` | 5 |
-| `platform.h` | 5 |
 | `mmboot.h` | 5 |
 | `usbio.h` | 5 |
 | `global.h` | 5 |
