@@ -19,7 +19,7 @@ Gate: kernel audited, platform inventory done, exception level known.
 | 0.3c-1 | Platform inventory, part 1: repo list, dependency walk, fetch size | Done | docs/research/platform-inventory.md; 38 packages, 2.70 GB |
 | 0.3c-2 | Platform inventory, part 2: fetch, per-package status, replacements | Done | 43 packages fetched; 4 core gaps, 9 stubs for dropped features |
 | 0.3c-3a | Platform inventory, part 3a: run-time plugins, fonts, codecs, artwork | Done | assets.py; gaps: FEP, font files, `svgtbinencode` |
-| 0.3c-3b | Platform inventory, part 3b: Arabic support and the verdict | Not started | Closes 0.3c |
+| 0.3c-3b | Platform inventory, part 3b: Arabic support and the verdict | Done | ADR 0007; closes 0.3c |
 | 0.4 | Syborg baseport and SymOS research | Not started | |
 | 0.5 | Stock boot.img analysis, flashing and backup guide | Not started | Needs stock firmware; checks the arm64 Image header |
 | 0.6 | CurrentEL test stub (QEMU virt + A21s image) | Not started | Needs unlocked bootloader and EFS backup; flash with Omar's OK |
@@ -29,6 +29,32 @@ Gate: kernel audited, platform inventory done, exception level known.
 ## Log
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
+
+- 2026-12-06 — Task 0.3c-3b, platform inventory part 3b. Closes task 0.3c.
+  - Added `noon/tools/audit/fontcheck.py` and `test_fontcheck.py`. The tool reads a
+    font's `cmap` and checks it against the Arabic presentation forms GDI's shaping
+    uses (read from GDI's own table).
+  - `assets.py` gained a language-support section: locale DLLs, keymaps, translations,
+    Arab region DLLs and mirrored layouts. Tests: 48 (was 43).
+  - Fetched 12 Noto font files (4 MB, OFL) into `D:\Work
+oon-privateonts\`, pinned
+    to commit `1849072f` of `notofonts/notofonts.github.io` (Omar's OK).
+  - Findings:
+    - GDI shapes Arabic itself with presentation forms (ICU is used only for Indic).
+      Every Noto Arabic face maps all 174 forms it needs.
+    - Bidi, mirrored layouts and the Arabic locale and collation are released.
+    - Missing: Arabic UI text, region DLLs other than the UAE's, the FEP, and every
+      on-screen keyboard.
+  - Verdict (ADR 0007): Avkon is built from released source plus ten bounded
+    replacements. The largest is a Noon OS FEP and an Arabic/English keyboard
+    (Phase 7).
+  - Font roles: Noto Sans linked with Noto Naskh Arabic UI for every Avkon text role.
+    Its 1.36 em line height fits Latin-sized panes; Kufi is for display. CLAUDE.md
+    notes this.
+  - Check: unit tests pass; the four generated inventory sections pass `--check`; the
+    kernelhwsrv audit `--check` passes; `reuse lint` passes.
+  - Next: task 0.4 when Omar names it. The Phase 0 gate still needs the exception level
+    (task 0.6).
 
 - 2026-12-06 — Task 0.3c-3a, platform inventory part 3a. Task 0.3c-3 is split in two;
   0.3c-3b takes Arabic support and the verdict.
@@ -177,6 +203,8 @@ Newest first. One entry per finished task: date, task, what changed, what's next
   on the phone. Decide in Phase 2.
 - Does A21s RAM sit above 4 GB physical, so `TPhysAddr` must be 64-bit? Answer in task
   0.7 from the device tree.
+- Which Arab countries' region DLLs (date, time and currency formats) does 1.0 ship?
+  Only the UAE's is released (ADR 0007).
 - Does Avkon's icon server accept plain SVG in `.mif` files, or only binary SVG-T? This
   decides whether Phase 1 writes an `svgtbinencode` replacement (its source was never
   released; the format's decoder is, in `mw.svgt`).

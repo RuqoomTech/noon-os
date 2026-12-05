@@ -144,8 +144,9 @@ for one sitting:
   missing libraries, and a replacement plan for each gap (stubs for dropped features).
 - **0.3c-3a (done):** part 3a of the inventory: the ECom plugins and DLLs Avkon loads at
   run time, fonts, codecs, skins, icons and the tools that build them (`assets.py`).
-- **0.3c-3b:** part 3b: Arabic support (bidi, shaping, input methods, including the
-  missing FEP) and the verdict. Closes 0.3c.
+- **0.3c-3b (done):** part 3b: Arabic support (bidi, shaping, fonts with
+  `fontcheck.py`, input methods, including the missing FEP) and the verdict (ADR 0007).
+  Closes 0.3c.
 
 ```
 Phase 0, task 0.3c: platform inventory. Follow CLAUDE.md.

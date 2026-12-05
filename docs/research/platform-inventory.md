@@ -11,9 +11,10 @@ parts.
 - **Part 1 (task 0.3c-1):** the dependency walk and the size of the fetch.
 - **Part 2 (task 0.3c-2):** the walk with every needed package fetched, the status of
   each package, and a replacement plan for each gap.
-- **Part 3a (task 0.3c-3a, this version):** what Avkon loads at run time (plugins and
-  DLLs loaded by name), fonts, codecs, skins, icons and the tools that build them.
-- **Part 3b (task 0.3c-3b):** Arabic support (bidi, shaping, input) and the verdict.
+- **Part 3a (task 0.3c-3a):** what Avkon loads at run time (plugins and DLLs loaded by
+  name), fonts, codecs, skins, icons and the tools that build them.
+- **Part 3b (task 0.3c-3b, this version):** Arabic support (bidi, shaping, fonts,
+  layouts, locale, text, input) and the verdict.
 
 ## Sources and tools
 
@@ -309,7 +310,7 @@ change. Phase 5 confirms this on the emulator.
 | Series 60 ZDigi | `S60ZDIGI.ttf` | Digital (clock digits) | Noto Sans; the digits only |
 | `CalcEur.gdr` | bitmap | Calculator | Dropped; the Calculator uses the Primary font (Phase 7) |
 
-Part 3b chooses Noto Naskh Arabic or Noto Kufi Arabic for each role.
+Part 3b and ADR 0007 choose Noto Naskh Arabic UI for every role.
 
 **Rasteriser.** The released FreeType rasteriser is FreeType 2.0.1, from 2002
 ([`2_0_1_diffs.txt`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/freetypefontrasteriser/Documentation/2_0_1_diffs.txt)).
@@ -350,6 +351,131 @@ Phase 5 question, not a gap.
 | Skins and icons | Released as SVG, with the skin compiler | None |
 | Artwork tools | Source for all but `svgtbinencode` | Replace `svgtbinencode` (Phase 1) |
 
+## Part 3b: Arabic support
+
+### How part 3b was found
+
+- **`assets.py`** gained a "Language support" section. For Arabic (37), with English
+  (1) for comparison, it lists:
+  - locale DLLs;
+  - keymaps by keyboard type;
+  - translated text files;
+  - region DLLs for Arab League states;
+  - mirrored layout files.
+- **`noon/tools/audit/fontcheck.py`** reads each font's `cmap` with the standard
+  library. It reports Latin, Arabic and digit coverage, and how many of the
+  presentation forms GDI's Arabic shaping uses each font maps. Those forms are read
+  from GDI's own table.
+  - The fonts are 12 Noto files from Noto's distribution repository
+    (`notofonts/notofonts.github.io` at commit `1849072f`, 4 MB). They are kept in
+    `D:\Work\noon-private\fonts\`, outside the repo, until a later phase ships them.
+  - Like the walk, its check runs locally only.
+
+### Findings
+
+| Area | In the release | Missing | Noon OS plan |
+| --- | --- | --- | --- |
+| Bidi | GDI's bidi engine ([`BIDI.CPP`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/textbase/sgdi/BIDI.CPP), `BidiText`, `BidiVisual`) and text layout (`tagma`) | Nothing | None |
+| Shaping | GDI's own Arabic glyph selector | Nothing | None (finding 1) |
+| Fonts | Not applicable | Nokia's font files (part 3a) | Noto, with Naskh Arabic UI for Arabic text (finding 2) |
+| Mirrored UI | 780 mirrored (`abrw`) layout files in `uiresources` | Nothing | None (finding 3) |
+| Locale | Arabic language and collation DLLs; a UAE region DLL | Region DLLs for other Arab states | Write the regions 1.0 needs (finding 4) |
+| UI text | 243 English text files in the needed packages | Every Arabic translation | Translate (finding 5) |
+| Input | FEP framework, a 12-key Arabic keymap, the pen input server | The Avkon FEP, prediction engines, every on-screen keyboard | Write a Noon OS FEP and keyboard (finding 6) |
+
+1. **GDI shapes Arabic itself, with presentation forms.**
+   - GDI's script table sends U+0600 to U+06FF to `GlyphSelector_Arabic`
+     ([`FONT.CPP:68`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/textbase/sgdi/FONT.CPP#L62-L88)).
+   - That selector swaps each letter for its initial, medial or final presentation
+     form and makes the lam-alef ligatures, from a fixed table
+     ([`FontArabic.cpp`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/textbase/sgdi/FontArabic.cpp#L33-L95)).
+   - The ICU 3.4 shaper plugin
+     ([`uversion.h`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/textshaperplugin/IcuSource/common/unicode/uversion.h#L64-L70))
+     is called only for Indic scripts
+     ([`FontIndic.cpp`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/textbase/sgdi/FontIndic.cpp#L264)).
+     Arabic does not use OpenType layout.
+   - So a font works for Arabic in Symbian^3 if its `cmap` maps the 174 presentation
+     forms in that table.
+   - Diacritics are placed by GDI from glyph bounds, not from the font's mark
+     positioning. That is fine for UI text, but vowelled text looks plainer than on
+     other systems. Moving Arabic to the ICU shaper is a possible later improvement,
+     not a 1.0 need.
+2. **Every Noto Arabic face maps all 174 forms**, plus both digit sets (Arabic-Indic
+   and Eastern). The generated section below has the full results.
+   - Noto Naskh Arabic and Noto Kufi Arabic are about 2.0 and 2.2 em tall (from
+     their OS/2 metrics), against 1.5 for Noto Sans.
+   - Avkon asks for fonts by height in text panes sized for Latin, so tall Arabic
+     glyphs would be clipped or shrunk.
+   - Noto Naskh Arabic UI, the Naskh family's interface variant, is 1.36 em, within
+     Noto Sans's height.
+   - ADR 0007 therefore assigns Naskh Arabic UI to every Avkon text role, and keeps
+     Kufi for display use outside Avkon's text roles.
+3. **Mirroring is released.** Nokia drew a mirrored version of the layout data for
+   right-to-left languages ("abrw", Arabic/Hebrew right-to-left). Examples are
+   [`layoutmetadata_abrw.cpp`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/layouts/aknlayout2/generated/layoutmetadata_abrw.cpp)
+   and 780 files in all. The new 360x800 layout (ADR 0003) needs its own mirrored
+   version. The released layout compiler writes mirrored variants itself
+   ([`CppWriter.cpp:36`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/aknlayoutcompiler/src/CppWriter.cpp#L36-L40)),
+   so this is part of that Phase 7 work rather than extra work.
+4. **Locale.**
+   - Arabic has its language DLL
+     ([`elocl_language_ar.mmp`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/locales/loce32/language/group/elocl_language_ar.mmp),
+     `elocl_lan.037`) and its collation DLL (`elocl_col.037`).
+   - Of the Arab states, only the UAE has a region DLL (`elocl_reg.784`). Region
+     DLLs are small tables (date and time formats, currency, units).
+   - Noon OS writes the ones 1.0 ships; Omar picks the countries.
+5. **No Arabic text.** Avkon's strings are released in English only
+   ([`avkon.loc`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/classicui_plat/avkon_localised_texts_api/loc/avkon.loc)).
+   - The needed packages hold 243 English text files. The only Arabic text files in
+     the whole mirror belong to test apps and the Internet Radio app.
+   - The first-boot language picker needs an Arabic translation of every string 1.0
+     shows. That is translation work, and it can start once Phase 7 shows which
+     strings appear.
+6. **No text input for a touch phone.**
+   - The FEP framework and the pen input server are released
+     ([`peninputlayouteng.cpp:179`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/peninputarc/src/peninputlayouteng/peninputlayouteng.cpp#L179)).
+   - Not released:
+     - the Avkon FEP (only a stub, part 3a);
+     - the prediction engines;
+     - every on-screen keyboard: nothing in the mirror implements the pen input
+       server's IME interface (`0x10207363`,
+       [`aknfeppeninputimeplugin.h:43`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/fepstub/inc/aknfeppeninputimeplugin.h#L43))
+       or its layout plugins.
+   - Keymaps are released for 46 languages, but only for the 12-key (ITU-T) keypad
+     ([`PtiKeymappings_ITUT_37`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/languages/PtiKeymappings_ITUT_37.cpp)).
+     There are no QWERTY keymaps.
+   - The A21s has no keypad, so Noon OS writes:
+     - a FEP (`CCoeFep` plugin, `KUidFepPluginInterface`);
+     - one on-screen keyboard as a pen input layout plugin, with Arabic and English
+       QWERTY layouts and no prediction for 1.0.
+
+     This is the largest new piece of UI code Noon OS needs; it belongs to Phase 7.
+
+## Verdict
+
+**Avkon can be built from released source plus replacements.** Every gap found in
+parts 2, 3a and 3b has a bounded replacement, and none needs Nokia code that was not
+released. ADR 0007 records the list:
+
+| Gap | Replacement | Size | Phase |
+| --- | --- | --- | --- |
+| `lockclient` (Qt) | Noon OS `lockclient` over Avkon's key lock | Small | 5 |
+| Orbit dialogs (`hbcore`, `hbwidgets`) | Avkon global notes (`// NOON:` changes) | Small | 5 |
+| `instrumentationhandler` | Empty header and library | Tiny | 5 |
+| Nine libraries of dropped features | Stubs built from the released `.def` files | Small | 5 |
+| Nokia fonts | Noto Sans and Noto Naskh Arabic UI, linked under the Series 60 names | Small | 5 |
+| `svgtbinencode` | Noon OS encoder, or plain SVG if the icon server accepts it | Small | 1 |
+| Sound hardware device | Noon OS PCM device over the A21s sound driver | Medium | 8 |
+| Region DLLs | One per Arab country 1.0 ships | Tiny each | 7 |
+| Arabic UI text | Translation of the strings 1.0 shows | Medium (content) | 7 |
+| FEP and on-screen keyboard | Noon OS FEP and an Arabic/English keyboard plugin | Large | 7 |
+
+The biggest risk is not a missing package but the age of what is there:
+- FreeType 2.0.1 and ICU 3.4 are from 2002 and 2005.
+- GDI's Arabic shaping covers only U+0600 to U+06FF.
+
+All three work for 1.0's scope. Updating them is optional work after 1.0.
+
 ## Fetch record
 
 Omar approved the 2.70 GB fetch of the 38 packages part 1 found, and then 172 MB for
@@ -358,13 +484,14 @@ the 5 headers-only packages the full walk added. All 43 are fetched, shallow, at
 ## Generated sections
 
 Two `deps.py` runs follow, at the index state of 2026-12-05: the core walk, then the
-same walk with the 1.0 stubs. Then one `assets.py` run on the walk with the stubs. To
-check them:
+same walk with the 1.0 stubs. Then one `assets.py` run on the walk with the stubs, and
+one `fontcheck.py` run on the Noto fonts. To check them:
 
 ```
 py -3 noon/tools/audit/deps.py --start akncapserver.exe akninit.dll aknnfysrv.exe avkon.dll cone.dll egul.dll eikcoctl.dll eikcore.dll eikctl.dll eikdlg.dll eiksrv.dll eiksrvc.dll eiksrvs.exe eiksrvui.dll uiklaf.dll --check docs/research/platform-inventory.md
 py -3 noon/tools/audit/deps.py --start akncapserver.exe akninit.dll aknnfysrv.exe avkon.dll cone.dll egul.dll eikcoctl.dll eikcore.dll eikctl.dll eikdlg.dll eiksrv.dll eiksrvc.dll eiksrvs.exe eiksrvui.dll uiklaf.dll --stub bluetooth.lib browserengine.lib dial.lib drmhelper.lib drmrights.lib imut.lib lbs.lib phoneclient.lib sbeclient.lib --check docs/research/platform-inventory.md
 py -3 noon/tools/audit/assets.py --start akncapserver.exe akninit.dll aknnfysrv.exe avkon.dll cone.dll egul.dll eikcoctl.dll eikcore.dll eikctl.dll eikdlg.dll eiksrv.dll eiksrvc.dll eiksrvs.exe eiksrvui.dll uiklaf.dll --stub bluetooth.lib browserengine.lib dial.lib drmhelper.lib drmrights.lib imut.lib lbs.lib phoneclient.lib sbeclient.lib --check docs/research/platform-inventory.md
+py -3 noon/tools/audit/fontcheck.py --check docs/research/platform-inventory.md
 ```
 
 ## Generated by noon/tools/audit/deps.py --root oss.FCL.sf.mw.classicui --start akncapserver.exe akninit.dll aknnfysrv.exe avkon.dll cone.dll egul.dll eikcoctl.dll eikcore.dll eikctl.dll eikdlg.dll eiksrv.dll eiksrvc.dll eiksrvs.exe eiksrvui.dll uiklaf.dll
@@ -1482,3 +1609,37 @@ Build tools for artwork and layouts. **Used by**: production build files in the 
 | `aknskindesccompiler` | compiles skin descriptions into skin packages | [`mw.uiresources`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkins/group/AknSkinDescCompiler.mmp) (source), [`mw.uiresources`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkins/group/AknSkinDescCompiler_NR.mmp) (source) | [`AknSkinDescCompiler_NR.EXE`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkins/data/AknSkinDescCompiler_NR.EXE) | 13, e.g. [`armi.mk`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkinContent/group/armi.mk) |
 | `cdlcompiler` | generates CDL interface code (layouts, fonts) | [`mw.uitools`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/cdlcompiler/group/CdlCompiler.mmp) (source), [`mw.uitools`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/cdlcompilertoolkit/group/CdlCompilerToolkit.mmp) (source) | [`CdlCompiler.EXE`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/cdlcompiler/binary/CdlCompiler.EXE) | 35, e.g. [`bld.inf`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/layouts/aknlayout2/generated/Nhd_akn_app/bld.inf) |
 | `aknlayoutcompiler` | generates layout DLL sources from layout data | [`mw.uitools`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/aknlayoutcompiler/group/AknLayoutCompiler.mmp) (source) | [`AknLayoutCompiler.exe`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/aknlayoutcompiler/binary/AknLayoutCompiler.exe) | 8, e.g. [`Generate_Interfaces.cmd`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/layouts/aknlayout2/group/Generate_Interfaces.cmd) |
+
+### Language support
+
+Production .mmp files and files outside test folders, in every indexed package. Language codes are Symbian `TLanguage` values.
+
+| Language | Locale DLLs (state) | Keymaps by keyboard type | Translated text files |
+| --- | --- | --- | --- |
+| Arabic (37) | [`elocl_lan.037`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/locales/loce32/language/group/elocl_language_ar.mmp) (source), [`elocl_col.037`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/locales/loce32/collation/group/elocl_collation_ar.mmp) (source) | ITUT 1 | 1: [`internetradio_37.loc`](https://github.com/SymbianSource/oss.FCL.sf.app.internetradio/blob/332447f5e82548b8c30e9f323d449ba15f290442/internetradio2.0/resources/37/internetradio_37.loc) |
+| English (1) | [`elocl_lan.001`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/locales/loce32/language/group/elocl_language_en_gb.mmp) (source), [`elocl_col.001`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/locales/loce32/collation/group/elocl_collation_en.mmp) (source) | ITUT 1 | 4: [`internetradio_01.loc`](https://github.com/SymbianSource/oss.FCL.sf.app.internetradio/blob/332447f5e82548b8c30e9f323d449ba15f290442/internetradio2.0/resources/01/internetradio_01.loc), [`swiconsole.l01`](https://github.com/SymbianSource/oss.FCL.sf.mw.appinstall/blob/760927eba63e3324cceee974b9ed582da90cb9a3/installationservices/swidevicetools/source/swiconsole/inc/swiconsole.l01), [`tz.r01`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/tzservices/tzdatabase/data/tz.r01), [`tzg.r01`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/tzservices/tzdatabase/data/tzg.r01) |
+
+Region DLLs: 47 in all; for Arab League states: [`elocl_reg.784`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/locales/loce32/region/group/elocl_region_ae.mmp) (source).
+
+Text files (`.loc`, `.rls`) outside test folders in the needed packages: 243. Mirrored (`abrw`) layout files in the needed packages: `oss.FCL.sf.mw.uiresources` 780.
+
+## Generated by noon/tools/audit/fontcheck.py
+
+Do not edit this section by hand; rerun the tool.
+
+Fonts: every `.ttf` under `noon-private/fonts/noto-1849072fd17c`. Presentation forms GDI uses: 174, from `TheArabicShapeTable` in `FontArabic.cpp`. Ranges are code points mapped out of the range size.
+
+| Font | Basic Latin (95) | Latin-1 (96) | Arabic (256) | Arabic-Indic digits (10) | Eastern digits (10) | GDI forms (174) | Layout tables |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `NotoKufiArabic-Bold.ttf` | 11 | 1 | 256 | 10 | 10 | 174 | GDEF, GPOS, GSUB |
+| `NotoKufiArabic-Regular.ttf` | 11 | 1 | 256 | 10 | 10 | 174 | GDEF, GPOS, GSUB |
+| `NotoKufiArabic-SemiBold.ttf` | 11 | 1 | 256 | 10 | 10 | 174 | GDEF, GPOS, GSUB |
+| `NotoNaskhArabic-Bold.ttf` | 15 | 3 | 256 | 10 | 10 | 174 | GDEF, GPOS, GSUB |
+| `NotoNaskhArabic-Regular.ttf` | 15 | 3 | 256 | 10 | 10 | 174 | GDEF, GPOS, GSUB |
+| `NotoNaskhArabic-SemiBold.ttf` | 15 | 3 | 256 | 10 | 10 | 174 | GDEF, GPOS, GSUB |
+| `NotoNaskhArabicUI-Bold.ttf` | 15 | 3 | 253 | 10 | 10 | 174 | GDEF, GPOS, GSUB |
+| `NotoNaskhArabicUI-Regular.ttf` | 15 | 3 | 253 | 10 | 10 | 174 | GDEF, GPOS, GSUB |
+| `NotoNaskhArabicUI-SemiBold.ttf` | 15 | 3 | 253 | 10 | 10 | 174 | GDEF, GPOS, GSUB |
+| `NotoSans-Bold.ttf` | 95 | 96 | 0 | 0 | 0 | 0 | GDEF, GPOS, GSUB |
+| `NotoSans-Regular.ttf` | 95 | 96 | 0 | 0 | 0 | 0 | GDEF, GPOS, GSUB |
+| `NotoSans-SemiBold.ttf` | 95 | 96 | 0 | 0 | 0 | 0 | GDEF, GPOS, GSUB |

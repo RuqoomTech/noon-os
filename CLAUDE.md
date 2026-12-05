@@ -23,7 +23,7 @@ and ADR 0003). If they disagree, ask Omar.
 | App packages | Extended SIS with an architecture tag (64-bit, 32-bit, both). |
 | Executables | E32Image64: E32Image with 64-bit fields and an architecture field. |
 | UI | Original Avkon/S60 with a new 360x800 layout drawn at 2x (720x1600). |
-| Fonts | Noto Sans, Noto Kufi Arabic, Noto Naskh Arabic replace unreleased Nokia fonts. |
+| Fonts | Noto Sans, Noto Kufi Arabic, Noto Naskh Arabic replace unreleased Nokia fonts. Avkon text uses Noto Sans with Noto Naskh Arabic UI; Kufi is for display (ADR 0007). |
 | Strategy | Kernel work on QEMU and the phone, plus a 64-bit Windows emulator for user-side work. One combined phase list. |
 | Compiler | Clang/LLVM only. Kernel: `--target=aarch64-none-elf -ffreestanding`. Emulator: Windows x64 (ABI chosen in Phase 1). |
 | Firmware | Noon OS ships no third-party firmware. Where hardware needs firmware, we write our own. |
