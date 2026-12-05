@@ -17,6 +17,8 @@ Runs the deps.py walk, then looks at what a LIBRARY walk cannot see:
     sources, font files in the needed packages, and fonts named by ROM .iby files.
   * artwork: SVG and bitmap files per needed package, and the build tools that pack
     them (TOOLS): their .mmp files, whether the sources are there, prebuilt binaries.
+  * language support (LANGUAGES): locale DLLs, keymaps and translated text for each
+    language, Arab-region locale DLLs (ARAB_REGIONS), and mirrored layout files.
 
 Limits: source text is read only in fully fetched packages; plugins in packages with
 only build files checked out are counted from their .mmp files, without interface
@@ -58,6 +60,15 @@ FRAMEWORK_INTERFACES = {
     "KMmfUidPluginInterfaceCodec": "MMF codecs",
     "KMmfUidPluginInterfaceHwDevice": "MMF hardware devices (DevSound)",
 }
+
+# Symbian TLanguage codes to report, and the ISO 3166 codes of the Arab League states
+# (the region DLLs are named elocl_region_<code>.mmp).
+LANGUAGES = {37: "Arabic", 1: "English"}
+ARAB_REGIONS = ("ae", "bh", "dz", "eg", "iq", "jo", "kw", "lb", "ly", "ma", "mr", "om", "ps", "qa",
+                "sa", "sd", "so", "sy", "tn", "ye", "dj", "km")
+LOCALE_TARGET_RE = re.compile(r"elocl_(lan|col)\.0*(\d+)$")
+KEYMAP_RE = re.compile(r"ptikeymappings_(\w+?)_(\d+)\.mmp$")
+TRANSLATION_RE = re.compile(r"(?:_|\.)[lro]?0*(\d+)\.(?:loc|rls)$|\.[lr]0*(\d+)$")
 
 # Build tools that turn artwork and layout data into what Avkon loads.
 TOOLS = {
@@ -126,6 +137,11 @@ class Assets:
     rom_fonts: list[tuple[str, str, list[str]]]  # (iby, font file name, indexed files with that name)
     images: dict[str, Counter]  # repo -> image kind -> production file count
     tools: dict[str, dict]  # tool -> {"mmps": [(path, state)], "binaries": [...], "users": [...]}
+    languages: dict[int, dict] = field(default_factory=dict)  # code -> {"locale", "keymaps", "translations"}
+    regions: list[tuple[str, str, str]] = field(default_factory=list)  # (.mmp, TARGET, state), Arab states
+    region_count: int = 0  # region DLL .mmp files of any country
+    mirrored: dict[str, int] = field(default_factory=dict)  # repo -> files named *abrw* (mirrored layouts)
+    text_files: int = 0  # production .loc/.rls files in the needed packages
 
 
 def looks_test(rel: str) -> bool:
@@ -336,10 +352,46 @@ def scan(w: deps.Walk, upstream: Path) -> Assets:
                           if name.startswith(tool) and name.endswith(".exe") for r in reals)
         tools[tool] = {"mmps": mmps, "binaries": binaries, "users": sorted(users[tool])}
 
+    # Language support.
+    languages: dict[int, dict] = {code: {"locale": [], "keymaps": [], "translations": []} for code in LANGUAGES}
+    regions: list[tuple[str, str, str]] = []
+    region_count = 0
+    for repo, package in packages.items():
+        for mmp in package.mmps:
+            name = PurePosixPath(mmp.path).name.lower()
+            if name.startswith("elocl_region_"):
+                region_count += 1
+                if name.removeprefix("elocl_region_").removesuffix(".mmp") in ARAB_REGIONS:
+                    regions.append((mmp.path, mmp.target, deps.mmp_state(mmp)))
+            for target in mmp.targets:
+                match = LOCALE_TARGET_RE.match(target)
+                if match and int(match.group(2)) in languages:
+                    languages[int(match.group(2))]["locale"].append((mmp.path, target, deps.mmp_state(mmp)))
+    needed_set = set(needed)
+    mirrored: Counter = Counter()
+    text_count = 0
+    for name, reals in sorted(loaded.by_name.items()):
+        keymap = KEYMAP_RE.match(name)
+        translation = TRANSLATION_RE.search(name)
+        for real in sorted(reals):
+            if looks_test(real):
+                continue
+            if keymap and int(keymap.group(2)) in languages:
+                languages[int(keymap.group(2))]["keymaps"].append((keymap.group(1).upper(), real))
+            if translation and int(translation.group(1) or translation.group(2)) in languages:
+                languages[int(translation.group(1) or translation.group(2))]["translations"].append(real)
+            if deps.repo_of(real) in needed_set:
+                if "abrw" in name:
+                    mirrored[deps.repo_of(real)] += 1
+                if name.endswith((".loc", ".rls")):
+                    text_count += 1
+
     return Assets(
         walk=w, interfaces=interfaces, variable_calls=variable_calls,
         unfetched_plugins=dict(unfetched_plugins), loads=loads, typefaces=typefaces,
         families=dict(families), font_files=font_files, rom_fonts=rom_fonts, images=images, tools=tools,
+        languages=languages, regions=sorted(regions), region_count=region_count,
+        mirrored=dict(mirrored), text_files=text_count,
     )
 
 
@@ -536,7 +588,35 @@ def markdown(a: Assets) -> str:
         used = f"{len(info['users'])}" + (f", e.g. {deps.cite(w, info['users'][0], info['users'][0].rsplit('/', 1)[-1])}"
                                           if info["users"] else "")
         add(f"| `{tool}` | {TOOLS[tool]} | {mmps} | {binaries} | {used} |")
+    add("")
+    out.extend(language_markdown(a))
     return "\n".join(out) + "\n"
+
+
+def language_markdown(a: Assets) -> list[str]:
+    w = a.walk
+    out = ["### Language support", ""]
+    out.append("Production .mmp files and files outside test folders, in every indexed package. "
+               "Language codes are Symbian `TLanguage` values.")
+    out.append("")
+    out.append("| Language | Locale DLLs (state) | Keymaps by keyboard type | Translated text files |")
+    out.append("| --- | --- | --- | --- |")
+    for code, name in LANGUAGES.items():
+        info = a.languages.get(code, {"locale": [], "keymaps": [], "translations": []})
+        locale = ", ".join(f"{deps.cite(w, m, t)} ({s})" for m, t, s in info["locale"]) or "none"
+        kinds = Counter(k for k, _ in info["keymaps"])
+        keymaps = ", ".join(f"{k} {n}" for k, n in sorted(kinds.items())) or "none"
+        texts = ", ".join(deps.cite(w, f, f.rsplit("/", 1)[-1]) for f in info["translations"][:6])
+        texts = f"{len(info['translations'])}" + (f": {texts}" if texts else "")
+        out.append(f"| {name} ({code}) | {locale} | {keymaps} | {texts} |")
+    out.append("")
+    out.append(f"Region DLLs: {a.region_count} in all; for Arab League states: "
+               + (", ".join(f"{deps.cite(w, m, t)} ({s})" for m, t, s in a.regions) or "none") + ".")
+    out.append("")
+    out.append(f"Text files (`.loc`, `.rls`) outside test folders in the needed packages: {a.text_files}. "
+               "Mirrored (`abrw`) layout files in the needed packages: "
+               + (", ".join(f"`{r}` {n}" for r, n in sorted(a.mirrored.items())) or "none") + ".")
+    return out
 
 
 def to_json(a: Assets) -> dict:
@@ -552,6 +632,9 @@ def to_json(a: Assets) -> dict:
         "rom_fonts": a.rom_fonts,
         "images": {r: dict(c) for r, c in a.images.items()},
         "tools": a.tools,
+        "languages": a.languages,
+        "regions": a.regions,
+        "mirrored": a.mirrored,
     }
 
 

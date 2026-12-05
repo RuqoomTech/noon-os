@@ -45,6 +45,20 @@ PACKAGES: dict[str, dict[str, str | None]] = {
         "gfx/a.svg": "<svg/>\n",
         "gfx/b.bmp": "BM\n",
         "tsrc/t.svg": "<svg/>\n",
+        "loc/ui.loc": '#define text_ok "Ok"\n',
+        "layouts/abrw_pack.cpp": "// mirrored\n",
+    },
+    "oss.FCL.sf.mw.loc": {
+        "group/bld.inf": "PRJ_MMPFILES\nelocl_language_ar.mmp\nelocl_region_sa.mmp\nelocl_region_de.mmp\n",
+        "group/elocl_language_ar.mmp": "TARGET elocl_lan.037\nTARGETTYPE dll\nSOURCE ../src/language_ar.cpp\n",
+        "group/elocl_region_sa.mmp": "TARGET elocl_reg.682\nTARGETTYPE dll\nSOURCE ../src/region_sa.cpp\n",
+        "group/elocl_region_de.mmp": "TARGET elocl_reg.276\nTARGETTYPE dll\nSOURCE ../src/region_de.cpp\n",
+        "src/language_ar.cpp": None,
+        "src/region_sa.cpp": None,
+        "src/region_de.cpp": None,
+        "languages/PtiKeymappings_ITUT_37.mmp": None,
+        "app/text_37.loc": None,
+        "tsrc/test_37.loc": None,
     },
     FONT: {
         "group/bld.inf": "PRJ_MMPFILES\nfont.mmp\nplugin.mmp\nskinsrv.mmp\n",
@@ -161,6 +175,20 @@ class AssetsTest(unittest.TestCase):
         self.assertEqual(mifconv["mmps"], [("oss.FCL.sf.mw.tools/group/mifconv.mmp", "no source")])
         self.assertEqual(mifconv["binaries"], ["oss.FCL.sf.mw.tools/bin/mifconv.exe"])
         self.assertEqual(mifconv["users"], [f"{ROOT}/group/icons.mk"])
+
+    def test_languages(self) -> None:
+        arabic = self.a.languages[37]
+        self.assertEqual(arabic["locale"],
+                         [("oss.FCL.sf.mw.loc/group/elocl_language_ar.mmp", "elocl_lan.037", "source")])
+        self.assertEqual(arabic["keymaps"], [("ITUT", "oss.FCL.sf.mw.loc/languages/PtiKeymappings_ITUT_37.mmp")])
+        self.assertEqual(arabic["translations"], ["oss.FCL.sf.mw.loc/app/text_37.loc"])  # not the tsrc one
+        self.assertEqual(self.a.languages[1], {"locale": [], "keymaps": [], "translations": []})
+        self.assertEqual(self.a.regions,
+                         [("oss.FCL.sf.mw.loc/group/elocl_region_sa.mmp", "elocl_reg.682", "source")])
+        self.assertEqual(self.a.region_count, 2)
+        self.assertEqual(self.a.mirrored, {ROOT: 1})
+        self.assertEqual(self.a.text_files, 1)
+        self.assertIn("### Language support", assets.markdown(self.a))
 
     def test_markdown_and_check(self) -> None:
         section = assets.markdown(self.a)
