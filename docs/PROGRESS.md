@@ -17,7 +17,8 @@ Gate: kernel audited, platform inventory done, exception level known.
 | 0.3a | Import kernelhwsrv | Done | ADR 0006; master 0c32086, byte-for-byte, EPL-1.0 |
 | 0.3b | Audit kernelhwsrv (audit.py + report) | Done | docs/research/kernelhwsrv-audit.md; CI keeps it current |
 | 0.3c-1 | Platform inventory, part 1: repo list, dependency walk, fetch size | Done | docs/research/platform-inventory.md; 38 packages, 2.70 GB |
-| 0.3c-2 | Platform inventory, part 2: fetch, per-package status, fonts, artwork, Arabic, verdict | Not started | Fetch needs Omar's OK (over 1 GB) |
+| 0.3c-2 | Platform inventory, part 2: fetch, per-package status, replacements | Done | 43 packages fetched; 4 core gaps, 9 stubs for dropped features |
+| 0.3c-3 | Platform inventory, part 3: fonts, artwork, Arabic, verdict | Not started | |
 | 0.4 | Syborg baseport and SymOS research | Not started | |
 | 0.5 | Stock boot.img analysis, flashing and backup guide | Not started | Needs stock firmware; checks the arm64 Image header |
 | 0.6 | CurrentEL test stub (QEMU virt + A21s image) | Not started | Needs unlocked bootloader and EFS backup; flash with Omar's OK |
@@ -27,6 +28,27 @@ Gate: kernel audited, platform inventory done, exception level known.
 ## Log
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
+
+- 2026-12-05 — Task 0.3c-2, platform inventory part 2. Task 0.3c is now split in three;
+  0.3c-3 takes fonts, artwork, Arabic and the verdict.
+  - Fetched the 43 packages the core walk needs (Omar's OK: 2.70 GB, then 172 MB). The
+    private mirror is 3.67 GB; every checkout is clean.
+  - `audit.py` reads build files the way Raptor does: `.mmh` paths relative to the
+    `.mmh`, `bld.inf` `#define` macros and `|` exports, backslash-continued lines, every
+    `TARGET`, and (for `deps.py` only) `#if` branches evaluated for a device build.
+    Unfound headers in the core walk fell from 1,192 to 398, each with a likely cause.
+    The kernelhwsrv audit moved by two includes (819 to 821 unresolved).
+  - `deps.py` adds package status, evidence for missing libraries, header causes, GitHub
+    links at the indexed commit, `--stub` and `--check`. Tests: 31 (was 22).
+  - Findings: 43 packages, 2.87 GB; 32 complete, 3 with an absent source file that does
+    not matter, 8 needed only for headers. 17 libraries are built by nothing. Four are on
+    Avkon's own path: `lockclient` (Qt code, rewrite), `hbcore` and `hbwidgets` (one
+    Orbit dialog each, replace with Avkon notes), `instrumentationhandler` (test hook,
+    compile out). Stubbing nine libraries of dropped features cuts the walk to 35
+    packages, 21 with code to build.
+  - Check: unit tests pass; both generated sections pass `deps.py --check`;
+    kernelhwsrv audit `--check` passes; `reuse lint` passes.
+  - Next: task 0.3c-3.
 
 - 2026-12-04 — Task 0.3c-1, platform inventory part 1. Task 0.3c is split into 0.3c-1
   and 0.3c-2, because the fetch needs Omar's OK in between.
@@ -130,6 +152,8 @@ Newest first. One entry per finished task: date, task, what changed, what's next
   on the phone. Decide in Phase 2.
 - Does A21s RAM sit above 4 GB physical, so `TPhysAddr` must be 64-bit? Answer in task
   0.7 from the device tree.
+- Which product feature flags (`RD_*`, `__*_FEATURE`) does Noon OS 1.0 turn on? The walk
+  keeps both branches of each; Phase 5 needs one product variant `.hrh`.
 - Bootloader is still locked (2026-12-04). Omar unlocks it before task 0.6.
 - Drive C: on the dev PC is nearly full. Free space before tasks that download or
   cache a lot (Python packages, Windows updates).
