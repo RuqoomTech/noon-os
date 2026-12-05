@@ -9,10 +9,11 @@ Does everything Avkon needs exist as released source? This document is written i
 parts.
 
 - **Part 1 (task 0.3c-1):** the dependency walk and the size of the fetch.
-- **Part 2 (task 0.3c-2, this version):** the walk with every needed package fetched,
-  the status of each package, and a replacement plan for each gap.
-- **Part 3 (task 0.3c-3):** fonts, codecs, themes and icons, Arabic support, and the
-  verdict.
+- **Part 2 (task 0.3c-2):** the walk with every needed package fetched, the status of
+  each package, and a replacement plan for each gap.
+- **Part 3a (task 0.3c-3a, this version):** what Avkon loads at run time (plugins and
+  DLLs loaded by name), fonts, codecs, skins, icons and the tools that build them.
+- **Part 3b (task 0.3c-3b):** Arabic support (bidi, shaping, input) and the verdict.
 
 ## Sources and tools
 
@@ -69,8 +70,8 @@ its includes from resolved by accident to unresolved (819 to 821).
 ### Limits
 
 - DLLs loaded at run time (ECom plugins, `RLibrary::Load`) are not in `LIBRARY` lines, so
-  they are not counted. Skins, icons, front-end processors and recognizers are such
-  plugins; part 3 lists the ones Avkon expects.
+  they are not counted. Front-end processors, notifiers, codecs and recognizers are such
+  plugins; part 3a lists the ones Avkon loads, using `assets.py`.
 - Libraries built with qmake (`.pro` files) rather than `.mmp` count as missing. Orbit,
   `oss.FCL.sf.mw.hb`, is such a case.
 - In source files, every `#if` branch still counts. That is why headers for Qt, macOS
@@ -190,6 +191,165 @@ The other 13 missing libraries are linked only by code the stubs above cut off, 
 code, so with the stubs it leaves the chain, and its Phonebook, VoIP and content
 libraries with it.
 
+## Part 3a: run-time needs, fonts and artwork
+
+### How part 3a was found
+
+**`noon/tools/audit/assets.py`** runs the same walk as `deps.py` (with the 1.0 stubs),
+then looks at what a `LIBRARY` walk cannot see:
+
+- **Plugins.** Every `REComSession::ListImplementationsL` and `CreateImplementationL`
+  call in the reached production sources.
+  - The interface UID each call names is resolved through `#define`, `const TUid`,
+    `TInt` and `enum` definitions in the fetched packages.
+  - Each interface is matched with the ECom registration files (`.rss` with
+    `interface_uid`) that implement it. An implementation counts as production when a
+    production device `.mmp` builds its `.rss` (`START RESOURCE`, a new field in
+    `audit.py`).
+  - The multimedia framework loads its plugins through variables, so its five
+    interfaces are listed by name in the tool.
+- **DLLs loaded by name:** `RLibrary::Load` of a named constant, resolved to the file.
+- **Fonts:** typeface roles, font family names in the reached sources, font files in
+  the needed packages, and fonts the ROM `.iby` files name.
+- **Artwork:** image files per package, and the build tools that turn them into what
+  Avkon loads.
+
+Limits:
+- Source text is read only in fetched packages. Plugins in the other 47 packages that have plugin `.mmp` files are
+  counted from their `.mmp` files only. None of those packages is on Avkon's path.
+- A call that passes a variable UID is listed, not followed (70 call sites, mostly
+  framework code that takes the UID from its caller).
+
+### Findings
+
+1. **Avkon's own run-time plugins are all released, with one exception: the
+   front-end processor.**
+   - CONE loads the FEP through `KUidFepPluginInterface`
+     ([`COEMAINSECUREFEP.CPP:85`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/lafagnosticuifoundation/cone/src/COEMAINSECUREFEP.CPP#L85)).
+   - The only production implementation is Nokia's stub,
+     [`fepstub/group/AknFep.mmp`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/fepstub/group/AknFep.mmp).
+     The real Avkon FEP was not released.
+   - The FEP's prediction engines (`KPtiCoreInterfaceUid`) have no implementation
+     anywhere in the mirror.
+   - The 46 keymap plugins, Arabic (language 37) among them, have `.mmp` files only for
+     the emulator ([`languages/bld.inf`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/languages/bld.inf)).
+     For a device, a generated makefile builds them
+     ([`ptiengine_languages_build.mk`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/group/ptiengine_languages_build.mk)).
+   - Text input is part 3b's subject, so the plan for it is set there.
+2. **The other plugins Avkon's core loads have released implementations:**
+   - global notes and notifiers (8 production plugins, among them Avkon's own);
+   - `AknInit`, through `KUikonLibraryUid`;
+   - transition effects (`alftranseffectplugin`);
+   - tactile feedback (4: audio, haptics, tone, vibra);
+   - recognizers (33);
+   - character converters (54);
+   - XML parsers.
+
+   Three interfaces have no implementation, and the code runs without one:
+   - The alternate fast-swap plugin: `AknCapServer` checks `Count()` and carries on
+     ([`AknCapServerEntry.cpp:247`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AknGlobalUI/AknCapServer/src/AknCapServerEntry.cpp#L247-L255)).
+   - ALF's factory and service extension points. Their tables below show none; Phase 5
+     confirms ALF starts without them.
+3. **Codecs.**
+   - **Images: complete for 1.0.** `os.mmimaging` has source for 11 decoders (BMP,
+     GIF, ICO, JPEG, MBM, OTA, PNG, TIFF, WBMP, WMF, MNG) and 5 encoders.
+   - **Audio: 1.0 needs tones and WAV** (key sounds, alarms, warnings). The WAV and
+     tone controllers are in `mw.mmmw`. That package is fetched but outside the walk,
+     because only run-time loading needs it; it joins the build in Phase 5.
+     `os.mmaudio` has the WAV, AU and RAW formats and A-law and GSM 6.10 codecs.
+   - **DevSound needs a hardware device.** No fetched package implements one
+     (`KMmfUidPluginInterfaceHwDevice`). Nokia's reference adaptation lives in
+     `adapt.NokiaMMAudioReference` (42 plugin `.mmp` files, not fetched). For Noon OS
+     this is baseport work: a sound driver plus a small hardware device for PCM
+     playback, in Phase 8.
+   - MP3 and AAC controllers exist, but their decoders are in `adapt.codecs.aricent`.
+     1.0 does not need them.
+4. **DLLs loaded by name: no gaps.** Every one is built by a production `.mmp`, except
+   two:
+   - `CdlServer.dll` is the emulator form of the CDL server. A device starts
+     `CdlServer.exe`
+     ([`CdlClient.cpp:40`, `:66`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/layouts/cdl/CdlEngine/src/CdlClient.cpp#L40-L66)).
+   - `AtSoundServerClient.dll` is optional: key sounds work without it
+     ([`eikkeysoundserver.cpp:227`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/EikStd/srvuisrc/eikkeysoundserver.cpp#L227)).
+
+### Fonts
+
+**What Avkon asks for.** `FontProvider` turns Avkon's font categories into typeface
+names. For the "Elaf" languages, which take in Latin, Greek, Cyrillic, Hebrew *and*
+Arabic, it uses one family, "Series 60 Sans"
+([`FontProvider.cpp:598`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L598)).
+The Western roles are in
+[`typefaces_s60_English.xml`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_English.xml).
+The other families are for Chinese, Japanese and Korean, which 1.0 does not ship.
+
+**What is missing.** None of the Nokia font files is in the mirror.
+
+- [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby#L92-L125)
+  names `s60snr.ttf`, `s60ssb.ttf`, `s60tsb.ttf` and `S60ZDIGI.ttf`.
+- [`avkon.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AvKon/group/avkon.iby#L67-L73)
+  adds the bitmap font `CalcEur.gdr`, plus `11x12_latin.gdr` and `15x16_latin.gdr` for
+  Asian builds only.
+- The released fonts are `Ceurope.gdr`, the DejaVu reference fonts
+  ([`referencefonts/truetype`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/tree/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype),
+  22 files) and test fonts.
+
+**Replacement.** Noon OS keeps the family names Avkon asks for and supplies Noto under
+them. The font store supports linked typefaces
+([`linkedfonts.cpp`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/src/linkedfonts.cpp)),
+and `FontProvider` already builds linked system fonts from
+[`link.ini`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/data/link.ini).
+So one name can join a Latin face and an Arabic face, and `FontProvider` needs no
+change. Phase 5 confirms this on the emulator.
+
+| Symbian^3 family | File | Role | Noon OS |
+| --- | --- | --- | --- |
+| Series 60 Sans | `s60snr.ttf` | Secondary (body text) | Noto Sans Regular, linked with an Arabic face |
+| Series 60 Sans, bold | `s60ssb.ttf` | Primary, PrimarySmall | Noto Sans Bold, linked with an Arabic face |
+| Series 60 Sans TitleSmBd | `s60tsb.ttf` | Title | Noto Sans SemiBold, linked with an Arabic face |
+| Series 60 ZDigi | `S60ZDIGI.ttf` | Digital (clock digits) | Noto Sans; the digits only |
+| `CalcEur.gdr` | bitmap | Calculator | Dropped; the Calculator uses the Primary font (Phase 7) |
+
+Part 3b chooses Noto Naskh Arabic or Noto Kufi Arabic for each role.
+
+**Rasteriser.** The released FreeType rasteriser is FreeType 2.0.1, from 2002
+([`2_0_1_diffs.txt`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/freetypefontrasteriser/Documentation/2_0_1_diffs.txt)).
+Static Noto TrueType files should render with it. Whether to update FreeType is a
+Phase 5 question, not a gap.
+
+### Artwork
+
+- **Skins.** The default S60 skin source is released:
+  [`AknSkinContent/srcdata`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/tree/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkinContent/srcdata)
+  holds six skins (`scalableseries60skin` and five others), 3,307 SVG files in all. The
+  skin compiler (`AknSkinDescCompiler`) has its source in the same package.
+- **Icons.** Avkon's icons are released as SVG (51 in `classicui`), as are the system
+  icons in `uiresources`.
+- **Tools.** The artwork and layout tools are host programs:
+  - These have source: `mifconv` (in `mw.platformtools`, 0.45 MB, not yet fetched),
+    `bmconv`, `cdlcompiler`, `aknlayoutcompiler` and the skin compiler.
+  - **`svgtbinencode`**, which turns SVG into the binary SVG-T that `.mif` files
+    carry, has no source. Its `.mmp` names 135 files under an `Internal/` folder that
+    was never released. Only prebuilt Windows and Linux binaries are there
+    ([`svgtenc/standalone`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/tree/32b8b16c02195b3da66ffaa80aced45037cfd8b1/svgtencoder/svgtenc/standalone)).
+    The SVG engine's decoder, which reads that binary format, is released
+    ([`Svgdecoder.cpp`](https://github.com/SymbianSource/oss.FCL.sf.mw.svgt/blob/a6e9f61716263f102bd673b7b9161c4519b95dae/svgtopt/SVG/SVGEngine/src/Svgdecoder.cpp)).
+    Noon OS uses no prebuilt Nokia tools. Phase 1 either writes an encoder from the
+    decoder, or stores icons as plain SVG if the icon server accepts it; that is an
+    open question.
+  - Phase 1 also decides whether to build the other tools with Clang for the host or
+    rewrite them in Python.
+
+### Part 3a summary
+
+| Area | State | Noon OS work |
+| --- | --- | --- |
+| Run-time plugins of Avkon's core | Released, except the FEP | FEP: part 3b |
+| Image codecs | Released (11 decoders, 5 encoders) | None |
+| Audio | Formats, codecs, controllers released; no hardware device | Sound driver and a PCM hardware device (Phase 8); add `mw.mmmw` to the build (Phase 5) |
+| Fonts | No Nokia font files | Noto under the Series 60 family names, through linked typefaces |
+| Skins and icons | Released as SVG, with the skin compiler | None |
+| Artwork tools | Source for all but `svgtbinencode` | Replace `svgtbinencode` (Phase 1) |
+
 ## Fetch record
 
 Omar approved the 2.70 GB fetch of the 38 packages part 1 found, and then 172 MB for
@@ -198,11 +358,13 @@ the 5 headers-only packages the full walk added. All 43 are fetched, shallow, at
 ## Generated sections
 
 Two `deps.py` runs follow, at the index state of 2026-12-05: the core walk, then the
-same walk with the 1.0 stubs. To check them:
+same walk with the 1.0 stubs. Then one `assets.py` run on the walk with the stubs. To
+check them:
 
 ```
 py -3 noon/tools/audit/deps.py --start akncapserver.exe akninit.dll aknnfysrv.exe avkon.dll cone.dll egul.dll eikcoctl.dll eikcore.dll eikctl.dll eikdlg.dll eiksrv.dll eiksrvc.dll eiksrvs.exe eiksrvui.dll uiklaf.dll --check docs/research/platform-inventory.md
 py -3 noon/tools/audit/deps.py --start akncapserver.exe akninit.dll aknnfysrv.exe avkon.dll cone.dll egul.dll eikcoctl.dll eikcore.dll eikctl.dll eikdlg.dll eiksrv.dll eiksrvc.dll eiksrvs.exe eiksrvui.dll uiklaf.dll --stub bluetooth.lib browserengine.lib dial.lib drmhelper.lib drmrights.lib imut.lib lbs.lib phoneclient.lib sbeclient.lib --check docs/research/platform-inventory.md
+py -3 noon/tools/audit/assets.py --start akncapserver.exe akninit.dll aknnfysrv.exe avkon.dll cone.dll egul.dll eikcoctl.dll eikcore.dll eikctl.dll eikdlg.dll eiksrv.dll eiksrvc.dll eiksrvs.exe eiksrvui.dll uiklaf.dll --stub bluetooth.lib browserengine.lib dial.lib drmhelper.lib drmrights.lib imut.lib lbs.lib phoneclient.lib sbeclient.lib --check docs/research/platform-inventory.md
 ```
 
 ## Generated by noon/tools/audit/deps.py --root oss.FCL.sf.mw.classicui --start akncapserver.exe akninit.dll aknnfysrv.exe avkon.dll cone.dll egul.dll eikcoctl.dll eikcore.dll eikctl.dll eikdlg.dll eiksrv.dll eiksrvc.dll eiksrvs.exe eiksrvui.dll uiklaf.dll
@@ -990,3 +1152,333 @@ Found nowhere on the include path: 174, by likely cause:
 ### Fetch estimate
 
 A shallow fetch of the 35 needed packages checks out 2663.0 MB (GitHub reports 1667.3 MB with history). Target folder: `../noon-private/upstream`.
+
+## Generated by noon/tools/audit/assets.py --root oss.FCL.sf.mw.classicui --start akncapserver.exe akninit.dll aknnfysrv.exe avkon.dll cone.dll egul.dll eikcoctl.dll eikcore.dll eikctl.dll eikdlg.dll eiksrv.dll eiksrvc.dll eiksrvs.exe eiksrvui.dll uiklaf.dll --stub bluetooth.lib browserengine.lib dial.lib drmhelper.lib drmrights.lib imut.lib lbs.lib phoneclient.lib sbeclient.lib
+
+Do not edit this section by hand; rerun the tool. Links point at each package's indexed commit.
+
+Same walk as the `deps.py` section with the same arguments: 35 packages, 246 production .mmp files reached.
+
+### Run-time plugin interfaces
+
+Interfaces the reached sources load through ECom, then interfaces the multimedia framework loads through a variable. **Production** implementations are built by a production .mmp for a device (START RESOURCE); **outside** means the implementing package is not in the walk; **other** are registration files no production device .mmp builds: tests, examples, emulator-only .mmp files, or files a makefile builds.
+
+| Interface | UID | Loaded from | Production | Outside | Other |
+| --- | --- | --- | ---: | ---: | ---: |
+| `K_ALF_FACTORY_INTERFACE` | `0x10282e10` | [`alfappserver.cpp:942`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/ServerCore/Src/alfappserver.cpp#L942) | 0 | 0 | 2 |
+| `K_ALF_SERVICE_INTERFACE` | `0x102828bb` | [`alfappserver.cpp:828`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/ServerCore/Src/alfappserver.cpp#L828) +1 | 0 | 0 | 0 |
+| `KAknCapServerAlternateFsPluginInterfaceUid` | `0x2001fd73` | [`AknCapServerEntry.cpp:248`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AknGlobalUI/AknCapServer/src/AknCapServerEntry.cpp#L248) | 0 | 0 | 0 |
+| `KAlfGfxPluginInterfaceUId` | `0x2001e2d0` | [`alfstreamerserver.cpp:804`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/ServerCore/Src/alfstreamerserver.cpp#L804) +1 | 1 | 0 | 0 |
+| `KAlfTransEffectPluginInterfaceUid` | `0x10282caf` | [`alfsrvtranseffect.cpp:255`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/ServerCore/Src/alfsrvtranseffect.cpp#L255) | 1 | 0 | 0 |
+| `KAppSidCheckerInterfaceUid` | `0x20007d8c` | [`apsidchecker.cpp:34`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/appfw/apparchitecture/aplist/apsidchecker.cpp#L34) | 0 | 0 | 2 |
+| `KAppSidCheckerInterfaceUid` | `0x10281fbb` | [`apsidchecker.cpp:34`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/appfw/apparchitecture/aplist/apsidchecker.cpp#L34) | 0 | 0 | 0 |
+| `KCAAgentInterfaceUid` | `0x10204740` | [`resolver.cpp:120`](https://github.com/SymbianSource/oss.FCL.sf.os.security/blob/79579fe70243065899b3bc4fbc51706e24d9b57b/contentmgmt/contentaccessfwfordrm/source/caf/resolver.cpp#L120) | 4 | 0 | 7 |
+| `KCharacterSetConvertorInterfaceUid` | `0x101f7f1d` | [`charconv.cpp:3228`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconv_fw/src/charconv/charconv.cpp#L3228) | 54 | 0 | 8 |
+| `KCHwrInterfaceUid` | `0x1028185d` | [`PtiHwrRecognizer.cpp:96`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/src/PtiHwrRecognizer.cpp#L96) +2 | 0 | 0 | 1 |
+| `KCProtocolConfigLoaderUid` | `0x10282300` | [`ss_protcfgldr.cpp:52`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/datacommsserver/esockserver/ssock/ss_protcfgldr.cpp#L52) | 1 | 0 | 0 |
+| `KHwrmUiPluginServiceInterfaceUid` | `0x102857b5` | [`hwrmuipluginservice.cpp:52`](https://github.com/SymbianSource/oss.FCL.sf.os.devicesrv/blob/ce33ac3d46a302f839e326636a065bd35a6406e4/resourcemgmt/hwresourcesmgr/common/src/hwrmuipluginservice.cpp#L52) | 1 | 0 | 2 |
+| `KImageDecoderInterfaceUid` | `0x101f45ad` | [`ImageClientApi.cpp:2014`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingfws/src/ImageClientApi.cpp#L2014) +7 | 11 | 0 | 13 |
+| `KImageEncoderInterfaceUid` | `0x101f45b4` | [`ImageClientApi.cpp:3918`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingfws/src/ImageClientApi.cpp#L3918) +2 | 5 | 0 | 9 |
+| `KParserInterfaceUid` | `0x101faa0b` | [`parserimpl.cpp:436`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/xmlfw/src/xmlframework/parserimpl.cpp#L436) | 3 | 0 | 5 |
+| `KPtiCoreInterfaceUid` | `0x101f87fc` | [`PtiCore.cpp:83`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/src/PtiCore.cpp#L83) | 0 | 0 | 0 |
+| `KPtiKeymapDataInterfaceUid` | `0x10281896` | [`PtiKeyMapData.cpp:487`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/src/PtiKeyMapData.cpp#L487) | 0 | 0 | 46 |
+| `KStringDictionaryInterfaceUid` | `0x101fa94f` | [`stringdictionarycollectionimpl.cpp:238`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/xmlfw/src/xmlframework/stringdictionarycollectionimpl.cpp#L238) | 14 | 0 | 2 |
+| `KTactilePlayerIFUid` | `0x2001cba7` | [`tactileplayer.cpp:50`](https://github.com/SymbianSource/oss.FCL.sf.mw.hapticsservices/blob/c7de8cb68b60ee0a68e3a9db543b72634a766ae9/tactilefeedback/tactilefeedbackresolver/src/tactileplayer.cpp#L50) +1 | 4 | 0 | 0 |
+| `KUidDataRecogInterFaceUid` | `0x101f7d87` | [`APMFNDR.CPP:293`](https://github.com/SymbianSource/oss.FCL.sf.os.ossrv/blob/1e9520caca186c601dd9768449b86bc72be39a22/genericservices/mimerecognitionfw/apmime/APMFNDR.CPP#L293) +1 | 33 | 8 | 16 |
+| `KUidFepPluginInterface` | `0x1020233f` | [`COEMAINSECUREFEP.CPP:85`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/lafagnosticuifoundation/cone/src/COEMAINSECUREFEP.CPP#L85) | 1 | 0 | 4 |
+| `KUidFileEmbeddedApplicationInterfaceUid` | `0x101f8c96` | [`apaapp.cpp:360`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/appfw/apparchitecture/apparc/apaapp.cpp#L360) | 0 | 0 | 6 |
+| `KUidPluginInterfaceNotifiers` | `0x101fdfae` | [`EIKNFYSV.CPP:1725`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/commonuisupport/uikon/srvsrc/EIKNFYSV.CPP#L1725) +1 | 8 | 0 | 15 |
+| `KUidRuleBasedInterfaceUid` | `0x1020d466` | [`APRuleBased.CPP:124`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/appfw/apparchitecture/apfile/APRuleBased.CPP#L124) | 0 | 0 | 3 |
+| `KUidTransformInterface` | `0x101f7c28` | [`ImageTransformFramework.cpp:644`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingfws/ImageTransform/src/ImageTransformFramework.cpp#L644) +2 | 1 | 0 | 2 |
+| `KUikonLibraryUid` | `0x10004cc1` | [`EIKENV.CPP:1411`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/commonuisupport/uikon/coresrc/EIKENV.CPP#L1411) | 1 | 0 | 2 |
+| `KMmfUidPluginInterfaceCodec` | `0x101f4aa6` | MMF codecs | 2 | 0 | 3 |
+| `KMmfUidPluginInterfaceController` | `0x101f4f47` | MMF controller framework (audio playback) | 13 | 9 | 19 |
+| `KMmfUidPluginInterfaceFormatDecode` | `0x101f53be` | MMF audio file formats (decode) | 3 | 0 | 8 |
+| `KMmfUidPluginInterfaceFormatEncode` | `0x101f53bf` | MMF audio file formats (encode) | 3 | 0 | 4 |
+| `KMmfUidPluginInterfaceHwDevice` | `0x101f4aa8` | MMF hardware devices (DevSound) | 0 | 0 | 0 |
+
+Production implementations, up to 12 per interface:
+
+| Interface | Registration file | Implementations | Names | .mmp state | Package |
+| --- | --- | ---: | --- | --- | --- |
+| `K_ALF_FACTORY_INTERFACE` | none | 0 | | | |
+| `K_ALF_SERVICE_INTERFACE` | none | 0 | | | |
+| `KAknCapServerAlternateFsPluginInterfaceUid` | none | 0 | | | |
+| `KAlfGfxPluginInterfaceUId` | [`10282caf.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/plugins/alftranseffect/alftranseffectplugin/src/10282caf.rss) | 1 | GfxPlugin | source | `oss.FCL.sf.mw.uiaccelerator` |
+| `KAlfTransEffectPluginInterfaceUid` | [`10282caf.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/plugins/alftranseffect/alftranseffectplugin/src/10282caf.rss) | 1 |  | source | `oss.FCL.sf.mw.uiaccelerator` |
+| `KAppSidCheckerInterfaceUid` | none | 0 | | | |
+| `KAppSidCheckerInterfaceUid` | none | 0 | | | |
+| `KCAAgentInterfaceUid` | [`101F6DB4.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.drm/blob/43dc91f0edd14204d64ec3b0541a1e76072eece3/omadrm/drmengine/agentv2/src/101F6DB4.rss) | 1 | OMA DRM Agent | source | `oss.FCL.sf.mw.drm` |
+| `KCAAgentInterfaceUid` | [`10205CB6.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.drm/blob/43dc91f0edd14204d64ec3b0541a1e76072eece3/wmdrm/wmdrmengine/wmdrmagent/src/10205CB6.rss) | 1 | WM DRM Agent | source | `oss.FCL.sf.mw.drm` |
+| `KCAAgentInterfaceUid` | [`101FC2CD.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.security/blob/79579fe70243065899b3bc4fbc51706e24d9b57b/contentmgmt/contentaccessfwfordrm/source/f32agent/101FC2CD.rss) | 1 | F32 CA Agent | source | `oss.FCL.sf.os.security` |
+| `KCAAgentInterfaceUid` | [`10205EA0.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.security/blob/79579fe70243065899b3bc4fbc51706e24d9b57b/contentmgmt/referencedrmagent/RefTestAgent/RefTestAgent/10205EA0.rss) | 1 | Reference Test Agent | source | `oss.FCL.sf.os.security` |
+| `KCharacterSetConvertorInterfaceUid` | [`1020724C.rss`](https://github.com/SymbianSource/oss.FCL.sf.app.messaging/blob/7ecf4269c53f5b2c6a47f3596e77e2bb75c1700c/mobilemessaging/smsui/charconvplugin/1020724C.rss) | 1 | SmsStrict | source | `oss.FCL.sf.app.messaging` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044e8.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044e8.rss) | 1 | SHIFTJIS | source | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044e9.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044e9.rss) | 1 | GB2312 | source | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044ea.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044ea.rss) | 1 | BIG5 | source | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044eb.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044eb.rss) | 1 | GBK | source | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044ec.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044ec.rss) | 1 | GB12345 | partial | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044ed.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044ed.rss) | 1 | ISO88592 | partial | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044ee.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044ee.rss) | 1 | ISO88594 | partial | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044ef.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044ef.rss) | 1 | ISO88595 | partial | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044f0.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044f0.rss) | 1 | ISO88597 | partial | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044f1.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044f1.rss) | 1 | ISO88599 | partial | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | [`102044f2.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/charconvfw/charconvplugins/resource/102044f2.rss) | 1 | HZ | source | `oss.FCL.sf.os.textandloc` |
+| `KCharacterSetConvertorInterfaceUid` | and 42 more | | | | |
+| `KCHwrInterfaceUid` | none | 0 | | | |
+| `KCProtocolConfigLoaderUid` | [`10282FFE.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.networkingsrv/blob/b283ce17f27f4a95f37cdb38c6ce79d38ae6ebf9/linklayercontrol/networkinterfacemgr/netcfgext/src/10282FFE.rss) | 1 | NetCfgExt Config Loader | source | `oss.FCL.sf.os.networkingsrv` |
+| `KHwrmUiPluginServiceInterfaceUid` | [`hwrmuiplugin.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/hwresourceadaptation/hwresourcemgruiplugin/group/hwrmuiplugin.rss) | 1 | HWRM UI Plugin | source | `oss.FCL.sf.mw.appsupport` |
+| `KImageDecoderInterfaceUid` | [`101F45AE.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/BMPCodec/101F45AE.rss) | 1 | BMP | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageDecoderInterfaceUid` | [`101F45B1.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/GifCodec/101F45B1.rss) | 1 | GIF | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageDecoderInterfaceUid` | [`101F45D3.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/ICOCodec/101F45D3.rss) | 1 | ICO | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageDecoderInterfaceUid` | [`101F45D6.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/JPEGCodec/101F45D6.rss) | 2 | JPEG; JPEG | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageDecoderInterfaceUid` | [`101F45CA.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/MBMCodec/101F45CA.rss) | 1 | MBM | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageDecoderInterfaceUid` | [`101F45D0.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/OTACodec/101F45D0.rss) | 1 | OTA | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageDecoderInterfaceUid` | [`101F45C7.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/PNGCodec/101F45C7.rss) | 1 | PNG | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageDecoderInterfaceUid` | [`101F45C0.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/TIFFCodec/101F45C0.rss) | 3 | TIFF; TIFF Little Endian; TIFF Big Endian | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageDecoderInterfaceUid` | [`101F45CD.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/WBMPCodec/101F45CD.rss) | 1 | WBMP | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageDecoderInterfaceUid` | [`101F45B5.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/WMFCodec/101F45B5.rss) | 4 | WMF; WMF Std; WMF Apm | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageDecoderInterfaceUid` | [`101F7C51.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/imagedisplay/plugins/mng/101F7C51.rss) | 1 | Mng | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageEncoderInterfaceUid` | [`101F45AE.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/BMPCodec/101F45AE.rss) | 1 | BMP | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageEncoderInterfaceUid` | [`101F45B1.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/GifCodec/101F45B1.rss) | 1 | GIF | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageEncoderInterfaceUid` | [`101F45D6.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/JPEGCodec/101F45D6.rss) | 2 | JPEG; JPEG | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageEncoderInterfaceUid` | [`101F45CA.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/MBMCodec/101F45CA.rss) | 1 | MBM | source | `oss.FCL.sf.os.mmimaging` |
+| `KImageEncoderInterfaceUid` | [`101F45C7.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/PNGCodec/101F45C7.rss) | 1 | PNG | source | `oss.FCL.sf.os.mmimaging` |
+| `KParserInterfaceUid` | [`101FB6F2.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/wbxmlparser/src/wbxmlparser/101FB6F2.rss) | 1 | Wbxml Parser v1.3. | source | `oss.FCL.sf.os.xmlsrv` |
+| `KParserInterfaceUid` | [`101FAA0A.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/xmlexpatparser/src/101FAA0A.rss) | 1 | Expat Xml Parser v1.95.5. | source | `oss.FCL.sf.os.xmlsrv` |
+| `KParserInterfaceUid` | [`101f9782.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/xmllibxml2parser/src/101f9782.rss) | 1 | libxml2 SAX Parser Plugin | source | `oss.FCL.sf.os.xmlsrv` |
+| `KPtiCoreInterfaceUid` | none | 0 | | | |
+| `KPtiKeymapDataInterfaceUid` | none | 0 | | | |
+| `KStringDictionaryInterfaceUid` | [`1027508B.RSS`](https://github.com/SymbianSource/oss.FCL.sf.app.messaging/blob/7ecf4269c53f5b2c6a47f3596e77e2bb75c1700c/email/emailnotificationhandler/StringDictionaries/src/1027508B.RSS) | 1 | OMA Push EMN V1_0 StringDictionary | source | `oss.FCL.sf.app.messaging` |
+| `KStringDictionaryInterfaceUid` | [`101F6DB6.RSS`](https://github.com/SymbianSource/oss.FCL.sf.mw.drm/blob/43dc91f0edd14204d64ec3b0541a1e76072eece3/omadrm/drmengine/ro/src/101F6DB6.RSS) | 1 | XML Framework Plugin OMA DRM String Dictionary for CodePage 00//Copyright © 2004 Nokia. All Rights Reserved. | source | `oss.FCL.sf.mw.drm` |
+| `KStringDictionaryInterfaceUid` | [`200B48A.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.drm/blob/43dc91f0edd14204d64ec3b0541a1e76072eece3/omadrm/drmengine/utils/src/200B48A.rss) | 1 | XML Framework Plugin for OMA DRM 2.1 String Dictionary CodePage 00//Copyright © 2007 Nokia. All Rights Reserved. | source | `oss.FCL.sf.mw.drm` |
+| `KStringDictionaryInterfaceUid` | [`10282763.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.messagingmw/blob/7af85768c2d2bc370cbb3b95e01103f7b7577455/messagingfw/wappushfw/plugins/StringDictionaries/DRM/10282763.rss) | 1 | XML Framework Plugin Service Loading String Dictionary for CodePage 00//Copyright © 2006 Symbian Software Ltd 2006. All Rights Reserved. | source | `oss.FCL.sf.mw.messagingmw` |
+| `KStringDictionaryInterfaceUid` | [`10282653.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.messagingmw/blob/7af85768c2d2bc370cbb3b95e01103f7b7577455/messagingfw/wappushfw/plugins/StringDictionaries/ServiceLoading/10282653.rss) | 1 | XML Framework Plugin Service Loading String Dictionary for CodePage 00//Copyright © 2006 Symbian Software Ltd 2006. All Rights Reserved. | source | `oss.FCL.sf.mw.messagingmw` |
+| `KStringDictionaryInterfaceUid` | [`20022C27.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/wbxmlparser/src/sd_emn/20022C27.rss) | 1 | EMN1.0 StringDictionary CodePage 0. | source | `oss.FCL.sf.os.xmlsrv` |
+| `KStringDictionaryInterfaceUid` | [`101FE2A6.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/wbxmlparser/src/sd_serviceindication/101FE2A6.rss) | 1 | SI1.0 StringDictionary CodePage 0. | source | `oss.FCL.sf.os.xmlsrv` |
+| `KStringDictionaryInterfaceUid` | [`101FA94E.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/wbxmlparser/src/sd_syncml/101FA94E.rss) | 1 | SyncML1.1 StringDictionary CodePage 0. | source | `oss.FCL.sf.os.xmlsrv` |
+| `KStringDictionaryInterfaceUid` | [`101FB81C.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/wbxmlparser/src/sd_syncml/101FB81C.rss) | 1 | SyncML1.1 StringDictionary CodePage 1. | source | `oss.FCL.sf.os.xmlsrv` |
+| `KStringDictionaryInterfaceUid` | [`101FD9C2.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/wbxmlparser/src/sd_syncml/101FD9C2.rss) | 1 | SyncML1.1 Opaque StringDictionary CodePage 0. | source | `oss.FCL.sf.os.xmlsrv` |
+| `KStringDictionaryInterfaceUid` | [`10207FA5.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/wbxmlparser/src/sd_syncml/10207FA5.rss) | 1 | SyncML1.2 Opaque StringDictionary CodePage 0. | source | `oss.FCL.sf.os.xmlsrv` |
+| `KStringDictionaryInterfaceUid` | [`10207FA7.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/wbxmlparser/src/sd_syncml/10207FA7.rss) | 1 | SyncML1.2 StringDictionary CodePage 0. | source | `oss.FCL.sf.os.xmlsrv` |
+| `KStringDictionaryInterfaceUid` | and 2 more | | | | |
+| `KTactilePlayerIFUid` | [`20021339.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.hapticsservices/blob/c7de8cb68b60ee0a68e3a9db543b72634a766ae9/tactilefeedback/tactilefeedbackresolver/plugins/tactileaudioplugin/data/20021339.rss) | 1 |  | source | `oss.FCL.sf.mw.hapticsservices` |
+| `KTactilePlayerIFUid` | [`2001CB98.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.hapticsservices/blob/c7de8cb68b60ee0a68e3a9db543b72634a766ae9/tactilefeedback/tactilefeedbackresolver/plugins/tactilehapticsplugin/data/2001CB98.rss) | 1 |  | source | `oss.FCL.sf.mw.hapticsservices` |
+| `KTactilePlayerIFUid` | [`2001CB9C.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.hapticsservices/blob/c7de8cb68b60ee0a68e3a9db543b72634a766ae9/tactilefeedback/tactilefeedbackresolver/plugins/tactiletoneplugin/data/2001CB9C.rss) | 1 |  | source | `oss.FCL.sf.mw.hapticsservices` |
+| `KTactilePlayerIFUid` | [`2001CB9A.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.hapticsservices/blob/c7de8cb68b60ee0a68e3a9db543b72634a766ae9/tactilefeedback/tactilefeedbackresolver/plugins/tactilevibraplugin/data/2001CB9A.rss) | 1 |  | source | `oss.FCL.sf.mw.hapticsservices` |
+| `KUidDataRecogInterFaceUid` | [`101F4CF5.rss`](https://github.com/SymbianSource/oss.FCL.sf.app.messaging/blob/7ecf4269c53f5b2c6a47f3596e77e2bb75c1700c/messagingappbase/smartmessaging/vrec/group/101F4CF5.rss) | 1 | Vrec | source | `oss.FCL.sf.app.messaging` |
+| `KUidDataRecogInterFaceUid` | [`100059ab.rss`](https://github.com/SymbianSource/oss.FCL.sf.app.organizer/blob/e15734d1943a012120b188fe3ffd5dd7594d145f/notepad/txtrecog/group/100059ab.rss) | 1 | TxtRecog | source | `oss.FCL.sf.app.organizer` (outside) |
+| `KUidDataRecogInterFaceUid` | [`100047EB.rss`](https://github.com/SymbianSource/oss.FCL.sf.app.organizer/blob/e15734d1943a012120b188fe3ffd5dd7594d145f/pimappsupport/vcardandvcal/rec/100047EB.rss) | 1 | RVERSIT | source | `oss.FCL.sf.app.organizer` (outside) |
+| `KUidDataRecogInterFaceUid` | [`10286351.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.appinstall/blob/760927eba63e3324cceee974b9ed582da90cb9a3/installationservices/refswinstallationplugin/source/10286351.rss) | 1 | sifrefpkgrec | source | `oss.FCL.sf.mw.appinstall` |
+| `KUidDataRecogInterFaceUid` | [`10202DD0.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.appinstall/blob/760927eba63e3324cceee974b9ed582da90cb9a3/installationservices/swi/source/sisxrecognizer/10202DD0.rss) | 1 | SisxRec | source | `oss.FCL.sf.mw.appinstall` |
+| `KUidDataRecogInterFaceUid` | [`10008ED4.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/contenthandling/webrecognisers/eBookmark/10008ED4.rss) | 1 | eBookmarkRec | source | `oss.FCL.sf.mw.appsupport` |
+| `KUidDataRecogInterFaceUid` | [`10001315.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/contenthandling/webrecognisers/recweb/10001315.rss) | 1 | RECWEB | source | `oss.FCL.sf.mw.appsupport` |
+| `KUidDataRecogInterFaceUid` | [`1000515E.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/contenthandling/webrecognisers/waprecogniser/1000515E.rss) | 1 | RECWAP | source | `oss.FCL.sf.mw.appsupport` |
+| `KUidDataRecogInterFaceUid` | [`100064DE.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/contenthandling/webrecognisers/weburlrec/100064DE.rss) | 1 | WEBURLREC | source | `oss.FCL.sf.mw.appsupport` |
+| `KUidDataRecogInterFaceUid` | [`101F51F4.RSS`](https://github.com/SymbianSource/oss.FCL.sf.mw.drm/blob/43dc91f0edd14204d64ec3b0541a1e76072eece3/omadrm/drmplugins/drmrecognizer/src/101F51F4.RSS) | 1 | RECDRM | source | `oss.FCL.sf.mw.drm` |
+| `KUidDataRecogInterFaceUid` | [`101FAFAD.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/audiocontrollerpluginsvariant/3gpaudioplaycontroller/Data/101FAFAD.rss) | 1 | 3GP Recognizer | source | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KUidDataRecogInterFaceUid` | [`101FAF96.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/audiocontrollerpluginsvariant/aacaudioplaycontroller/Data/101FAF96.rss) | 1 | AAC Recognizer | source | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KUidDataRecogInterFaceUid` | and 21 more | | | | |
+| `KUidFepPluginInterface` | [`100056de.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/fepstub/resource/100056de.rss) | 1 | AknFEP | source | `oss.FCL.sf.mw.inputmethods` |
+| `KUidFileEmbeddedApplicationInterfaceUid` | none | 0 | | | |
+| `KUidPluginInterfaceNotifiers` | [`1028289B.rss`](https://github.com/SymbianSource/oss.FCL.sf.app.messaging/blob/7ecf4269c53f5b2c6a47f3596e77e2bb75c1700c/messagingappbase/msgavkon/msgnotifiers/group/1028289B.rss) | 1 | MsgNotifiersWrapper | source | `oss.FCL.sf.app.messaging` |
+| `KUidPluginInterfaceNotifiers` | [`1020505F.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/coreapplicationuis/accfwuinotifier/data/1020505F.rss) | 1 | AccFwUiNotifier | source | `oss.FCL.sf.mw.appsupport` |
+| `KUidPluginInterfaceNotifiers` | [`Notifier1.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/commonuisupport/uikon/examples/notifier1/notifier/Notifier1.rss) | 1 | Notifier Example Plugin 1 | source | `oss.FCL.sf.mw.classicui` |
+| `KUidPluginInterfaceNotifiers` | [`1020721A.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AknGlobalUI/ECOM/1020721A.rss) | 1 | TTNOTIFY2V2 Plugin 1 | source | `oss.FCL.sf.mw.classicui` |
+| `KUidPluginInterfaceNotifiers` | [`20031DB3.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.securitysrv/blob/c9e2e54cd87f6932cb2def1c1c2102f7ef158bae/pkiutilities/securitydialognotifier/data/20031DB3.rss) | 1 | SecurityDialogs Plugin | source | `oss.FCL.sf.mw.securitysrv` |
+| `KUidPluginInterfaceNotifiers` | [`102071FA.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.securitysrv/blob/c9e2e54cd87f6932cb2def1c1c2102f7ef158bae/securitydialogs/secuidialognotifier/data/102071FA.rss) | 1 | SecuiDialogs Plugin | source | `oss.FCL.sf.mw.securitysrv` |
+| `KUidPluginInterfaceNotifiers` | [`102071FA.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.securitysrv/blob/c9e2e54cd87f6932cb2def1c1c2102f7ef158bae/securitydialogs/Securitynotifier/Group/102071FA.rss) | 1 | TTNOTIFY2V2 Plugin 1 | source | `oss.FCL.sf.mw.securitysrv` |
+| `KUidPluginInterfaceNotifiers` | [`alfappfwproxy.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/ServerStub/Proxy_src/alfappfwproxy.rss) | 1 | TTNOTIFY2V2 Plugin 1 | source | `oss.FCL.sf.mw.uiaccelerator` |
+| `KUidRuleBasedInterfaceUid` | none | 0 | | | |
+| `KUidTransformInterface` | [`101F45D6.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingplugins/codecs/JPEGCodec/101F45D6.rss) | 1 | JPEG | source | `oss.FCL.sf.os.mmimaging` |
+| `KUikonLibraryUid` | [`100056C8.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AvKon/initsrc/100056C8.rss) | 1 | AknInit | source | `oss.FCL.sf.mw.classicui` |
+| `KMmfUidPluginInterfaceCodec` | [`101F51D8.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmlibs/mmfw/src/Plugin/Codec/audio/101F51D8.rss) | 21 | Alaw -> PCM16 Codec; Alaw -> PCM8 Codec; PCM16 -> ALaw Codec | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceCodec` | [`101F504A.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmlibs/mmfw/src/Plugin/Codec/audio/GSM610/101F504A.rss) | 2 | GSM610->PCM Codec; PCM->GSM610 Codec | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceController` | [`101FAFB0.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/audiocontrollerpluginsvariant/3gpaudioplaycontroller/Data/101FAFB0.rss) | 1 | 3GP Audio Controller Plugin | partial | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KMmfUidPluginInterfaceController` | [`1020383A.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/audiocontrollerpluginsvariant/3gpaudiorecordcontroller/Data/1020383A.rss) | 1 | 3GP Audio Record Controller Plugin | source | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KMmfUidPluginInterfaceController` | [`101FAFB3.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/audiocontrollerpluginsvariant/aacaudioplaycontroller/Data/101FAFB3.rss) | 1 | AAC Audio Controller Plugin | source | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KMmfUidPluginInterfaceController` | [`101FAFB9.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/audiocontrollerpluginsvariant/amraudioplaycontroller/Data/101FAFB9.rss) | 1 | AMR Audio Play Controller Plugin | source | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KMmfUidPluginInterfaceController` | [`101FAFBF.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/audiocontrollerpluginsvariant/amraudiorecordcontroller/Data/101FAFBF.rss) | 1 | AMR Audio Record Controller Plugin | source | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KMmfUidPluginInterfaceController` | [`101FAFBC.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/audiocontrollerpluginsvariant/awbaudioplaycontroller/Data/101FAFBC.rss) | 1 | AWB Audio Play Controller Plugin | source | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KMmfUidPluginInterfaceController` | [`101FAFB6.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/audiocontrollerpluginsvariant/mp3audioplaycontroller/Data/101FAFB6.rss) | 1 | MP3 Audio Controller Plugin | source | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KMmfUidPluginInterfaceController` | [`101f7d95.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/audiotonecontrollerplugin/src/101f7d95.rss) | 1 | Symbian Audio Tone controller | source | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KMmfUidPluginInterfaceController` | [`101F55BF.rss`](https://github.com/SymbianSource/oss.FCL.sf.mw.mmmw/blob/038ca7403b6f3fd773f7827add19ed1562e4ef51/mmfenh/advancedaudiocontroller/wavplaycontrollerplugin/data/101F55BF.rss) | 1 | Symbian Audio controller | source | `oss.FCL.sf.mw.mmmw` (outside) |
+| `KMmfUidPluginInterfaceController` | [`OggPlayController.RSS`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmplugins/mmfwplugins/src/Plugin/Controller/Audio/OggVorbis/OggPlayController/OggPlayController.RSS) | 1 | OggPlayController | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceController` | [`OggRecordController.RSS`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmplugins/mmfwplugins/src/Plugin/Controller/Audio/OggVorbis/OggRecordController/OggRecordController.RSS) | 1 | OggRecordController | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceController` | [`aviplaycontroller.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmplugins/mmfwplugins/src/Plugin/Controller/Video/AviPlayController/aviplaycontroller.rss) | 1 | AviVideoPlayController | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceController` | and 1 more | | | | |
+| `KMmfUidPluginInterfaceFormatDecode` | [`101F5C11.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmplugins/mmfwplugins/src/Plugin/Format/MmfAUFormat/101F5C11.rss) | 1 | AU Read Format | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceFormatDecode` | [`101F5C15.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmplugins/mmfwplugins/src/Plugin/Format/MmfRAWFormat/101F5C15.rss) | 1 | RAW Read Format | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceFormatDecode` | [`101F53C0.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmplugins/mmfwplugins/src/Plugin/Format/MmfWAVFormat/101F53C0.rss) | 1 | WAV Read Format | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceFormatEncode` | [`101F5C11.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmplugins/mmfwplugins/src/Plugin/Format/MmfAUFormat/101F5C11.rss) | 1 | AU Write Format | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceFormatEncode` | [`101F5C15.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmplugins/mmfwplugins/src/Plugin/Format/MmfRAWFormat/101F5C15.rss) | 1 | RAW Write Format | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceFormatEncode` | [`101F53C0.rss`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmplugins/mmfwplugins/src/Plugin/Format/MmfWAVFormat/101F53C0.rss) | 1 | WAV Write Format | source | `oss.FCL.sf.os.mmaudio` |
+| `KMmfUidPluginInterfaceHwDevice` | none | 0 | | | |
+
+Call sites that pass a variable UID: 70 in 39 files (framework code that takes the UID from its caller, or loads an implementation it listed): [`ApLaunchChecker.cpp:23`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/appfw/apparchitecture/apfile/ApLaunchChecker.cpp#L23), [`apaapp.cpp:347`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/appfw/apparchitecture/apparc/apaapp.cpp#L347), [`oomactionlist.cpp:73`](https://github.com/SymbianSource/oss.FCL.sf.mw.appsupport/blob/3efd2b6c5ad920873846770a70f9769721e494c8/sysresmonitoring/oommonitor/src/oomactionlist.cpp#L73) +1, [`eiklibry.cpp:30`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/commonuisupport/uikon/coresrc/eiklibry.cpp#L30), [`EIKNFYSV.CPP:1769`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/commonuisupport/uikon/srvsrc/EIKNFYSV.CPP#L1769), [`ecompluginnotifier.cpp:198`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AknGlobalUI/AknCapServer/src/ecompluginnotifier.cpp#L198), [`aknlistloadertfx.cpp:80`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AvKon/AknListLoaderTfx/src/aknlistloadertfx.cpp#L80) +3, [`AknIndicatorPlugin.cpp:37`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AvKon/src/AknIndicatorPlugin.cpp#L37), [`tactileplayer.cpp:35`](https://github.com/SymbianSource/oss.FCL.sf.mw.hapticsservices/blob/c7de8cb68b60ee0a68e3a9db543b72634a766ae9/tactilefeedback/tactilefeedbackresolver/src/tactileplayer.cpp#L35), [`AknFepUiInterface.cpp:59`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/fepstub/UiPlugins/AknFepUiInterface/src/AknFepUiInterface.cpp#L59) +1, [`PtiCore.cpp:60`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/src/PtiCore.cpp#L60), [`PtiHwrRecognizer.cpp:37`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/src/PtiHwrRecognizer.cpp#L37) +1, [`PtiKeyMapData.cpp:465`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/src/PtiKeyMapData.cpp#L465), [`PtiKeyboardDatabase.cpp:97`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/src/PtiKeyboardDatabase.cpp#L97) +2, [`PtiLanguageDatabase.cpp:50`](https://github.com/SymbianSource/oss.FCL.sf.mw.inputmethods/blob/51e877bef2e0a93793490fba6e97b04aaa1ee368/textinput/ptienginev2/src/PtiLanguageDatabase.cpp#L50) +2, [`alfappserver.cpp:882`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/ServerCore/Src/alfappserver.cpp#L882) +2, [`alfsrvtranseffect.cpp:269`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/ServerCore/Src/alfsrvtranseffect.cpp#L269), [`alfwindowmanager.cpp:513`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/ServerCore/Src/alfwindowmanager.cpp#L513), [`goomactionlist.cpp:67`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/goommonitor/src/goomactionlist.cpp#L67) +1, [`CdlLibrary.cpp:72`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/layouts/cdl/CdlEngine/src/CdlLibrary.cpp#L72), [`AknsSrv.cpp:2538`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkins/srvsrc/AknsSrv.cpp#L2538) +1, [`MetaData.cpp:327`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/commsfwsupport/commselements/NetMeta/src/MetaData.cpp#L327), [`factory.cpp:179`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/commsfwsupport/commselements/factories/src/factory.cpp#L179) +3, [`sd_apiextension.cpp:45`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/commsfwsupport/commselements/serverden/src/sd_apiextension.cpp#L45), [`ss_api_ext.cpp:52`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/datacommsserver/esockserver/ssock/ss_api_ext.cpp#L52) +1, [`ss_protcfgldr.cpp:39`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/datacommsserver/esockserver/ssock/ss_protcfgldr.cpp#L39), [`ss_thread.cpp:794`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/datacommsserver/esockserver/ssock/ss_thread.cpp#L794), [`hwrmuipluginservice.cpp:59`](https://github.com/SymbianSource/oss.FCL.sf.os.devicesrv/blob/ce33ac3d46a302f839e326636a065bd35a6406e4/resourcemgmt/hwresourcesmgr/common/src/hwrmuipluginservice.cpp#L59), [`sounddevicebody.cpp:101`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/devsound/a3fdevsound/src/mmfdevsound/sounddevicebody.cpp#L101) +1, [`mmfcontrollerserver.cpp:35`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmlibs/mmfw/src/ControllerFramework/mmfcontrollerserver.cpp#L35), [`Mmfcodec.cpp:96`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmlibs/mmfw/src/server/BaseClasses/Mmfcodec.cpp#L96) +1, [`Mmfformat.cpp:31`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmlibs/mmfw/src/server/BaseClasses/Mmfformat.cpp#L31) +1, [`MmPluginUtils.cpp:103`](https://github.com/SymbianSource/oss.FCL.sf.os.mmaudio/blob/a39c075cce88671b23d13598fda2f7cbf008f3bb/mmlibs/mmutilitylib/src/MmPluginUtils.cpp#L103) +6, [`ImageTransformPlugin.cpp:60`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingfws/ImageTransform/src/ImageTransformPlugin.cpp#L60), [`ImageClientApi.cpp:485`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imaging/imagingfws/src/ImageClientApi.cpp#L485) +4, [`IclExtJpegApi.cpp:1277`](https://github.com/SymbianSource/oss.FCL.sf.os.mmimaging/blob/dcc68da0bf7c10c664c864262d3213b5b30124c9/imagingextensions/imageadaptationextensions/iclextjpegapi/src/IclExtJpegApi.cpp#L1277), [`APMREC.CPP:536`](https://github.com/SymbianSource/oss.FCL.sf.os.ossrv/blob/1e9520caca186c601dd9768449b86bc72be39a22/genericservices/mimerecognitionfw/apmime/APMREC.CPP#L536), [`Agentfactory.cpp:30`](https://github.com/SymbianSource/oss.FCL.sf.os.security/blob/79579fe70243065899b3bc4fbc51706e24d9b57b/contentmgmt/contentaccessfwfordrm/source/caf/Agentfactory.cpp#L30), [`parserimpl.cpp:485`](https://github.com/SymbianSource/oss.FCL.sf.os.xmlsrv/blob/333ed3d1a8964b73ce3424bbd46aa4dbe91f027d/xml/xmlfw/src/xmlframework/parserimpl.cpp#L485).
+
+Production plugin .mmp files in packages with only build files checked out (not scanned): `oss.FCL.sf.adapt.NokiaMMAudioReference` 42, `oss.FCL.sf.adapt.NokiaOpenmaxil` 10, `oss.FCL.sf.adapt.codecs.aricent` 10, `oss.FCL.sf.adapt.stubs` 3, `oss.FCL.sf.app.JRT` 7, `oss.FCL.sf.app.commonemail` 1, `oss.FCL.sf.app.contacts` 1, `oss.FCL.sf.app.contentcontrol` 12, `oss.FCL.sf.app.conversations` 8, `oss.FCL.sf.app.devicecontrol` 25, `oss.FCL.sf.app.imgeditor` 1, `oss.FCL.sf.app.internetradio` 4, `oss.FCL.sf.app.mmsharinguis` 8, `oss.FCL.sf.app.musicplayer` 5, `oss.FCL.sf.app.photos` 9, `oss.FCL.sf.app.printing` 5, `oss.FCL.sf.app.search` 12, `oss.FCL.sf.app.testtools` 7, `oss.FCL.sf.app.videoplayer` 10, `oss.FCL.sf.app.videotelephony` 2, `oss.FCL.sf.mw.accesssec` 11, `oss.FCL.sf.mw.browser` 1, `oss.FCL.sf.mw.btservices` 25, `oss.FCL.sf.mw.camerasrv` 1, `oss.FCL.sf.mw.dlnasrv` 8, `oss.FCL.sf.mw.homescreensrv` 6, `oss.FCL.sf.mw.imghandling` 3, `oss.FCL.sf.mw.imsrv` 12, `oss.FCL.sf.mw.ipappprotocols` 20, `oss.FCL.sf.mw.ipappsrv` 22, `oss.FCL.sf.mw.legacypresence` 4, `oss.FCL.sf.mw.locationsrv` 29, `oss.FCL.sf.mw.mds` 15, `oss.FCL.sf.mw.mmappfw` 3, `oss.FCL.sf.mw.shortlinkconn` 13, `oss.FCL.sf.mw.videoutils` 1, `oss.FCL.sf.mw.vpnclient` 5, `oss.FCL.sf.mw.websrv` 12, `oss.FCL.sf.mw.wirelessacc` 3, `oss.FCL.sf.os.fshell` 1, `oss.FCL.sf.os.imagingext` 1, `oss.FCL.sf.os.mm` 8, `oss.FCL.sf.os.mmvideo` 5, `oss.FCL.sf.os.openmaxil` 1, `oss.FCL.sf.os.osrndtools` 5, `oss.FCL.sf.os.ostesttools` 10, `oss.FCL.sf.os.usb` 7.
+
+### DLLs loaded by name
+
+| Constant | File | Loaded from | Built by |
+| --- | --- | --- | --- |
+| `KAknAlarmServiceLibrary` | `aknalarmservice.dll` | [`AknCapServer.cpp:406`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AknGlobalUI/AknCapServer/src/AknCapServer.cpp#L406) | [`AknAlarmService.mmp`](https://github.com/SymbianSource/oss.FCL.sf.app.organizer/blob/e15734d1943a012120b188fe3ffd5dd7594d145f/alarmui/group/AknAlarmService.mmp) |
+| `KAknIconLibName` | `AknIcon.dll` | [`AknIconSrv.cpp:1232`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/uigraphics/AknIcon/srvsrc/AknIconSrv.cpp#L1232) | [`AknIcon.mmp`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/uigraphics/AknIcon/group/AknIcon.mmp) |
+| `KAknSkinSrvLibName` | `AknSkinSrv.dll` | [`AknsSrv.cpp:2827`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkins/srvsrc/AknsSrv.cpp#L2827) | [`AknSkinSrv.mmp`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkins/group/AknSkinSrv.mmp) |
+| `KCdlServerDllImg` | `CdlServer.dll` | [`CdlClient.cpp:40`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/layouts/cdl/CdlEngine/src/CdlClient.cpp#L40) | no production .mmp |
+| `KEiksrvUiDllName` | `EiksrvUi.dll`, `\\sys\\bin\\EiksrvUi.dll` | [`eiksrv.cpp:169`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/commonuisupport/uikon/srvsrc/eiksrv.cpp#L169) | [`EIKSRVUI.MMP`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/EikStd/srvuisrc/EIKSRVUI.MMP) |
+| `KEka1EntryStubName` | `eka1_entry_stub.dll` | [`up_utl.cpp:245`](https://github.com/SymbianSource/oss.FCL.sf.os.kernelhwsrv/blob/0c3208650587ac0230aed8a74e9bddb5288023eb/kernel/eka/euser/epoc/up_utl.cpp#L245) | [`eka1_entry_stub.mmp`](https://github.com/SymbianSource/oss.FCL.sf.os.kernelhwsrv/blob/0c3208650587ac0230aed8a74e9bddb5288023eb/kernel/eka/euser/epoc/arm/eka1_entry_stub.mmp) |
+| `KFLoggerLibraryName` | `FLOGGER` | [`FLOGTHRD.CPP:160`](https://github.com/SymbianSource/oss.FCL.sf.os.persistentdata/blob/ef8baa21cee9cd1e214e1a7986595c60b3a63271/loggingservices/filelogger/SSVR/FLOGTHRD.CPP#L160) | [`FLOGGER.MMP`](https://github.com/SymbianSource/oss.FCL.sf.os.persistentdata/blob/ef8baa21cee9cd1e214e1a7986595c60b3a63271/loggingservices/filelogger/group/FLOGGER.MMP) |
+| `KKeySoundServerDll` | `AtSoundServerClient.dll` | [`eikkeysoundserver.cpp:227`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/EikStd/srvuisrc/eikkeysoundserver.cpp#L227) | no production .mmp |
+| `KMBufMgrImplDllName` | `mbufmgrimpl.dll` | [`commsbufpondop.cpp:41`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/commsfwutils/commsbufs/src/commsbufpondop.cpp#L41) | [`mbufmgrimpl.mmp`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/commsfwutils/commsbufs/group/mbufmgrimpl.mmp) |
+| `KRootServerDll` | `c32root.dll` | [`CC_UTL.CPP:76`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/serialserver/c32serialserver/CCOMM/CC_UTL.CPP#L76) | [`c32root.mmp`](https://github.com/SymbianSource/oss.FCL.sf.os.commsfw/blob/bc8ac1a6d5273cbfa7852bbb8ce27d6ddc076984/commsprocess/commsrootserverconfig/group/c32root.mmp) |
+| `_L("estlib")` | `estlib` | [`POSIXIF.CPP:210`](https://github.com/SymbianSource/oss.FCL.sf.os.ossrv/blob/1e9520caca186c601dd9768449b86bc72be39a22/genericopenlibs/cstdlib/USTLIB/POSIXIF.CPP#L210) | [`ESTLIB.MMP`](https://github.com/SymbianSource/oss.FCL.sf.os.ossrv/blob/1e9520caca186c601dd9768449b86bc72be39a22/genericopenlibs/cstdlib/BMMP/ESTLIB.MMP) |
+
+### Fonts
+
+Typeface roles (`typeface_mapping` in production XML files):
+
+| Family | Roles | Files |
+| --- | --- | --- |
+| Series 60 Sans | Primary (bold), Secondary, PrimarySmall (bold) | [`English`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_English.xml) |
+| Series 60 Sans TitleSmBd | Title | [`English`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_English.xml) |
+| Series 60 ZDigi | Digital | [`English`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_English.xml), [`Japanese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Japanese.xml), [`Korean`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Korean.xml), [`Simplified_Chinese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Chinese.xml), [`Simplified_Traditional`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Traditional.xml), [`Traditional_Chinese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Traditional_Chinese.xml) |
+| S60JAPSANSSBLF | Primary (bold), PrimarySmall (bold) | [`Japanese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Japanese.xml) |
+| S60JAPSANSRLF | Secondary | [`Japanese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Japanese.xml) |
+| S60JAPSANSTTLSMBLDLF | Title | [`Japanese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Japanese.xml) |
+| S60KORSANSSBLF | Primary (bold), PrimarySmall (bold) | [`Korean`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Korean.xml) |
+| S60KORSANSRLF | Secondary | [`Korean`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Korean.xml) |
+| S60KORSANSTTLSMBLDLF | Title | [`Korean`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Korean.xml) |
+| S60SCHRSANSSBLF | Primary (bold), PrimarySmall (bold) | [`Simplified_Chinese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Chinese.xml), [`Simplified_Traditional`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Traditional.xml) |
+| S60SCHRSANSRLF | Secondary | [`Simplified_Chinese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Chinese.xml), [`Simplified_Traditional`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Traditional.xml) |
+| S60SCHRSANSTTLSMBLDLF | Title | [`Simplified_Chinese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Chinese.xml), [`Simplified_Traditional`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Traditional.xml) |
+| S60TCHKHRSANSSBLF | Primary (bold), PrimarySmall (bold) | [`Simplified_Traditional`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Traditional.xml), [`Traditional_Chinese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Traditional_Chinese.xml) |
+| S60TCHKHRSANSRLF | Secondary | [`Simplified_Traditional`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Traditional.xml), [`Traditional_Chinese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Traditional_Chinese.xml) |
+| S60TCHKHRSANSTTLSMBLDLF | Title | [`Simplified_Traditional`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Simplified_Traditional.xml), [`Traditional_Chinese`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/group/typefaces_s60_Traditional_Chinese.xml) |
+
+Font family names in reached sources (`_LIT` strings in files that build font specs):
+
+| Family | Places | First |
+| --- | ---: | --- |
+| S60Group | 2 | [`FontProvider.cpp:584`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L584) |
+| Series 60 ZDigi | 2 | [`HuiFont.cpp:172`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiaccelerator/blob/773fc5e215e04584c3e00a1b1fa05c5a8c50440a/uiacceltk/hitchcock/coretoolkit/src/HuiFont.cpp#L172) |
+| Heisei Kaku Gothic S60 | 1 | [`FontProvider.cpp:78`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L78) |
+| MHeiM-C-B5HK-S60 | 1 | [`FontProvider.cpp:76`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L76) |
+| MHeiM-C-GB18030-S60 | 1 | [`FontProvider.cpp:77`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L77) |
+| S60JAPSANSRLF | 1 | [`FontProvider.cpp:104`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L104) |
+| S60JAPSANSSBLF | 1 | [`FontProvider.cpp:105`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L105) |
+| S60JAPSANSTTLSMBLDLF | 1 | [`FontProvider.cpp:106`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L106) |
+| S60KORSANSRLF | 1 | [`FontProvider.cpp:108`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L108) |
+| S60KORSANSSBLF | 1 | [`FontProvider.cpp:109`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L109) |
+| S60KORSANSTTLSMBLDLF | 1 | [`FontProvider.cpp:110`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L110) |
+| S60SCHRSANSRLF | 1 | [`FontProvider.cpp:94`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L94) |
+| S60SCHRSANSSBLF | 1 | [`FontProvider.cpp:95`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L95) |
+| S60SCHRSANSTTLSMBLDLF | 1 | [`FontProvider.cpp:96`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L96) |
+| S60SCSANSRLF | 1 | [`FontProvider.cpp:86`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L86) |
+| S60SCSANSSBLF | 1 | [`FontProvider.cpp:87`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L87) |
+| S60SCSANSTTLSMBLDLF | 1 | [`FontProvider.cpp:88`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L88) |
+| S60TCHKHRSANSRLF | 1 | [`FontProvider.cpp:98`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L98) |
+| S60TCHKHRSANSSBLF | 1 | [`FontProvider.cpp:99`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L99) |
+| S60TCHKHRSANSTTLSMBLDLF | 1 | [`FontProvider.cpp:100`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L100) |
+| S60TCHKSANSRLF | 1 | [`FontProvider.cpp:90`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L90) |
+| S60TCHKSANSSBLF | 1 | [`FontProvider.cpp:91`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L91) |
+| S60TCHKSANSTTLSMBLDLF | 1 | [`FontProvider.cpp:92`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L92) |
+| Sans MT  UniT_HKSCS_S60 | 1 | [`FontProvider.cpp:74`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L74) |
+| Sans MT 936_S60 | 1 | [`FontProvider.cpp:75`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L75) |
+| Series 60 Korean | 1 | [`FontProvider.cpp:83`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L83) |
+| Series 60 Sans | 1 | [`FontProvider.cpp:80`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L80) |
+| Series 60 Sans TitleSmBd | 1 | [`FontProvider.cpp:81`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L81) |
+| sans-serif | 1 | [`FontProvider.cpp:573`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontprovider/Src/FontProvider.cpp#L573) |
+
+Fonts named by ROM `.iby` files (35 lines):
+
+| `.iby` | Font file | In the mirror |
+| --- | --- | --- |
+| [`avkon.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AvKon/group/avkon.iby) | `Ceurope.gdr` | [`oss.FCL.sf.os.graphics`](https://github.com/SymbianSource/oss.FCL.sf.os.graphics/blob/ff133bc50e6158bfb08cc093b0f0055321dcde99/graphicstest/uibench/data/CEUROPE.GDR), [`oss.FCL.sf.os.graphics`](https://github.com/SymbianSource/oss.FCL.sf.os.graphics/blob/ff133bc50e6158bfb08cc093b0f0055321dcde99/graphicstest/uibench/s60/data/CEUROPE.GDR), [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/tfs/CEUROPE.GDR) |
+| [`avkon.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AvKon/group/avkon.iby) | `CalcEur.gdr` | no |
+| [`avkon.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AvKon/group/avkon.iby) | `11x12_latin.gdr` | no |
+| [`avkon.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.classicui/blob/dcea899751dfa099dcca7a5508cf32eab64afa7a/uifw/AvKon/group/avkon.iby) | `15x16_latin.gdr` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `S60SC_C.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `S60TCHK_C.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `HeiseiGothS60.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `Series60Korean.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `s60snr.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `s60ssb.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `s60tsb.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `S60SC_C.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `s60snr.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `s60ssb.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `s60tsb.ttf` | no |
+| [`fonts_variant.iby`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/fontsupport/fontutils/rom/fonts_variant.iby) | `S60ZDIGI.ttf` | no |
+| [`linkedfonts.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/group/linkedfonts.iby) | `TLinkedFont1.gdr` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/tfs/fonts/TLinkedFont1.gdr) |
+| [`linkedfonts.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/group/linkedfonts.iby) | `TLinkedFont2.gdr` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/tfs/fonts/TLinkedFont2.gdr) |
+| [`linkedfonts.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/group/linkedfonts.iby) | `TLinkedFont3.gdr` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/tfs/fonts/TLinkedFont3.gdr) |
+| [`linkedfonts.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/group/linkedfonts.iby) | `TLinkedFont4.gdr` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/tfs/fonts/TLinkedFont4.gdr) |
+| [`linkedfonts.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/group/linkedfonts.iby) | `TWithoutLinkedFont.gdr` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/tfs/fonts/TWithoutLinkedFont.gdr) |
+| [`eon_font.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/eon_font.iby) | `eon14.gdr` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/bitmap/fntfiles/eon14.gdr) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSans.ttf` | [`oss.FCL.sf.mw.qt`](https://github.com/SymbianSource/oss.FCL.sf.mw.qt/blob/3396f350d31b4b7d9337ad98cda5e3590ad3d8ba/lib/fonts/DejaVuSans.ttf), [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSans.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSansCondensed.ttf` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSansCondensed.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSansCondensed-Bold.ttf` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSansCondensed-Bold.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSansCondensed-Oblique.ttf` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSansCondensed-Oblique.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSansCondensed-BoldOblique.ttf` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSansCondensed-BoldOblique.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSansMono.ttf` | [`oss.FCL.sf.mw.qt`](https://github.com/SymbianSource/oss.FCL.sf.mw.qt/blob/3396f350d31b4b7d9337ad98cda5e3590ad3d8ba/lib/fonts/DejaVuSansMono.ttf), [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSansMono.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSansMono-Bold.ttf` | [`oss.FCL.sf.mw.qt`](https://github.com/SymbianSource/oss.FCL.sf.mw.qt/blob/3396f350d31b4b7d9337ad98cda5e3590ad3d8ba/lib/fonts/DejaVuSansMono-Bold.ttf), [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSansMono-Bold.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSansMono-Oblique.ttf` | [`oss.FCL.sf.mw.qt`](https://github.com/SymbianSource/oss.FCL.sf.mw.qt/blob/3396f350d31b4b7d9337ad98cda5e3590ad3d8ba/lib/fonts/DejaVuSansMono-Oblique.ttf), [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSansMono-Oblique.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSansMono-BoldOblique.ttf` | [`oss.FCL.sf.mw.qt`](https://github.com/SymbianSource/oss.FCL.sf.mw.qt/blob/3396f350d31b4b7d9337ad98cda5e3590ad3d8ba/lib/fonts/DejaVuSansMono-BoldOblique.ttf), [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSansMono-BoldOblique.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSerifCondensed.ttf` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSerifCondensed.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSerifCondensed-Bold.ttf` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSerifCondensed-Bold.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSerifCondensed-Italic.ttf` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSerifCondensed-Italic.ttf) |
+| [`reffonts_for_sirocco.iby`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/group/reffonts_for_sirocco.iby) | `DejaVuSerifCondensed-BoldItalic.ttf` | [`oss.FCL.sf.os.textandloc`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/blob/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype/DejaVuSerifCondensed-BoldItalic.ttf) |
+
+Font files in the needed packages: 65, 1 of them exported by a bld.inf. By folder:
+
+| Folder | Files | Exported | Test path |
+| --- | ---: | ---: | --- |
+| [`oss.FCL.sf.mw.web/webengine/osswebengine/WebKitTools/DumpRenderTree/qt/fonts`](https://github.com/SymbianSource/oss.FCL.sf.mw.web/tree/50303e652d73bc9a7aa7031d35c50e9b285272aa/webengine/osswebengine/WebKitTools/DumpRenderTree/qt/fonts) | 1 | 0 | no |
+| [`oss.FCL.sf.os.graphics/fbs/fontandbitmapserver/tfbs/uniquified_fonts`](https://github.com/SymbianSource/oss.FCL.sf.os.graphics/tree/ff133bc50e6158bfb08cc093b0f0055321dcde99/fbs/fontandbitmapserver/tfbs/uniquified_fonts) | 1 | 0 | no |
+| [`oss.FCL.sf.os.graphics/graphicstest/uibench/data`](https://github.com/SymbianSource/oss.FCL.sf.os.graphics/tree/ff133bc50e6158bfb08cc093b0f0055321dcde99/graphicstest/uibench/data) | 1 | 0 | yes |
+| [`oss.FCL.sf.os.graphics/graphicstest/uibench/s60/data`](https://github.com/SymbianSource/oss.FCL.sf.os.graphics/tree/ff133bc50e6158bfb08cc093b0f0055321dcde99/graphicstest/uibench/s60/data) | 1 | 0 | yes |
+| [`oss.FCL.sf.os.graphics/graphicstools/bitmapfonttools/t_bdf`](https://github.com/SymbianSource/oss.FCL.sf.os.graphics/tree/ff133bc50e6158bfb08cc093b0f0055321dcde99/graphicstools/bitmapfonttools/t_bdf) | 8 | 0 | yes |
+| [`oss.FCL.sf.os.textandloc/fontservices/fontstore/tfs`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/tree/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/tfs) | 3 | 0 | yes |
+| [`oss.FCL.sf.os.textandloc/fontservices/fontstore/tfs/fntfiles`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/tree/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/tfs/fntfiles) | 1 | 1 | yes |
+| [`oss.FCL.sf.os.textandloc/fontservices/fontstore/tfs/fonts`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/tree/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/tfs/fonts) | 11 | 0 | yes |
+| [`oss.FCL.sf.os.textandloc/fontservices/fontstore/tfs/uniquified_fonts`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/tree/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/fontstore/tfs/uniquified_fonts) | 2 | 0 | yes |
+| [`oss.FCL.sf.os.textandloc/fontservices/freetypefontrasteriser/testdata`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/tree/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/freetypefontrasteriser/testdata) | 1 | 0 | yes |
+| [`oss.FCL.sf.os.textandloc/fontservices/referencefonts/bitmap`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/tree/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/bitmap) | 9 | 0 | no |
+| [`oss.FCL.sf.os.textandloc/fontservices/referencefonts/bitmap/fntfiles`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/tree/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/bitmap/fntfiles) | 1 | 0 | no |
+| [`oss.FCL.sf.os.textandloc/fontservices/referencefonts/truetype`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/tree/59666d6704fee305b0fdd74974f7b4f42659c6a6/fontservices/referencefonts/truetype) | 22 | 0 | no |
+| [`oss.FCL.sf.os.textandloc/textrendering/textformatting/testfont`](https://github.com/SymbianSource/oss.FCL.sf.os.textandloc/tree/59666d6704fee305b0fdd74974f7b4f42659c6a6/textrendering/textformatting/testfont) | 3 | 0 | yes |
+
+### Artwork
+
+Image files outside test and example folders, by needed package:
+
+| Package | BMP | GIF | JPEG | PNG | SVG |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `oss.FCL.sf.mw.uiresources` | 66 | 0 | 0 | 0 | 3307 |
+| `oss.FCL.sf.mw.web` | 12 | 0 | 1 | 149 | 1 |
+| `oss.FCL.sf.mw.classicui` | 35 | 0 | 0 | 0 | 51 |
+| `oss.FCL.sf.os.textandloc` | 48 | 0 | 0 | 0 | 0 |
+| `oss.FCL.sf.mw.appsupport` | 11 | 1 | 2 | 0 | 28 |
+| `oss.FCL.sf.os.graphics` | 25 | 0 | 0 | 0 | 0 |
+| `oss.FCL.sf.mw.securitysrv` | 2 | 0 | 0 | 4 | 13 |
+| `oss.FCL.sf.mw.messagingmw` | 13 | 0 | 0 | 0 | 0 |
+| `oss.FCL.sf.os.commsfw` | 0 | 11 | 0 | 0 | 0 |
+| `oss.FCL.sf.mw.appinstall` | 8 | 0 | 0 | 0 | 0 |
+| `oss.FCL.sf.mw.phonesrv` | 0 | 0 | 0 | 4 | 2 |
+| `oss.FCL.sf.app.messaging` | 3 | 0 | 2 | 0 | 0 |
+| `oss.FCL.sf.os.ossrv` | 0 | 2 | 2 | 0 | 0 |
+| `oss.FCL.sf.mw.ipconnmgmt` | 0 | 0 | 0 | 3 | 0 |
+| `oss.FCL.sf.mw.uiaccelerator` | 0 | 0 | 0 | 1 | 0 |
+
+Build tools for artwork and layouts. **Used by**: production build files in the needed packages that name the tool.
+
+| Tool | Does | .mmp (state) | Prebuilt | Used by |
+| --- | --- | --- | --- | --- |
+| `mifconv` | packs SVG and BMP icons into .mif and .mbm files | [`mw.platformtools`](https://github.com/SymbianSource/oss.FCL.sf.mw.platformtools/blob/68e210607f481f1ec30ab607dd5c6176a4e6f913/gfxconversion/mifconv/group/mifconv.mmp) (source) | none | 124, e.g. [`bld.inf`](https://github.com/SymbianSource/oss.FCL.sf.app.messaging/blob/7ecf4269c53f5b2c6a47f3596e77e2bb75c1700c/email/mail/group/bld.inf) |
+| `svgtbinencode` | encodes SVG icons as binary SVG-T for .mif files | [`mw.uitools`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/svgtencoder/svgtenc/standalone/group/svgtbinencoder.mmp) (no source) | [`svgtbinencode.exe`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/svgtencoder/svgtenc/standalone/binary/svgtbinencode.exe) | 2, e.g. [`bld.inf`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/svgtencoder/svgtenc/standalone/group/bld.inf) |
+| `bmconv` | packs BMP files into .mbm files | [`mw.platformtools`](https://github.com/SymbianSource/oss.FCL.sf.mw.platformtools/blob/68e210607f481f1ec30ab607dd5c6176a4e6f913/gfxconversion/bmconv_s60/group/bmconv.mmp) (source), [`os.graphics`](https://github.com/SymbianSource/oss.FCL.sf.os.graphics/blob/ff133bc50e6158bfb08cc093b0f0055321dcde99/graphicstools/gdi_tools/group/BMCONV.MMP) (source) | none | 11, e.g. [`AknPictographConfig.pl`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/pictographs/AknPictograph/group/AknPictographConfig.pl) |
+| `aknskindesccompiler` | compiles skin descriptions into skin packages | [`mw.uiresources`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkins/group/AknSkinDescCompiler.mmp) (source), [`mw.uiresources`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkins/group/AknSkinDescCompiler_NR.mmp) (source) | [`AknSkinDescCompiler_NR.EXE`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkins/data/AknSkinDescCompiler_NR.EXE) | 13, e.g. [`armi.mk`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/skins/AknSkinContent/group/armi.mk) |
+| `cdlcompiler` | generates CDL interface code (layouts, fonts) | [`mw.uitools`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/cdlcompiler/group/CdlCompiler.mmp) (source), [`mw.uitools`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/cdlcompilertoolkit/group/CdlCompilerToolkit.mmp) (source) | [`CdlCompiler.EXE`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/cdlcompiler/binary/CdlCompiler.EXE) | 35, e.g. [`bld.inf`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/layouts/aknlayout2/generated/Nhd_akn_app/bld.inf) |
+| `aknlayoutcompiler` | generates layout DLL sources from layout data | [`mw.uitools`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/aknlayoutcompiler/group/AknLayoutCompiler.mmp) (source) | [`AknLayoutCompiler.exe`](https://github.com/SymbianSource/oss.FCL.sf.mw.uitools/blob/32b8b16c02195b3da66ffaa80aced45037cfd8b1/aknlayoutcompiler/binary/AknLayoutCompiler.exe) | 8, e.g. [`Generate_Interfaces.cmd`](https://github.com/SymbianSource/oss.FCL.sf.mw.uiresources/blob/b78660bec78835802edd6575b96897d4aba58376/layouts/aknlayout2/group/Generate_Interfaces.cmd) |

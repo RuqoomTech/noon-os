@@ -18,7 +18,8 @@ Gate: kernel audited, platform inventory done, exception level known.
 | 0.3b | Audit kernelhwsrv (audit.py + report) | Done | docs/research/kernelhwsrv-audit.md; CI keeps it current |
 | 0.3c-1 | Platform inventory, part 1: repo list, dependency walk, fetch size | Done | docs/research/platform-inventory.md; 38 packages, 2.70 GB |
 | 0.3c-2 | Platform inventory, part 2: fetch, per-package status, replacements | Done | 43 packages fetched; 4 core gaps, 9 stubs for dropped features |
-| 0.3c-3 | Platform inventory, part 3: fonts, artwork, Arabic, verdict | Not started | |
+| 0.3c-3a | Platform inventory, part 3a: run-time plugins, fonts, codecs, artwork | Done | assets.py; gaps: FEP, font files, `svgtbinencode` |
+| 0.3c-3b | Platform inventory, part 3b: Arabic support and the verdict | Not started | Closes 0.3c |
 | 0.4 | Syborg baseport and SymOS research | Not started | |
 | 0.5 | Stock boot.img analysis, flashing and backup guide | Not started | Needs stock firmware; checks the arm64 Image header |
 | 0.6 | CurrentEL test stub (QEMU virt + A21s image) | Not started | Needs unlocked bootloader and EFS backup; flash with Omar's OK |
@@ -28,6 +29,30 @@ Gate: kernel audited, platform inventory done, exception level known.
 ## Log
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
+
+- 2026-12-06 — Task 0.3c-3a, platform inventory part 3a. Task 0.3c-3 is split in two;
+  0.3c-3b takes Arabic support and the verdict.
+  - Added `noon/tools/audit/assets.py` and `test_assets.py`.
+    - The tool finds what Avkon loads at run time. It resolves the interface UID of each
+      ECom call in the reached sources and matches it with the registration files that
+      implement it. It also covers DLLs loaded by name, fonts, images and the artwork
+      tools.
+    - `audit.py` now records each `.mmp`'s `START RESOURCE` files.
+    - `deps.py` keeps its loaded index in the walk, and a report section ends at any
+      tool's generated heading.
+    - Tests: 43 (was 31).
+  - Findings:
+    - Avkon's run-time plugins are released except the front-end processor: only
+      Nokia's stub FEP is there, and no prediction engine.
+    - Image codecs are complete. Audio has formats, codecs and controllers, but no
+      hardware device; that is a sound driver plus a small PCM device in Phase 8.
+    - None of the Nokia font files is released. Noto goes under the Series 60 family
+      names through linked typefaces.
+    - Skins and icons are released as SVG, with the skin compiler. `svgtbinencode` is
+      released only as prebuilt binaries; Phase 1 replaces it.
+  - Check: unit tests pass; the three generated sections pass `--check`; the kernelhwsrv
+    audit `--check` passes; `reuse lint` passes.
+  - Next: task 0.3c-3b.
 
 - 2026-12-05 — Task 0.3c-2, platform inventory part 2. Task 0.3c is now split in three;
   0.3c-3 takes fonts, artwork, Arabic and the verdict.
@@ -152,6 +177,9 @@ Newest first. One entry per finished task: date, task, what changed, what's next
   on the phone. Decide in Phase 2.
 - Does A21s RAM sit above 4 GB physical, so `TPhysAddr` must be 64-bit? Answer in task
   0.7 from the device tree.
+- Does Avkon's icon server accept plain SVG in `.mif` files, or only binary SVG-T? This
+  decides whether Phase 1 writes an `svgtbinencode` replacement (its source was never
+  released; the format's decoder is, in `mw.svgt`).
 - Which product feature flags (`RD_*`, `__*_FEATURE`) does Noon OS 1.0 turn on? The walk
   keeps both branches of each; Phase 5 needs one product variant `.hrh`.
 - Bootloader is still locked (2026-12-04). Omar unlocks it before task 0.6.

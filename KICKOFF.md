@@ -135,15 +135,17 @@ Do not modify any file under symbian/ in this task.
 
 ## Task 0.3c — Platform inventory
 
-Split in three, because the fetch needs Omar's OK in between and the rest is too big for
-one sitting:
+Split in four parts, because the fetch needs Omar's OK in between and the rest is too big
+for one sitting:
 - **0.3c-1 (done):** repo list, build-file index, `deps.py`, dependency walk and fetch
   size (part 1 of `docs/research/platform-inventory.md`).
 - **0.3c-2 (done):** fetch the needed packages, fix how the walk reads build files,
   rerun it with headers followed in every package, and write part 2: per-package status,
   missing libraries, and a replacement plan for each gap (stubs for dropped features).
-- **0.3c-3:** part 3 of the inventory: fonts, codecs, themes and icons (including the
-  ECom plugins Avkon loads at run time), Arabic support, and the verdict. Closes 0.3c.
+- **0.3c-3a (done):** part 3a of the inventory: the ECom plugins and DLLs Avkon loads at
+  run time, fonts, codecs, skins, icons and the tools that build them (`assets.py`).
+- **0.3c-3b:** part 3b: Arabic support (bidi, shaping, input methods, including the
+  missing FEP) and the verdict. Closes 0.3c.
 
 ```
 Phase 0, task 0.3c: platform inventory. Follow CLAUDE.md.
