@@ -358,6 +358,7 @@ class Mmp:
     generated: set[str] = field(default_factory=set)  # .rsg/.mbg headers this .mmp makes
     absent: list[str] = field(default_factory=list)  # SOURCE files not in the tree
     targets: list[str] = field(default_factory=list)  # every TARGET, one per #if branch
+    resources: list[str] = field(default_factory=list)  # START RESOURCE files found in the tree
 
     def import_lib(self) -> str:
         """The .lib name other .mmp files use to link against this one."""
@@ -541,6 +542,10 @@ def parse_mmp(root: Path, rel: str, index: FileIndex, cond: Conditions | None = 
         if keyword == "START" and values:
             block = (values[0].upper(), values[1] if len(values) > 1 else "")
             block_header = False
+            if block[0] == "RESOURCE" and block[1]:
+                real = find_real(index, join(source_dir, block[1]))
+                if real and real not in mmp.resources:
+                    mmp.resources.append(real)
             continue
         if block:
             if keyword == "HEADER":
