@@ -34,7 +34,6 @@ The pinned versions live in `tools.toml`; ADR 0005 explains the choices.
 | adb (Android platform-tools) | 37.0.3 | winget `Google.PlatformTools` |
 | Ninja | 1.11 or newer | winget, Scoop or MSYS2 |
 | QEMU, dtc, lz4 | 11.1+, 1.8.1, 1.10.0 | MSYS2, called by full path |
-| reuse | 6.3.0 | pip, into the repo's `.venv` |
 | Python | 3.11 or newer | python.org, run as `py -3` |
 
 `scripts\setup-windows.ps1` prints every install command; it does not run them:

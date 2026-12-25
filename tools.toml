@@ -77,16 +77,6 @@ match = "min"
 profiles = ["local", "ci"]
 source = "already installed (Scoop 1.13.2); CI: runner package"
 
-[tools.reuse]
-command = "reuse"
-venv = true
-args = ["--version"]
-pattern = 'version (\d+\.\d+\.\d+)'
-expect = "6.3.0"
-match = "exact"
-profiles = ["local", "ci"]
-source = "pip, scripts/requirements.txt"
-
 [tools.qemu-system-aarch64]
 command = "qemu-system-aarch64"
 windows_path = 'C:\msys64\mingw64\bin\qemu-system-aarch64.exe'

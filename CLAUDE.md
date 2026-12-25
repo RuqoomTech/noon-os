@@ -37,15 +37,14 @@ If these disagree, ask Omar.
 | Build | Python 3 generator: `bld.inf` + `.mmp` -> Ninja. No Raptor, Perl or Python 2. |
 | Memory model | Port the flexible memory model; drop moving and multiple models. |
 | Host | Native Windows 11, `D:\Work\NoonOs`. No WSL2, no Docker. CI builds on Windows and Linux. |
-| Licenses | EPL-1.0 for `symbian/`. Apache-2.0 for new code. SPDX header on every file. |
 | Repo | One public monorepo, RuqoomTech GitHub org. No outside pull requests yet. |
 | Pace | About 2.5 to 7.5 hours a week; the rest goes to PyramidOS, a separate project. |
 
 ## Repo layout
 
 ```
-symbian/          EPL-1.0: upstream Symbian^3 packages, byte-for-byte, minimal changes
-noon/             Apache-2.0: all new code
+symbian/          upstream Symbian^3 packages, plus the changes the port needs
+noon/             new code
   baseport/       board support: virt/ now, a21s/ in Phase 7
   build/          .mmp-to-Ninja generator
   tools/          audit tools; later elf2e32 and the ROM builder
@@ -70,12 +69,8 @@ assets/           logos and artwork
    Omar's OK, then implement.
 3. **No phone work before Phase 7.** Do not flash, unlock, reset or write to the phone.
    The full phone rules are in `docs/later/a21s.md` and apply from Phase 7.
-4. **License hygiene.** Every new file outside `symbian/` gets an SPDX header:
-   copyright `2026 RuqoomTech`, license `Apache-2.0`. Files under `symbian/` keep
-   their EPL headers. Mark every change to an upstream file with a `// NOON:` comment.
-   Never copy or adapt EPL code into `noon/`: code derived from Symbian's stays under
-   the EPL. Keep `reuse lint` passing. Samsung's kernel source is GPL-2.0: use it only
-   to learn hardware facts, and never copy or translate it. Ship no third-party firmware.
+4. **Mark upstream changes.** Mark every change to an original Symbian file with a
+   `// NOON:` comment, so the port is easy to follow and compare.
 5. **Provenance.** Every imported Symbian package records its upstream repo and commit
    in `symbian/<package>/UPSTREAM.md`.
 6. **No guessing hardware facts.** Cite the source of every register or address (for
@@ -89,8 +84,8 @@ assets/           logos and artwork
 ## Commits
 
 - Conventional commits: `feat(baseport): ...`, `build: ...`, `docs: ...`.
-- One task = one or a few focused commits. Never commit secrets, firmware or Samsung
-  files. Private material stays in `D:\Work\noon-private\`, outside the repo.
+- One task = one or a few focused commits. Never commit secrets, phone backups or
+  firmware images. Private material stays in `D:\Work\noon-private\`, outside the repo.
 
 ## Windows notes
 

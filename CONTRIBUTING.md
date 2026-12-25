@@ -17,13 +17,4 @@ What helps right now:
 - **Sources.** If you know where a missing Symbian package or a hardware detail is
   documented, open an issue with the link.
 
-When pull requests open, this file will describe the process, the sign-off rule and
-the licensing checks.
-
-## Licensing
-
-- Files under `symbian/` stay under their upstream Eclipse Public License.
-- All other files are under the Apache License 2.0.
-- Every file carries an SPDX header; `reuse lint` must pass.
-- Samsung's kernel source (GPL-2.0) is used for reference only. Never copy or translate
-  its code into Noon OS.
+When pull requests open, this file will describe the process.

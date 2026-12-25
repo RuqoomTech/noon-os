@@ -28,8 +28,7 @@ Next task: **1.1**
 ## Open questions
 
 **Phase 1**
-- Where do the AArch64 nanokernel files live, and under which license? Code adapted from
-  Symbian's ARM or x86 versions stays EPL. Decide in task 1.2.
+- Where do the AArch64 nanokernel files live? Decide in task 1.2.
 - Start from `nkern` (one core) or `nkernsmp`? `nkern` is the default, because the proof
   needs one core. Confirm in task 1.2.
 
@@ -40,8 +39,7 @@ Next task: **1.1**
   Phase 5.
 - Which product feature flags (`RD_*`, `__*_FEATURE`) are on? Phase 5.
 - Which Arab countries' region DLLs to write? Only the UAE's is released. Phase 5.
-- Write the app emulator, or reuse an existing one such as EKA2L1? Check its license
-  first. Phase 6.
+- Write the app emulator, or reuse an existing one such as EKA2L1? Phase 6.
 - What does "1.0" mean now: the full system in QEMU, or on the phone?
 
 Phone questions are in [later/a21s.md](later/a21s.md).

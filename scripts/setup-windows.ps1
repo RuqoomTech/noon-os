@@ -21,11 +21,7 @@ $commands = @(
     '# 4. QEMU, dtc and lz4 from MSYS2 (https://www.msys2.org), called by full path.',
     'C:\msys64\usr\bin\pacman.exe -S --needed mingw-w64-x86_64-qemu mingw-w64-x86_64-dtc mingw-w64-x86_64-lz4',
     '',
-    '# 5. Python tools in the repo venv (run from the repo root).',
-    'py -3 -m venv .venv',
-    '.\.venv\Scripts\python.exe -m pip install -r scripts\requirements.txt',
-    '',
-    '# 6. Git long paths (Symbian paths are deep).',
+    '# 5. Git long paths (Symbian paths are deep).',
     'git config --global core.longpaths true'
 )
 

@@ -5,8 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # noon/
 
-All new Noon OS code, under the Apache License 2.0. No EPL code is copied or adapted
-here, and no code from Samsung's GPL kernel source.
+New Noon OS code.
 
 | Folder | Contents |
 | --- | --- |

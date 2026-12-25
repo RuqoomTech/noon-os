@@ -40,12 +40,10 @@ A21s comes later.
 
 ## Licensing
 
-- Code under `symbian/` comes from the Symbian Foundation release and stays under its
-  original Eclipse Public License.
-- All other files are under the Apache License 2.0.
-- Every file carries license information in the [REUSE](https://reuse.software) format.
-  License texts are in [LICENSES/](LICENSES/).
-- The Noon OS name and logo are trademarks; see [TRADEMARKS.md](TRADEMARKS.md).
+Code under `symbian/` comes from the Symbian Foundation release, under the Eclipse Public
+License 1.0. New Noon OS code is under the Apache License 2.0. The texts are in
+[LICENSES/](LICENSES/). The Noon OS name and logo are trademarks; see
+[TRADEMARKS.md](TRADEMARKS.md).
 
 ## Contributing
 

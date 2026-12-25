@@ -56,8 +56,7 @@ Deliver docs/research/nanokernel-map.md:
 
 Then propose, as one ADR, and wait for my OK:
 - nkern or nkernsmp;
-- where the AArch64 files live, and which are EPL because they are adapted from Symbian
-  code.
+- where the AArch64 files live.
 
 Check: every file in nk_exe.mmp and what it includes appears in the map.
 ```
