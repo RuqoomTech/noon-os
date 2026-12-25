@@ -11,26 +11,32 @@ SPDX-License-Identifier: Apache-2.0
 
 <p align="center"><i>Classic soul, modern core.</i></p>
 
-Noon OS is an all-64-bit port of the Symbian^3 platform to modern ARM hardware:
-the EKA2 real-time kernel, the original Avkon/S60 interface and the Symbian C++ APIs,
-rebuilt with Clang for AArch64. User-side code is also brought up on a 64-bit Windows
-emulator. The first target device is the Samsung Galaxy A21s (Exynos 850).
+Noon OS keeps Symbian alive: the whole Symbian^3 system, rebuilt in 64-bit, simple and
+fast on modest hardware. That means the EKA2 real-time kernel, the original Avkon/S60
+interface and, through emulation, the original apps and games.
 
-**Status:** Phase 0, setup and audit. Nothing boots yet. See
+It is a personal project, built in the open. It runs in QEMU first; the Samsung Galaxy
+A21s comes later.
+
+**Status:** Phase 1, compiling the nanokernel for 64-bit. Nothing boots yet. See
 [docs/PROGRESS.md](docs/PROGRESS.md).
 
-## Goals for 1.0 "Kufi"
+## The road
 
-- Boots to the Avkon home screen on the Galaxy A21s
-- Daily offline use: audio, battery and sleep, USB file transfer, built-in apps
-- Language picker on first boot (Arabic, English)
-- A QEMU image anyone can run
+1. The nanokernel compiles for 64-bit
+2. Two Symbian threads take turns in QEMU
+3. The full kernel runs a program
+4. Files and a text shell
+5. The Avkon home screen
+6. Original apps, emulated
+7. The Galaxy A21s
 
 ## Documentation
 
+- [docs/PLAN.md](docs/PLAN.md): philosophy, phases and gates
 - [docs/PROGRESS.md](docs/PROGRESS.md): current phase, tasks and open questions
 - [docs/decisions/](docs/decisions/): architecture decision records
-- [CLAUDE.md](CLAUDE.md): working summary of the plan and project rules
+- [CLAUDE.md](CLAUDE.md): project rules
 
 ## Licensing
 

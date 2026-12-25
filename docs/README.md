@@ -7,11 +7,11 @@ SPDX-License-Identifier: Apache-2.0
 
 | Path | Contents |
 | --- | --- |
-| `PROGRESS.md` | Current phase, task status, log and open questions |
-| `PLAN.md` | Pointer to the full plan |
-| `decisions/` | Architecture decision records (ADRs), numbered |
-| `hardware/` | Facts about the Exynos 850 and Galaxy A21s, each with its source |
-| `research/` | Audits and studies of existing code and projects |
-| `devlog/` | Public devlog, published with GitHub Pages |
-
-`hardware/`, `research/` and `devlog/` are created by the first task that writes there.
+| `PLAN.md` | Philosophy, phases and gates |
+| `PROGRESS.md` | Current phase, task status and open questions |
+| `TASKS.md` | Task prompts for the current phase |
+| `SETUP.md` | Preparing the PC |
+| `decisions/` | Architecture decision records (ADRs). Start with 0008 |
+| `research/` | Audits and studies. They use the phase numbers from before ADR 0008 |
+| `log/` | Log of finished tasks, one file per phase |
+| `later/` | Work parked for a later phase |
