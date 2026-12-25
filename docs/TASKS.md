@@ -93,9 +93,11 @@ not fit one sitting.
 Goal: the processor-independent nanokernel files compile for AArch64.
 
 Deliver:
-- the 64-bit types: T_UintPtr and TUintPtr become 64-bit for AArch64 (e32def.h);
+- the 64-bit types: T_UintPtr and TUintPtr become 64-bit for AArch64, and TInt32 and
+  TUint32, which are "long" types today, stay 32-bit (e32def.h);
 - AArch64 versions of the headers the nanokernel includes;
-- __MINIMUM_MACHINE_CODE__ defined, so C++ fallbacks are used where they exist;
+- the *_MACHINE_CODED__ switches left undefined in the AArch64 nk_plat.h, as x86 does, so
+  the shared C++ is used; __MINIMUM_MACHINE_CODE__ defined for the code outside nkern;
 - fixes in shared files, each marked // NOON:, with -Wshorten-64-to-32 and the
   pointer-cast warnings turned on;
 - docs/research/lp64-notes.md: each kind of 64-bit problem found, how it was fixed, and
