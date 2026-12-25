@@ -36,8 +36,7 @@ Newest first. One entry per finished task: date, task, what changed, what's next
     uses (read from GDI's own table).
   - `assets.py` gained a language-support section: locale DLLs, keymaps, translations,
     Arab region DLLs and mirrored layouts. Tests: 48 (was 43).
-  - Fetched 12 Noto font files (4 MB, OFL) into `D:\Work
-oon-privateonts\`, pinned
+  - Fetched 12 Noto font files (4 MB, OFL) into `D:\Work\noon-private\fonts\`, pinned
     to commit `1849072f` of `notofonts/notofonts.github.io` (Omar's OK).
   - Findings:
     - GDI shapes Arabic itself with presentation forms (ICU is used only for Indic).
