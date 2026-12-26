@@ -57,8 +57,8 @@ tree out and prints no warning. Checked with `info roms`:
 ## Dump the device tree again
 
 ```
-C:\msys64\mingw64\bin\qemu-system-aarch64.exe -machine virt-11.1,dumpdtb=virt.dtb -cpu cortex-a55 -m 128M -display none
-C:\msys64\mingw64\bin\dtc.exe -q -I dtb -O dts -o virt.dts virt.dtb
+C:\msys64\ucrt64\bin\qemu-system-aarch64.exe -machine virt-11.1,dumpdtb=virt.dtb -cpu cortex-a55 -m 128M -display none
+C:\msys64\ucrt64\bin\dtc.exe -q -I dtb -O dts -o virt.dts virt.dtb
 ```
 
 ## Sources

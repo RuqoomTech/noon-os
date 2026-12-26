@@ -54,6 +54,9 @@ dtc 1.8.1 and lz4 1.10.0; no LLVM, no adb.
   LLVM was instead unpacked from the same hash-checked MSI with `msiexec /a` into
   `D:\Work\noon-tools\llvm`, the same method CI uses. `tools.toml` searches that folder,
   `C:\Program Files\LLVM\bin` and the winget alias folder after PATH.
+- 2026-12-26: MSYS2 stopped shipping QEMU for its mingw64 environment, so QEMU and dtc
+  now come from ucrt64 (`mingw-w64-ucrt-x86_64-*`), same versions. The LLVM tools are
+  also called by full path, because MSYS2's clang 22 can come first on PATH.
 - Upgrading LLVM is one ADR plus edits to `tools.toml`, `build.yml` (version and MSI
   checksum) and `scripts/setup-windows.ps1`.
 - The emulator's Windows ABI (MSVC or MinGW) is still open and decided in Phase 1. The

@@ -5,7 +5,7 @@
 #
 # Fields per tool:
 #   command      executable name looked up on PATH
-#   windows_path full path used on Windows instead of PATH (MSYS2 tools)
+#   windows_path full path tried first on Windows; PATH is used if the file is missing
 #   venv         also look in the repo's .venv first
 #   args         arguments that print the version
 #   pattern      regex whose first group is the version (default: first X.Y[.Z])
@@ -22,6 +22,8 @@
 windows_extra_dirs = [
   'D:\Work\noon-tools\llvm\LLVM\bin',  # dev PC: MSI unpacked with msiexec /a (C: is full)
   'C:\Program Files\LLVM\bin',          # normal winget install
+  'D:\Work\noon-tools\platform-tools',  # adb, unpacked from Google's zip
+  'C:\msys64\mingw64\bin',              # QEMU and dtc installed before 2026-12-26
   '%LOCALAPPDATA%\Microsoft\WinGet\Links',  # winget command aliases
   # winget Google.PlatformTools package folder (its alias may be missing from Links)
   '%LOCALAPPDATA%\Microsoft\WinGet\Packages\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\platform-tools',
@@ -30,6 +32,7 @@ linux_extra_dirs = ["/usr/lib/llvm-23/bin"]
 
 [tools.clang]
 command = "clang"
+windows_path = 'D:\Work\noon-tools\llvm\LLVM\bin\clang.exe'
 args = ["--version"]
 expect = "23.1.7"
 match = "minor"
@@ -38,6 +41,7 @@ source = "winget LLVM.LLVM 23.1.7 (llvm.org); CI: same MSI / apt.llvm.org 23"
 
 [tools.ld-lld]
 command = "ld.lld"
+windows_path = 'D:\Work\noon-tools\llvm\LLVM\bin\ld.lld.exe'
 args = ["--version"]
 expect = "23.1.7"
 match = "minor"
@@ -46,6 +50,7 @@ source = "LLVM"
 
 [tools.llvm-objcopy]
 command = "llvm-objcopy"
+windows_path = 'D:\Work\noon-tools\llvm\LLVM\bin\llvm-objcopy.exe'
 args = ["--version"]
 expect = "23.1.7"
 match = "minor"
@@ -55,6 +60,7 @@ source = "LLVM"
 # llvm-readobj, not llvm-readelf: the llvm.org Windows MSI ships only llvm-readobj.
 [tools.llvm-readobj]
 command = "llvm-readobj"
+windows_path = 'D:\Work\noon-tools\llvm\LLVM\bin\llvm-readobj.exe'
 args = ["--version"]
 expect = "23.1.7"
 match = "minor"
@@ -63,6 +69,7 @@ source = "LLVM"
 
 [tools.clang-tidy]
 command = "clang-tidy"
+windows_path = 'D:\Work\noon-tools\llvm\LLVM\bin\clang-tidy.exe'
 args = ["--version"]
 expect = "23.1.7"
 match = "minor"
@@ -79,21 +86,21 @@ source = "already installed (Scoop 1.13.2); CI: runner package"
 
 [tools.qemu-system-aarch64]
 command = "qemu-system-aarch64"
-windows_path = 'C:\msys64\mingw64\bin\qemu-system-aarch64.exe'
+windows_path = 'C:\msys64\ucrt64\bin\qemu-system-aarch64.exe'
 args = ["--version"]
 expect = "11.1"
 match = "min"
 profiles = ["local"]
-source = "MSYS2 mingw-w64-x86_64-qemu"
+source = "MSYS2 mingw-w64-ucrt-x86_64-qemu"
 
 [tools.dtc]
 command = "dtc"
-windows_path = 'C:\msys64\mingw64\bin\dtc.exe'
+windows_path = 'C:\msys64\ucrt64\bin\dtc.exe'
 args = ["--version"]
 expect = "1.8.1"
 match = "minor"
 profiles = ["local"]
-source = "MSYS2 mingw-w64-x86_64-dtc"
+source = "MSYS2 mingw-w64-ucrt-x86_64-dtc"
 
 [tools.lz4]
 command = "lz4"
