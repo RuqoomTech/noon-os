@@ -7,14 +7,14 @@ SPDX-License-Identifier: Apache-2.0
 
 Current phase: **1 — Nanokernel compiles for 64-bit**
 Gate: the standalone nanokernel links for AArch64, with a list of every stubbed function.
-Next task: **1.2** (continue)
+Next task: **1.3**, once Omar has decided on ADR 0011
 
 ## Phase 1 tasks
 
 | # | Task | Status | Notes |
 | --- | --- | --- | --- |
 | 1.1 | Print "Noon" in QEMU | Done | EL1; ADR 0010; [log/phase-1.md](log/phase-1.md) |
-| 1.2 | Map the nanokernel | In progress | Draft with what is left to do: [nanokernel-map.md](research/nanokernel-map.md) |
+| 1.2 | Map the nanokernel | Done | [nanokernel-map.md](research/nanokernel-map.md). [ADR 0011](decisions/0011-aarch64-nanokernel.md) waits for Omar's OK |
 | 1.3 | Build generator for one library | Not started | |
 | 1.4 | Shared nanokernel code compiles | Not started | |
 | 1.5 | Stub the rest and link | Not started | Phase 1 gate |
@@ -28,9 +28,9 @@ Next task: **1.2** (continue)
 ## Open questions
 
 **Phase 1**
-- Where do the AArch64 nanokernel files live? Decide in task 1.2.
-- Start from `nkern` (one core) or `nkernsmp`? `nkern` is the default, because the proof
-  needs one core. Confirm in task 1.2.
+- Start from `nkern` (one core) or `nkernsmp`? ADR 0011 proposes `nkern`.
+- Where do the AArch64 nanokernel files live? ADR 0011 proposes `nkern/aarch64/` and
+  matching folders beside the ARM and x86 ones.
 
 **Later phases**
 - What does SymOS (an EKA2-based system for the Raspberry Pi) really contain, and can its

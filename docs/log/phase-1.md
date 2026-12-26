@@ -2,6 +2,23 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-26 — Task 1.2, map the nanokernel.
+  - Finished `docs/research/nanokernel-map.md`: source files, headers, one row for each
+    function and macro, what the board supplies, sizes, and 64-bit problems.
+  - Added ADR 0011 as Proposed: start from `nkern`, with AArch64 files beside the ARM and
+    x86 ones.
+  - Set up the tools on this PC: LLVM 23.1.7 and adb in `D:\Work\noon-tools`, QEMU 11.1.1
+    and dtc 1.8.1 in MSYS2 ucrt64. `tools.toml` and the setup script now match.
+  - Findings:
+    - The shared files need 26 symbols from outside in a release build and 30 in a debug
+      build. Only the thread switch is hard.
+    - With scratch copies of the headers, all six shared files compile for AArch64.
+    - ARM has no `NKIdle` in the nanokernel; the full kernel supplies it. Ours must.
+  - Check: a throwaway script compared the map with the `.mmp` files, the compiler's header
+    lists, the missing symbols and 479 line references, and found no problems. Five broken
+    copies of the map all failed it.
+  - Not covered: sizes are estimates, and the ARM files were read but not compiled.
+  - Next: Omar's OK on ADR 0011, then task 1.3.
 - 2026-12-25 — Task 1.1, print "Noon" in QEMU.
   - Added `noon/baseport/virt/hello/`: startup code, linker script, one C++ file and
     `run.py`, which builds, runs and checks the program.
