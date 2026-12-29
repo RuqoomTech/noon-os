@@ -6,8 +6,10 @@ SPDX-License-Identifier: Apache-2.0
 # Noon OS — Tasks for Phase 2
 
 How to use this file: open the repo in Claude Code and name the next task. `CLAUDE.md` and
-`PROGRESS.md` carry the context between sessions. When Phase 2 ends, this file is rewritten
-for Phase 3. The Phase 1 prompts are in the git history.
+`PROGRESS.md` carry the context between sessions. The Phase 1 prompts are in the git history.
+
+**All seven tasks are done** (2026-12-29). Next, this file is rewritten for Phase 3, with
+Omar.
 
 **Gate:** two Symbian threads take turns in QEMU.
 

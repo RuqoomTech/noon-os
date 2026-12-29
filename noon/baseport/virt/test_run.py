@@ -13,7 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import run  # noqa: E402
 
-STUBS = ["NKern::Lock", "memclr"]
+DEMO = "\n".join(["Noon nanokernel", "By semaphore:", *["  Thread 1", "  Thread 2"] * 5, "By timer:",
+                  *(f"  Thread {turn % 2 + 1}, {21 + 20 * min(turn, 8)} ms" for turn in range(10)),
+                  "Idle for 100 ms, woken 66 times", "Done", ""])
 
 
 class OutputTest(unittest.TestCase):
@@ -25,19 +27,30 @@ class OutputTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(run.bare_name(text), name)
 
-    def test_nanokernel_must_stop_at_a_stub(self) -> None:
-        def check(text: str) -> str | None:
-            return run.check_output("nanokernel", text, STUBS)
+    def test_the_demo(self) -> None:
+        def check(old: str = "", new: str = "") -> str:
+            self.assertIn(old, DEMO)
+            return run.check_output("nanokernel", DEMO.replace(old, new, 1)) or ""
 
-        self.assertIsNone(check("Noon nanokernel\nStub: static void NKern::Lock()\n"))
-        self.assertIn("not printed", check("") or "")
-        self.assertIn("did not stop", check("Noon nanokernel\n") or "")
-        self.assertIn("did not stop", check("Noon nanokernel\nFault: a.cpp, line 1\n") or "")
-        self.assertIn("did not stop", check("Noon nanokernel\nStub: void Other()\n") or "")
+        self.assertEqual(check(), "")
+        self.assertIn("not printed first", check("Noon nanokernel\n"))
+        self.assertIn("by semaphore", check("  Thread 1\n  Thread 2\n", "  Thread 2\n  Thread 1\n"))
+        self.assertIn("by semaphore", check("  Thread 1\n"))
+        self.assertIn("by timer", check("By timer:\n"))
+        self.assertIn("by timer", check("Thread 2, 41 ms", "Thread 1, 41 ms"))
+        self.assertIn("by timer", check("  Thread 2, 41 ms\n"))
+        self.assertIn("timeslice", check("41 ms", "25 ms"))
+        self.assertIn("sleep", check("woken 66 times", "woken 5000 times"))
+        self.assertIn("sleep", check("woken 66 times", "woken 0 times"))
+        self.assertIn("Done", check("Done\n"))
+        self.assertIn("Done", check("Done\n", "Fault: a.cpp, line 1\n"))
+        for end in range(len(DEMO.splitlines())):   # wherever it stops too early
+            text = "\n".join([*DEMO.splitlines()[:end], "Stub: static void NKern::Lock()"])
+            self.assertIsNotNone(run.check_output("nanokernel", text))
 
     def test_no_check_of_the_self_test_may_fail(self) -> None:
         def check(text: str) -> str | None:
-            return run.check_output("selftest", "Noon nanokernel\n" + text, STUBS)
+            return run.check_output("selftest", "Noon nanokernel\n" + text)
 
         self.assertIsNone(check("Self-test: 10 checks, 0 failed\n"))
         for text in ("", "Self-test: 10 checks, 1 failed\n", "Self-test: 10 checks, 10 failed\n",
@@ -46,8 +59,8 @@ class OutputTest(unittest.TestCase):
                 self.assertIsNotNone(check(text))
 
     def test_hello_must_print_noon(self) -> None:
-        self.assertIsNone(run.check_output("hello", "Noon\nException level: EL1\n", []))
-        self.assertIsNotNone(run.check_output("hello", "Moon\n", []))
+        self.assertIsNone(run.check_output("hello", "Noon\nException level: EL1\n"))
+        self.assertIsNotNone(run.check_output("hello", "Moon\n"))
 
 
 class CrashTest(unittest.TestCase):

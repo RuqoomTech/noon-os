@@ -524,7 +524,69 @@ void TestDfc() {
     CHECK(WaitForExits(1));
 }
 
-// --- Trace records of a switch -------------------------------------------------------
+// --- An interrupt on top of another --------------------------------------------------
+TDfc* volatile fromInterrupt;                   // the next interrupt adds this one
+bool cameOnTop;
+unsigned runsInside;
+
+void AddingInterrupt() {
+    BoardInterrupt();
+    if (TDfc* const dfc = fromInterrupt) {
+        fromInterrupt = nullptr;
+        dfc->Add();
+        NKern::EnableAllInterrupts();
+        cameOnTop = WaitForTicks(2);
+        NKern::DisableAllInterrupts();
+        runsInside = dfcSaw.runs;
+    }
+}
+
+// Only the end of the first interrupt may run the DFC, on the thread's stack.
+void TestNestedInterrupt() {
+    TDfc dfc(DfcFunction, nullptr);
+    dfcSaw = {};
+    AArch64::SetIrqHandler(reinterpret_cast<TLinAddr>(&AddingInterrupt));
+    fromInterrupt = &dfc;
+    CHECK(WaitForTicks(5));
+    AArch64::SetIrqHandler(reinterpret_cast<TLinAddr>(&RudeInterrupt));
+    CHECK(cameOnTop);
+    CHECK(runsInside == 0);
+    CHECK(dfcSaw.runs == 1);
+    CHECK(dfcSaw.context == NKern::EIDFC);
+    CHECK(dfcSaw.locked == 1);
+}
+
+// --- Idle ----------------------------------------------------------------------------
+void TestIdle() {
+    // It sleeps until an interrupt comes. Without sleeping it would return far more often.
+    constexpr unsigned kTicks = 50;
+    unsigned returns = 0;
+    const TUint32 start = NKern::TickCount();
+    const TUint64 end = virt::TimerCount() + virt::TimerFrequency();
+    while (NKern::TickCount() - start < kTicks && virt::TimerCount() < end) {
+        NKern::Idle();
+        ++returns;
+    }
+    CHECK(NKern::TickCount() - start >= kTicks);
+    CHECK(returns <= kTicks + 5);               // fewer if the PC is busy and ticks bunch up
+    CHECK((Daif() & 0xC0) == 0);
+    CHECK(TheScheduler.iKernCSLocked == 0);
+
+    // DFCs that wait until there is nothing else to do.
+    dfcSaw = {};
+    TDfc idle(DfcFunction, nullptr, &dfcQueue, 1);
+    const TUint32 generation = NKern::IdleGenerationCount();
+    CHECK(idle.QueueOnIdle());
+    CHECK(WaitForTicks(2));
+    CHECK(dfcSaw.runs == 0);
+    NKern::Idle();
+    CHECK(WaitForTicks(2));
+    CHECK(dfcSaw.runs == 1);
+    CHECK(dfcSaw.context == NKern::EThread);
+    CHECK(NKern::IdleGenerationCount() == generation + 1);
+}
+
+// --- Trace records of a switch and of an interrupt -----------------------------------
 #ifdef BTRACE_CPU_USAGE                         // debug build only
 constexpr TUint32 kSwitchHeader = BTRACE_HEADER_C(4, BTrace::ECpuUsage,
                                                   BTrace::ENewThreadContext);
@@ -552,6 +614,46 @@ void TestSwitchTrace() {
     CHECK(switches == 2);
     CHECK(switchedTo[0] == BTRACE_WORD(Slot(0)));
     CHECK(switchedTo[1] == BTRACE_WORD(NKern::CurrentThread()));
+}
+
+unsigned irqStarts, irqEnds;
+bool irqInOrder;
+
+TBool InterruptHandler(TUint32 header, TUint32, TUint32, TUint32, TUint32, T_UintPtr, TUint32,
+                       TUint32) {
+    if (header == BTRACE_HEADER(4, BTrace::ECpuUsage, BTrace::EIrqStart)) {
+        ++irqStarts;
+    } else if (header == BTRACE_HEADER(4, BTrace::ECpuUsage, BTrace::EIrqEnd)) {
+        ++irqEnds;
+        irqInOrder = irqInOrder && irqEnds <= irqStarts;
+    }
+    return ETrue;
+}
+
+void SleepOnceThread(TAny*) {
+    NKern::Sleep(1);
+}
+
+void TestInterruptTrace() {
+    const BTrace::THandler oldHandler = TheScheduler.iBTraceHandler;
+    TheScheduler.iBTraceHandler = InterruptHandler;
+    irqStarts = irqEnds = 0;
+    irqInOrder = true;
+    TheScheduler.iCpuUsageFilter = 1;
+    CHECK(WaitForTicks(5));
+    TheScheduler.iCpuUsageFilter = 0;
+    CHECK(irqStarts > 0);
+    CHECK(irqEnds == irqStarts);
+    CHECK(irqInOrder);
+
+    // An interrupt that wakes a thread has no end record: the switch marks its end.
+    irqStarts = irqEnds = exits = 0;
+    TheScheduler.iCpuUsageFilter = 1;
+    NKern::ThreadResume(Create(0, SleepOnceThread, 10));
+    CHECK(WaitForExits(1));
+    TheScheduler.iCpuUsageFilter = 0;
+    TheScheduler.iBTraceHandler = oldHandler;
+    CHECK(irqEnds < irqStarts);
 }
 #endif
 
@@ -582,8 +684,11 @@ void TestThreads() {
     TestMutex();
     TestKill();
     TestDfc();
+    TestNestedInterrupt();
+    TestIdle();
 #ifdef BTRACE_CPU_USAGE
     TestSwitchTrace();
+    TestInterruptTrace();
 #endif
     CHECK(TheScheduler.iKernCSLocked == 0);
 }

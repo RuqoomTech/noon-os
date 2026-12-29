@@ -209,17 +209,42 @@ EXPORT_C void NKern::Unlock()
 		}
 	}
 
+// Records the start or the end of an interrupt, if that is switched on.
+static inline void TraceInterrupt(BTrace::TCpuUsage aWhat)
+	{
+#ifdef BTRACE_CPU_USAGE
+	if (TheScheduler.iCpuUsageFilter)
+		TheScheduler.iBTraceHandler(BTRACE_HEADER(4,BTrace::ECpuUsage,aWhat),0,0,0,0,0,0,0);
+#else
+	(void)aWhat;
+#endif
+	}
+
+/**	Calls the board's interrupt handler
+Called by the interrupt entry in vectors.S, on the interrupt stack, with interrupts disabled.
+*/
+extern "C" void __AArch64IrqDispatch()
+	{
+	TraceInterrupt(BTrace::EIrqStart);
+	((void (*)())AArch64InterruptInfo.iIrqHandler)();
+	}
+
 /**	The end of an interrupt: lets a waiting thread or IDFC run
 Called by the interrupt entry in vectors.S, on the interrupted stack, with interrupts
-disabled, and only if no other interrupt is still being handled.
+disabled.
 */
 extern "C" void __AArch64IrqPostamble()
 	{
-	if (KernCSLocked() != 0 || !ReschedulePending())
-		return;						// if locked, NKern::Unlock does it later
-	KernCSLocked() = 1;
-	NKern::EnableAllInterrupts();
-	TScheduler::Reschedule();		// returns with the kernel unlocked and interrupts off
+	// Not if this interrupt came on top of another. If the kernel is locked, NKern::Unlock
+	// does it later.
+	if (AArch64InterruptInfo.iIrqNestCount < 0 && KernCSLocked() == 0 && ReschedulePending())
+		{
+		KernCSLocked() = 1;
+		NKern::EnableAllInterrupts();
+		TScheduler::Reschedule();	// returns with the kernel unlocked and interrupts off
+		return;						// its own trace records already say that this one ended
+		}
+	TraceInterrupt(BTrace::EIrqEnd);
 	}
 
 /**	Allows IDFCs and rescheduling if they are pending.

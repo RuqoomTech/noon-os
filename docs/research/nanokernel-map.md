@@ -31,8 +31,12 @@ groups are those of the function tables below.
 
 | Function | File | Group |
 | --- | --- | --- |
-| `NKIdle` | `nkern/aarch64/ncutils.cpp` | 7 |
 | `KPrintf` | `noon/baseport/virt/board.cpp` | board |
+
+`KPrintf` prints debug messages. Nothing calls it as long as `KDebugNum` says that no kind
+of message is on, which is always the case for now. Symbian's own version is part of its test
+program (`kprintf.cpp`) and needs that program's heap. The full kernel brings another one in
+Phase 3.
 
 **Real**
 
@@ -43,6 +47,7 @@ groups are those of the function tables below.
   board's handler (task 2.4). Everything else is fatal for now, and `run.py crash` checks the
   reports (task 2.2).
 - `NKern::Init0`, which has nothing to do yet, and `AArch64::SetIrqHandler` (task 2.4).
+- `NKIdle`: the core sleeps until the next interrupt (task 2.7).
 - `nkern/aarch64/ncthrd.cpp` and `ncthrd.S`: thread creation and exit (task 2.5).
   `NThreadBase::SetEntry` is left out, because nothing calls it.
 - `BTrace::Out` and `BTrace::OutX`: threads and fast mutexes call them in the debug build
@@ -56,12 +61,14 @@ groups are those of the function tables below.
 - `noon/baseport/virt/`: `HwInit0`, `KernelMain`, `NKFault`, `ExcFault`, `KDebugNum` and `KCrazySchedulerEnabled`.
 
 **Missing from the interrupt entry.** Nothing reports it, because no stub is involved:
+interrupts in user mode, and the callbacks on the way back there. Phase 3. The trace records
+at the start and end of an interrupt are in `ncsched.cpp` since task 2.7.
 
-- the trace records at the start and end of an interrupt (`BTRACE_CPU_USAGE`), with group 8;
-- interrupts in user mode, and the callbacks on the way back there: Phase 3.
+**Missing from tracing.** The functions marked "Later" and "Test" in group 8, such as
+`BTrace::SetFilter` and `BTrace::OutN`. Nothing in the image calls them.
 
-The image creates its initial thread, starts the tick, counts 10 ticks, and stops at
-`NKIdle`. Only the self-test starts other threads so far.
+The image is the Phase 2 demo: two threads take turns, by semaphore and by timer. It does not
+reach the stub.
 
 **Missing from the thread switch.** No stub reports these either:
 

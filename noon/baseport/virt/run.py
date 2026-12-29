@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build a program for QEMU's virt board, run it and check what it prints (tasks 1.1, 1.5a).
+"""Build a program for QEMU's virt board, run it and check what it prints.
 
 The program must print what is expected and then power the machine off in time.
 
 Usage, from anywhere:
-    py -3 noon/baseport/virt/run.py                  # the nanokernel
+    py -3 noon/baseport/virt/run.py                  # the demo: two threads take turns
     py -3 noon/baseport/virt/run.py --debug          # its debug build
     py -3 noon/baseport/virt/run.py selftest         # checks of single functions
     py -3 noon/baseport/virt/run.py crash            # crashes on purpose, checks the reports
@@ -168,7 +168,7 @@ def check_map(stubs: list[str]) -> str | None:
 
 
 # --- Command line --------------------------------------------------------------------
-def check_output(program: str, text: str, stubs: list[str]) -> str | None:
+def check_output(program: str, text: str) -> str | None:
     """What is wrong with the serial output, if anything."""
     lines = text.splitlines()
     if program == "hello":
@@ -177,9 +177,27 @@ def check_output(program: str, text: str, stubs: list[str]) -> str | None:
         return '"Noon nanokernel" was not printed first'
     if program == "selftest":
         return None if re.fullmatch(r"Self-test: [1-9]\d* checks, 0 failed", lines[-1]) else "a check failed"
-    if not lines[-1].startswith("Stub: ") or bare_name(lines[-1].removeprefix("Stub: ")) not in stubs:
-        return "it did not stop at a stub"
-    return None
+    return check_demo(lines[1:])
+
+
+def check_demo(lines: list[str]) -> str | None:
+    """The two threads must take turns five times each, by semaphore and by timer. The core
+    must then sleep between ticks."""
+    turns = [1, 2] * 5
+    if lines[:11] != ["By semaphore:", *(f"  Thread {n}" for n in turns)]:
+        return "the threads did not take turns by semaphore"
+    timed = [re.fullmatch(r"  Thread (\d), (\d+) ms", line) for line in lines[12:22]]
+    if lines[11:12] != ["By timer:"] or [int(m[1]) for m in timed if m] != turns:
+        return "the threads did not take turns by timer"
+    # A timeslice is 20 ms. The last line is an exception: thread 1 has finished by then.
+    times = [int(m[2]) for m in timed if m][:9]
+    # Counted from the start, because on a busy PC a line can be late, but never early.
+    if any(time < 19 * number for number, time in enumerate(times, 1)):
+        return "a thread did not get its whole timeslice"
+    idle = re.fullmatch(r"Idle for (\d+) ms, woken (\d+) times", (lines[22:23] or [""])[0])
+    if not idle or not 0 < int(idle[2]) <= int(idle[1]) + 5:
+        return "the core did not sleep between ticks"
+    return None if lines[23:] == ["Done"] else '"Done" was not printed last'
 
 
 def main() -> int:
@@ -210,7 +228,7 @@ def main() -> int:
         text, problem = run_qemu(elf, args.timeout)
         print("Serial output:")
         show(elf, text)
-        problem = problem or check_output(args.program, text, stubs_in(elf))
+        problem = problem or check_output(args.program, text)
         if not problem:
             print("PASS")
     if problem:

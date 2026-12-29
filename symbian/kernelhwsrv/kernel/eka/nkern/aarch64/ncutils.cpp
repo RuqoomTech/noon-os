@@ -32,8 +32,14 @@ EXPORT_C void AArch64::SetIrqHandler(TLinAddr aHandler)
 	AArch64InterruptInfo.iIrqHandler=aHandler;
 	}
 
-extern "C" __STUB void NKIdle(TUint32 /*aStage*/)
-	{ __STUB_STOP(); }
+/**	Sleeps until the next interrupt
+Called by NKern::Idle, in the null thread, when no other thread can run. As on x86, there is
+no idle handler and no power management yet.
+*/
+extern "C" void NKIdle(TUint32 /*aStage*/)
+	{
+	asm volatile("wfi" : : : "memory");
+	}
 
 EXPORT_C TBool BTrace::Out(TUint32 a0, TUint32 a1, TUint32 a2, TUint32 a3)
 	{
@@ -44,8 +50,7 @@ EXPORT_C TBool BTrace::Out(TUint32 a0, TUint32 a1, TUint32 a2, TUint32 a3)
 	return traceData.iHandler(a0,0,0,a1,a2,a3,0,pc);
 	}
 
-// Only a debug build calls this one.
-// Which thread, or what else, was running. Records have 32-bit words
+// Which thread, or what else, was running. Records have 32-bit words.
 static TUint32 ContextId()
 	{
 	switch (NKern::CurrentContext())
@@ -61,6 +66,7 @@ static TUint32 ContextId()
 		}
 	}
 
+// Only a debug build calls this one.
 EXPORT_C TBool BTrace::OutX(TUint32 a0, TUint32 a1, TUint32 a2, TUint32 a3)
 	{
 	SBTraceData& traceData = BTraceData;

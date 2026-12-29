@@ -134,7 +134,7 @@ IrqEntry:
 	add		x3, x3, :lo12:AArch64_IrqStack
 	add		sp, x3, #IRQ_STACK_SIZE			// the stack grows down from here
 1:	str		x1, [sp, #-16]!
-	blr		x2								// the board's handler
+	bl		__AArch64IrqDispatch			// calls the board's handler
 	ldr		x1, [sp]
 	mov		sp, x1							// back to the interrupted stack
 
@@ -143,9 +143,8 @@ IrqEntry:
 	ldr		w3, [x0, #IRQ_NEST_COUNT]
 	sub		w3, w3, #1
 	str		w3, [x0, #IRQ_NEST_COUNT]
-	tbz		w3, #31, 2f						// not negative: another one is not finished
 	bl		__AArch64IrqPostamble			// lets a waiting thread run
-2:	RESTORE_FRAME
+	RESTORE_FRAME
 	eret									// back to the interrupted instruction
 
 3:	RESTORE_FRAME

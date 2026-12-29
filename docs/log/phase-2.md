@@ -2,6 +2,22 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 2.7, two threads take turns. Phase 2 is finished.
+  - The nanokernel program is now the demo. Two threads of equal priority print in turn,
+    first by semaphore, then only because the timer interrupts them. `run.py` checks the
+    order and the times.
+  - `NKIdle` is written: the core sleeps until the next interrupt. 1 stub is left,
+    `KPrintf`, which nothing can reach while debug messages are off.
+  - An interrupt writes trace records at its start and end, in the debug build. The end is
+    left out if a thread switch follows, as in Symbian. The first version had a wrong size
+    in the record; the self-test now checks it.
+  - Check: 4761 checks pass in release and 4774 in debug. The demo and the self-test ran 52
+    times without a failure, half of them with every core of the PC busy. Of 20 deliberate
+    faults in scratch copies, 19 were caught, two of them only after a test for an interrupt
+    on top of another was added. The last one, `wfe` for `wfi`, makes no difference here.
+  - The gate review is in `PROGRESS.md`.
+  - Not covered: see the gate review.
+  - Next: the task list for Phase 3.
 - 2026-12-29 — Task 2.6, the thread switch.
   - `nkern/aarch64/ncsched.cpp` and `ncsched.S`: `Reschedule` and `YieldTo`
     ([ADR 0021](../decisions/0021-thread-switch.md)). The queues, semaphores, mutexes and

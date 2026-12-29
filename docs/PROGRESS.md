@@ -5,9 +5,29 @@ SPDX-License-Identifier: Apache-2.0
 
 # Noon OS — Progress
 
-Current phase: **2 — The proof**
-Gate: two Symbian threads take turns in QEMU.
-Next task: **2.7**
+Current phase: **2 — The proof**, finished. Its gate has passed.
+Next: write the task list for Phase 3 with Omar.
+
+## Phase 2 gate review
+
+2026-12-29. **Passed.** Gate: two Symbian threads take turns in QEMU.
+
+| Condition | Result | Evidence |
+| --- | --- | --- |
+| Two threads of equal priority take turns by semaphore | Yes, release and debug | `py -3 noon/baseport/virt/run.py` prints it and checks it |
+| They take turns because the timer interrupts them | Yes, every 20 ms, though neither gives way | The same |
+| No stub that the demo can reach | Yes. 1 stub of 28 is left, `KPrintf` | `run.py --check-map`; [nanokernel-map.md](research/nanokernel-map.md) says why nothing reaches it |
+| The parts work alone | Yes: 4761 checks in release, 4774 in debug | `run.py selftest`, and `run.py crash` for nine kinds of crash |
+
+Not proven yet:
+- Real hardware. QEMU does not imitate caches or exact timing, and the MMU is still off.
+- User mode, system calls and address spaces: Phase 3.
+- More than one core. The port starts from Symbian's single-core nanokernel (ADR 0011).
+- Switching a trace category on: the functions for it are not written.
+- CI builds these programs on Windows and Linux but does not run them.
+
+Phase 2 took 7 tasks, at the low end of the guess of 7 to 12. For Phase 3 the guess is 39 to
+75 tasks ([port-size.md](research/port-size.md)).
 
 ## Phase 2 tasks
 
@@ -19,7 +39,7 @@ Next task: **2.7**
 | 2.4 | Interrupts | Done | [ADR 0019](decisions/0019-interrupt-entry.md); [log/phase-2.md](log/phase-2.md) |
 | 2.5 | Threads can be created | Done | 5 stubs left; [ADR 0020](decisions/0020-thread-stack-frame.md); [log/phase-2.md](log/phase-2.md) |
 | 2.6 | The thread switch | Done | 2 stubs left; [ADR 0021](decisions/0021-thread-switch.md); [log/phase-2.md](log/phase-2.md) |
-| 2.7 | Two threads take turns | Not started | Phase 2 gate |
+| 2.7 | Two threads take turns | Done | 1 stub left; [log/phase-2.md](log/phase-2.md) |
 
 ## Phase 1 gate review
 
@@ -58,6 +78,7 @@ Phase 3 is 39 to 75, both guesses.
 | --- | --- | --- |
 | 0 | Repo, toolchain, kernel import, kernel audit, Avkon inventory | [log/phase-0.md](log/phase-0.md) |
 | 1 | The nanokernel links for AArch64, with 28 listed stubs | [log/phase-1.md](log/phase-1.md) |
+| 2 | Two Symbian threads take turns in QEMU | [log/phase-2.md](log/phase-2.md) |
 
 ## Open questions
 
@@ -70,7 +91,7 @@ Phase 3 is 39 to 75, both guesses.
 
 **Later phases**
 - What does SymOS (an EKA2-based system for the Raspberry Pi) really contain, and can its
-  source be reused? It was never verified. Worth one short look before Phase 2.
+  source be reused? It was never verified. Worth one short look before Phase 3.
 - Does Avkon's icon server accept plain SVG in `.mif` files, or only binary SVG-T?
   Phase 5.
 - Which product feature flags (`RD_*`, `__*_FEATURE`) are on? Phase 5.

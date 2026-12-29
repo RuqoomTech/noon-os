@@ -18,8 +18,8 @@ interface and, through emulation, the original apps and games.
 It is a personal project, built in the open. It runs in QEMU first; the Samsung Galaxy
 A21s comes later.
 
-**Status:** Phase 1, compiling the nanokernel for 64-bit. Nothing boots yet. See
-[docs/PROGRESS.md](docs/PROGRESS.md).
+**Status:** Phase 2 is finished: two Symbian threads take turns in QEMU, on a 64-bit
+nanokernel. Next is Phase 3, the full kernel. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## The road
 

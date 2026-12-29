@@ -88,7 +88,7 @@ New files, by Noon OS:
 | `include/kernel/aarch64/aarch64.h` | 1.5a, 2.2, 2.4 | Processor header; the stub macro (ADR 0014); saved registers; interrupt handler |
 | `nkern/aarch64/nk_entry.S`, `ncglob.cpp` | 1.5a, 2.2, 2.4 | Entry code and global data |
 | `nkern/aarch64/ncthrd.cpp`, `ncthrd.S` | 1.5a, 2.5, 2.6 | Thread creation and exit |
-| `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4 to 2.6 | First setup, `SetIrqHandler`, `BTrace::Out`, `BTrace::OutX`; idle is a stub |
-| `nkern/aarch64/ncsched.cpp`, `ncsched.S` | 1.5a, 2.1, 2.4, 2.6 | Interrupts off and on, kernel lock, end of an interrupt, thread switch (ADR 0021) |
-| `nkern/aarch64/vectors.S` | 2.2, 2.4 | Exception vectors (ADR 0017), interrupt entry (ADR 0019) |
+| `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4 to 2.7 | First setup, `SetIrqHandler`, `BTrace::Out`, `BTrace::OutX`, idle |
+| `nkern/aarch64/ncsched.cpp`, `ncsched.S` | 1.5a, 2.1, 2.4, 2.6, 2.7 | Interrupts off and on, kernel lock, start and end of an interrupt, thread switch (ADR 0021) |
+| `nkern/aarch64/vectors.S` | 2.2, 2.4, 2.7 | Exception vectors (ADR 0017), interrupt entry (ADR 0019) |
 | `common/aarch64/atomics.cpp`, `cmem.cpp` | 1.5a, 2.1 | Atomic, bit and memory functions |
