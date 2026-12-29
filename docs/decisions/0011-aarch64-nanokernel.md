@@ -1,7 +1,7 @@
 # ADR 0011 — Which nanokernel, and where its AArch64 files live
 
 Date: 2026-12-26
-Status: Proposed
+Status: Accepted
 
 Task 1.2 mapped the nanokernel. The facts behind this ADR are in
 [nanokernel-map.md](../research/nanokernel-map.md).

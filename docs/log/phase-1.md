@@ -18,7 +18,8 @@ Newest first. One entry per finished task: date, task, what changed, what's next
     lists, the missing symbols and 479 line references, and found no problems. Five broken
     copies of the map all failed it.
   - Not covered: sizes are estimates, and the ARM files were read but not compiled.
-  - Next: Omar's OK on ADR 0011, then task 1.3.
+  - Omar accepted ADR 0011 on 2026-12-29.
+  - Next: task 1.3.
 - 2026-12-25 — Task 1.1, print "Noon" in QEMU.
   - Added `noon/baseport/virt/hello/`: startup code, linker script, one C++ file and
     `run.py`, which builds, runs and checks the program.
