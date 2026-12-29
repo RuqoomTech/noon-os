@@ -106,6 +106,11 @@ class ExactTest(unittest.TestCase):
         )
         self.assertEqual((mmp.target, mmp.targettype, mmp.macros), ("_virt_nk_exe.lib", "klib", ["__CPU__"]))
 
+    def test_static_libraries(self) -> None:
+        mmp = self.read("TARGET x.elf\nTARGETTYPE exe\nSTATICLIBRARY b.lib a.lib\nstaticlibrary b.lib\n")
+        self.assertEqual(mmp.libraries, ["b.lib", "a.lib"])
+        self.fails(self.HEAD + "LIBRARY a.lib\n", "unsupported keyword: LIBRARY a.lib")
+
     def test_one_branch_is_taken(self) -> None:
         text = self.HEAD + (
             "#ifdef MARM\nmacro ARM\n#elif defined(X86) && !defined(GCC32)\nmacro VC\n"

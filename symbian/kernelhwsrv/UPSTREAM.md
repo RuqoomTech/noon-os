@@ -65,10 +65,11 @@ section.
 
 | File in `kernel/eka/` | Task | Change |
 | --- | --- | --- |
-| `nkern/nkern.mmp` | 1.3b | AArch64 branch: processor files come from `nkern/aarch64/` |
+| `nkern/nkern.mmp` | 1.3b, 1.5a | AArch64 branch: processor files come from `nkern/aarch64/` and `common/aarch64/` |
+| `nkern/nkern_sa.mmp` | 1.5a | AArch64 branch: adds `common/aarch64/cmem.cpp` |
 | `nkern/nk_exe.mmp` | 1.3b | AArch64 branch: the entry code is `nkern/aarch64/nk_entry.S` |
 | `nkern/nkern_int.mmh` | 1.3b | AArch64 branches: include folders `nkern/aarch64` and `kernel/aarch64` |
-| `bld.inf` | 1.4a | Exports the new `nk_plat.h` |
+| `bld.inf` | 1.4a, 1.5a | Exports the new `nk_plat.h` and `aarch64.h` |
 | `include/e32def.h` | 1.4a | AArch64 types; new type `T_Size` (ADR 0013) |
 | `include/cpudefs.h` | 1.4a | AArch64 branches: C++ versions only, `__crash` |
 | `include/gcc.h` | 1.4a | Accepts AArch64, and does not define `__i386` there |
@@ -77,9 +78,14 @@ section.
 | `include/e32cmn.h`, `include/e32cmn.inl`, `include/nkern/nklib.h` | 1.4a | `operator new` takes `T_Size` |
 | `include/nkern/nkern.h` | 1.4a | Two overloads left out on AArch64, where they would clash |
 | `nkern/nkerns.cpp` | 1.4a | Trace data and two alignment checks keep whole pointers |
+| `nkern/nkern_ext.mmh` | 1.5a | AArch64 branches, as in `nkern_int.mmh` |
 
 New files, by Noon OS:
 
 | File in `kernel/eka/` | Task | What it is |
 | --- | --- | --- |
 | `include/nkern/aarch64/nk_plat.h` | 1.4a | The AArch64 part of the nanokernel's headers |
+| `include/kernel/aarch64/aarch64.h` | 1.5a | Processor header; the stub macro (ADR 0014) |
+| `nkern/aarch64/nk_entry.S`, `ncglob.cpp` | 1.5a | Entry code and global data |
+| `nkern/aarch64/ncthrd.cpp`, `ncsched.cpp`, `ncutils.cpp` | 1.5a | Stubs |
+| `common/aarch64/atomics.cpp`, `cmem.cpp` | 1.5a | Stubs |

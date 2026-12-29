@@ -1,4 +1,4 @@
-// Entry point of the hello program for QEMU's virt board.
+// Entry point of every program for QEMU's virt board.
 //
 // QEMU jumps here with the MMU and caches off, on one core. There is no stack yet, and
 // nothing has cleared .bss.
@@ -20,10 +20,10 @@ _start:
     stp     xzr, xzr, [x0], #16         // write 16 zero bytes, then move on
     b       1b
 
-2:  bl      HelloMain                   // prints and powers off; should not return
+2:  bl      BoardMain                   // the program; should not return
 
-3:  wfe                                 // power-off failed: sleep, so that run.py
-    b       3b                          // reports a timeout
+3:  wfe                                 // it did: sleep, so that run.py reports a
+    b       3b                          // timeout
     .size   _start, . - _start
 
     .section .note.GNU-stack, "", %progbits

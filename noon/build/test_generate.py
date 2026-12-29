@@ -20,7 +20,7 @@ import symbuild  # noqa: E402
 
 REPO = generate.REPO
 BOARD = "noon/baseport/virt"
-TOOLS = {"python": sys.executable, "clang": "clang", "llvm-ar": "llvm-ar"}
+TOOLS = {"python": sys.executable, "clang": "clang", "llvm-ar": "llvm-ar", "ld-lld": "ld.lld"}
 
 
 def map_sources() -> dict[str, dict[str, list[str]]]:
@@ -29,7 +29,7 @@ def map_sources() -> dict[str, dict[str, list[str]]]:
     table = text.split("### Source files", 1)[1].split("\n\n", 2)[1].splitlines()
     head, _rule, *rows = [[cell.strip() for cell in row.strip("|").split("|")] for row in table]
     return {
-        row[0]: {column: re.findall(r"`([\w/]+\.(?:cpp|cia))`", cell) for column, cell in zip(head[1:], row[1:])}
+        row[0]: {column: re.findall(r"`([\w/]+\.(?:cpp|cia|S))`", cell) for column, cell in zip(head[1:], row[1:])}
         for row in rows
     }
 
@@ -67,16 +67,19 @@ class NanokernelTest(unittest.TestCase):
     def test_win32_matches_the_map(self) -> None:
         self.assertEqual(self.sources("WINS"), self.expected("win32", "win32", "common/win32/atomics.cpp"))
 
-    def test_aarch64_has_the_shared_files(self) -> None:
-        shared = [f"nkern/{name}" for name in map_sources()["`nkern`"]["Shared"]]
-        self.assertEqual(len(shared), 6)
-        entry, nkern = self.sources(*generate.DEFINES)
-        self.assertEqual([s for s in nkern if "/aarch64/" not in s], sorted(shared))
-        self.assertEqual([s for s in entry if "/aarch64/" not in s], [])
+    def test_aarch64_matches_the_map(self) -> None:
+        table = map_sources()
+        self.assertEqual(len(table["`nkern`"]["Shared"]), 6)
+        more = table["Atomics, in `nkern`"]["AArch64"] + table["Memory functions"]["AArch64"]
+        self.assertEqual(self.sources(*generate.DEFINES), self.expected("AArch64", "aarch64", *more))
+
+    def test_nothing_is_missing(self) -> None:
+        plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
+        self.assertEqual((plan.missing_sources, plan.missing_folders), ([], []))
 
     def test_ninja_file_lists_every_source_and_ninja_accepts_it(self) -> None:
         plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
-        self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib"])
+        self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf", "_virt_hello.elf"])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [s for lib in plan.libs for s in lib.sources])
@@ -89,7 +92,15 @@ class NanokernelTest(unittest.TestCase):
                                  cwd=REPO, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         for lib in plan.libs:
-            self.assertIn(f"out/test/{lib.target}: ar", run.stdout)
+            rule = "ar" if lib.targettype == "klib" else "ld"
+            self.assertIn(f"out/test/{lib.target}: {rule}", run.stdout)
+
+    def test_only_our_own_code_is_cpp17(self) -> None:
+        text = generate.ninja_text(generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES), TOOLS)
+        rules = re.findall(r"^build \S+\.o: cxx (\S+) .*\n  flags = (.*)$", text, re.M)
+        self.assertGreater(len(rules), 10)
+        for source, flags in rules:
+            self.assertEqual("-std=gnu++17" in flags, source.startswith("noon/"), source)
 
 
 class WarningTest(unittest.TestCase):
@@ -177,6 +188,31 @@ class SmallTreeTest(unittest.TestCase):
         plan = generate.make_plan(self.root, "board", "out/b-debug", [], kernel="kern", variant="debug")
         text = generate.ninja_text(plan, TOOLS)
         self.assertEqual((text.count(" -D_DEBUG"), text.count("NDEBUG")), (2, 0))  # C++ and assembly
+
+    def add_program(self, *lines: str) -> None:
+        self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\np\n")
+        self.write("board/p.mmp", "\n".join(("TARGET p.elf", "TARGETTYPE exe", "SOURCE main.cpp", *lines)) + "\n")
+        self.write("board/main.cpp", "")
+        self.write("board/board.ld", "")
+
+    def test_a_program_is_linked_with_the_whole_library(self) -> None:
+        self.add_program("STATICLIBRARY x.lib")
+        text = generate.ninja_text(self.plan(), TOOLS)
+        self.assertIn("ld.lld --fatal-warnings -T board/board.ld -o $out $in --whole-archive $libs\n", text)
+        self.assertIn("build out/b/p.elf: ld out/b/obj/p/board/main.cpp.o | board/board.ld out/b/x.lib\n"
+                      "  libs = out/b/x.lib\n", text)
+        self.assertIn("\nbuild all: phony out/b/x.lib out/b/p.elf\n", text)
+
+    def test_link_errors(self) -> None:
+        self.add_program("STATICLIBRARY y.lib")
+        self.fails("board/p.mmp: no .mmp makes y.lib")
+        self.add_program("STATICLIBRARY p.elf")
+        self.fails("board/p.mmp: no .mmp makes p.elf")
+        (self.root / "board/board.ld").unlink()
+        self.write("board/p.mmp", "TARGET p.elf\nTARGETTYPE exe\nSOURCE main.cpp\n")
+        self.fails("no linker script board/board.ld")
+        self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cpp\nSTATICLIBRARY z.lib\n")
+        self.fails("a library cannot have a STATICLIBRARY")
 
     def test_missing_files_are_listed_and_left_out_of_ready(self) -> None:
         (self.root / "kern/b.S").unlink()

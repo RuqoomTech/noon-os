@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 Current phase: **1 — Nanokernel compiles for 64-bit**
 Gate: the standalone nanokernel links for AArch64, with a list of every stubbed function.
-Next task: **1.5**
+Next task: **1.5b**
 
 ## Phase 1 tasks
 
@@ -19,7 +19,8 @@ Next task: **1.5**
 | 1.3b | Build generator for one library | Done | `noon/build/generate.py`; [log/phase-1.md](log/phase-1.md) |
 | 1.4a | Shared nanokernel code compiles | Done | Release and debug; [ADR 0013](decisions/0013-lp64-types.md); [log/phase-1.md](log/phase-1.md) |
 | 1.4b | Notes on 64-bit problems, and how big Phase 3 is | Done | [lp64-notes.md](research/lp64-notes.md); [log/phase-1.md](log/phase-1.md) |
-| 1.5 | Stub the rest and link | Not started | Phase 1 gate |
+| 1.5a | Stub the rest and link | Done | 28 stubs; [ADR 0014](decisions/0014-stubs-and-link.md); [log/phase-1.md](log/phase-1.md) |
+| 1.5b | Close Phase 1: gate review and size estimate | Not started | Phase 1 gate |
 
 ## Finished
 

@@ -1,0 +1,40 @@
+// Copyright (c) 2026 RuqoomTech.
+// All rights reserved.
+// This component and the accompanying materials are made available
+// under the terms of the License "Eclipse Public License v1.0"
+// which accompanies this distribution, and is available
+// at the URL "http://www.eclipse.org/legal/epl-v10.html".
+//
+// Description:
+// e32\include\kernel\aarch64\aarch64.h
+// Noon OS file, not Symbian's: the AArch64 processor header (ADR 0011), the counterpart of
+// e32\include\kernel\x86\x86.h.
+//
+
+/**
+ @file
+ @internalComponent
+*/
+
+#ifndef __AARCH64_H__
+#define __AARCH64_H__
+#include <nk_priv.h>
+
+/**
+Prints the name of the stub that was called and stops. The board supplies it.
+*/
+extern "C" void NKStub(const char* aName) __attribute__((noreturn));
+
+/**
+A stub: a function that the nanokernel needs and that is not written yet (ADR 0014).
+
+	__STUB void NKern::Lock()
+		{ __STUB_STOP(); }
+
+__STUB puts it in a section of its own. The linker script marks where that section starts
+and ends, so the list of stubs can be read from the image.
+*/
+#define	__STUB			__attribute__((section(".text.stub"), noinline))
+#define	__STUB_STOP()	NKStub(__PRETTY_FUNCTION__)
+
+#endif

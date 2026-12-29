@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Write a Ninja build for a board from Symbian's own build files (tasks 1.3b and 1.4a).
+"""Write a Ninja build for a board from Symbian's own build files (tasks 1.3b, 1.4a and 1.5a).
 
 Reads the board's bld.inf, the .mmp files it lists and the .mmh files they include, and
 writes out/<board>/build.ninja. Anything it does not understand stops it with an error.
+
+TARGETTYPE klib makes a library. TARGETTYPE exe makes a program, linked with the board's
+<board>.ld and with the whole of each STATICLIBRARY, so that a missing function always
+shows (ADR 0014).
 
 Usage, from anywhere:
     py -3 noon/build/generate.py                  # stops if a source is missing
@@ -74,7 +78,11 @@ CXX_FLAGS = [
     "-Werror=int-to-pointer-cast",
     "-Werror=int-to-void-pointer-cast",
 ]
+# Our own C++ files. The later -std wins.
+NOON = "noon/"
+NOON_CXX_FLAGS = ["-std=gnu++17", "-Wextra", "-Werror"]
 PREINCLUDE = "epoc32/include/gcc.h"  # Symbian's header for GCC, included before every C++ file
+TARGET_TYPES = ("klib", "exe")
 RULES = {".cpp": "cxx", ".s": "as"}  # by lower-case extension
 
 
@@ -84,7 +92,8 @@ class Plan:
 
     out: str  # e.g. "out/virt"
     variant: str = "release"  # a key of VARIANT_FLAGS
-    libs: list[symbuild.ExactMmp] = field(default_factory=list)
+    script: str = ""  # the board's linker script
+    libs: list[symbuild.ExactMmp] = field(default_factory=list)  # and programs
     exports: dict[str, str] = field(default_factory=dict)  # epoc32 path -> source file
     missing_sources: list[str] = field(default_factory=list)
     missing_folders: list[str] = field(default_factory=list)
@@ -126,7 +135,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     if not mmps:
         raise BuildFileError(f"{board}/bld.inf: lists no .mmp files")
 
-    plan = Plan(out, variant)
+    plan = Plan(out, variant, f"{board}/{PurePosixPath(board).name}.ld")
     for path, source in index.exact.items():
         if path.startswith("epoc32/"):
             if len(index.folded[path.lower()]) > 1:  # they would overwrite each other on Windows
@@ -138,7 +147,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     folders = [board, *symbuild.FALLBACK_SYSTEMINCLUDE]
     for path in mmps:
         mmp = symbuild.read_mmp_exact(root, path, index, defines, folders)
-        if mmp.targettype != "klib":
+        if mmp.targettype not in TARGET_TYPES:
             raise BuildFileError(f"{path}: unsupported TARGETTYPE {mmp.targettype}")
         if mmp.target.lower() in (lib.target.lower() for lib in plan.libs):
             raise BuildFileError(f"{path}: another .mmp already makes {mmp.target}")
@@ -153,6 +162,16 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
             exists = folder in exported_folders if folder.startswith("epoc32/") else (root / folder).is_dir()
             if not exists and folder not in plan.missing_folders:
                 plan.missing_folders.append(folder)
+
+    made = {lib.target for lib in plan.libs if lib.targettype == "klib"}
+    for mmp in plan.libs:
+        if mmp.targettype == "klib" and mmp.libraries:
+            raise BuildFileError(f"{mmp.path}: a library cannot have a STATICLIBRARY")
+        for library in mmp.libraries:
+            if library not in made:
+                raise BuildFileError(f"{mmp.path}: no .mmp makes {library}")
+        if mmp.targettype == "exe" and not (root / plan.script).is_file():
+            raise BuildFileError(f"{mmp.path}: no linker script {plan.script}")
     return plan
 
 
@@ -198,6 +217,10 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         "rule ar",
         f"  command = {command(tools['llvm-ar'], 'rcsD')} $out $in",
         "  description = AR $out",
+        "rule ld",
+        f"  command = {command(tools['ld-lld'], '--fatal-warnings', '-T', plan.script)}"
+        " -o $out $in --whole-archive $libs",
+        "  description = LINK $out",
         "",
         "# Exported headers",
         "build " + " $\n    ".join(esc(f"{out}/{path}") for path in plan.exports)
@@ -221,8 +244,15 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
                 ready.append(esc(obj))
             rule = RULES[PurePosixPath(source).suffix.lower()]
             needs = f" | {KNOWN_WARNINGS}" if rule == "cxx" else ""
-            lines += [f"build {esc(obj)}: {rule} {esc(source)}{needs} || headers", f"  flags = ${name}_flags"]
-        lines.append(f"build {esc(f'{out}/{lib.target}')}: ar " + " $\n    ".join(objects))
+            own = f" {' '.join(NOON_CXX_FLAGS)}" if rule == "cxx" and source.startswith(NOON) else ""
+            lines += [f"build {esc(obj)}: {rule} {esc(source)}{needs} || headers", f"  flags = ${name}_flags" + own]
+        target = esc(f"{out}/{lib.target}")
+        if lib.targettype == "klib":
+            lines.append(f"build {target}: ar " + " $\n    ".join(objects))
+        else:
+            libraries = " ".join(esc(f"{out}/{library}") for library in lib.libraries)
+            lines += [f"build {target}: ld " + " $\n    ".join(objects) + f" | {esc(plan.script)} {libraries}".rstrip(),
+                      f"  libs = {libraries}"]
     lines += [
         "",
         "# Every object whose source exists",
@@ -316,13 +346,13 @@ def main() -> int:
                     print(f"  {item}")
         if (plan.missing_sources or plan.missing_folders) and not args.allow_missing:
             raise BuildFileError("files are missing; --allow-missing goes on without them")
-        path = write_plan(REPO, plan, find_tools(["clang", "llvm-ar"]))
+        path = write_plan(REPO, plan, find_tools(["clang", "llvm-ar", "ld-lld"]))
     except BuildFileError as err:
         sys.stdout.flush()  # keep the list of missing files above the error
         print(f"FAIL: {err}", file=sys.stderr)
         return 1
     sources = sum(len(lib.sources) for lib in plan.libs)
-    print(f"Wrote {path.relative_to(REPO).as_posix()}: {len(plan.libs)} libraries, "
+    print(f"Wrote {path.relative_to(REPO).as_posix()}: {len(plan.libs)} targets, "
           f"{sources} sources, {len(plan.exports)} exported headers")
     return 0
 

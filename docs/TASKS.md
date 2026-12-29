@@ -27,10 +27,10 @@ Deliver:
 - Serial port and memory addresses taken from the device tree of the pinned QEMU
   (-machine virt,dumpdtb=..., then dtc). Record them in docs/research/qemu-virt.md with
   the QEMU version.
-- noon/baseport/virt/hello/run.py: builds the program, runs it in QEMU with a time limit,
+- noon/baseport/virt/run.py: builds the program, runs it in QEMU with a time limit,
   and fails unless "Noon" was printed.
 
-Check: py -3 noon/baseport/virt/hello/run.py prints "Noon" and exits with success.
+Check: py -3 noon/baseport/virt/run.py hello prints "Noon" and exits with success.
 ```
 
 ---
@@ -111,22 +111,25 @@ Check: every number can be produced again by a command given in the notes.
 
 ---
 
-## Task 1.5 — Stub the rest and link
+## Task 1.5a — Stub the rest and link
+
+Done, 2026-12-29. Task 1.5 was split in two; see `docs/log/phase-1.md`.
+
+---
+
+## Task 1.5b — Close Phase 1
 
 ```
-Task 1.5: link the nanokernel. Follow CLAUDE.md.
+Task 1.5b: close Phase 1. Follow CLAUDE.md.
 
-Goal: a complete 64-bit nanokernel image that links, even though it cannot run yet.
+Goal: decide how to go on, knowing the size of the work.
 
 Deliver:
-- a stub for each missing function in the map. Every stub stops the program and names
-  itself; none returns quietly.
-- the linked image for virt, started by the code from task 1.1;
-- docs/research/nanokernel-map.md updated: which functions are real, which are stubs.
+- gate review in docs/PROGRESS.md: does the nanokernel link for AArch64, and is every
+  stubbed function listed?
+- an honest size estimate for Phases 2 and 3, from docs/research/nanokernel-map.md and
+  docs/research/lp64-notes.md;
+- a question to me about the split of hours with PyramidOS.
 
-Check: it links in local and CI builds, and in QEMU it starts and stops at the first stub
-with that stub's name printed.
-
-Then close Phase 1: gate review in docs/PROGRESS.md, an honest size estimate for Phases 2
-and 3, and a question to me about the split of hours with PyramidOS.
+Check: every number in the estimate says where it comes from.
 ```

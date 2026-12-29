@@ -69,14 +69,19 @@ jobs:
       - name: Build tool tests
         run: python -m unittest discover -s noon/build -v
 
-      # The shared nanokernel files, release and debug. The AArch64 files are still to be
-      # written (task 1.5).
-      - name: Compile the nanokernel
+      # The nanokernel image and the hello program, release and debug. A missing function
+      # stops the link. Then compare the stubs in the image with the map (ADR 0014).
+      - name: Build the nanokernel
         run: |
-          python noon/build/generate.py --allow-missing
-          python noon/build/generate.py --allow-missing --debug
-          ninja -f out/virt/build.ninja ready
-          ninja -f out/virt-debug/build.ninja ready
+          python noon/build/generate.py
+          python noon/build/generate.py --debug
+          ninja -f out/virt/build.ninja
+          ninja -f out/virt-debug/build.ninja
+          python noon/baseport/virt/run.py --check-map
+          python noon/baseport/virt/run.py --check-map --debug
+
+      - name: Run script tests
+        run: python -m unittest discover -s noon/baseport/virt -v
 
       - name: Audit tool tests
         run: python -m unittest discover -s noon/tools/audit -v

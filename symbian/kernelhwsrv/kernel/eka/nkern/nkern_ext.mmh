@@ -47,6 +47,10 @@ SYMBIAN_BASE_SYSTEMINCLUDE(nkern/x86)
 SYMBIAN_BASE_SYSTEMINCLUDE(nkern/win32)
 #endif
 
+#ifdef AARCH64	// NOON: AArch64 port (ADR 0011)
+SYMBIAN_BASE_SYSTEMINCLUDE(nkern/aarch64)	// NOON:
+#endif	// NOON:
+
 OS_LAYER_SYSTEMINCLUDE_SYMBIAN
 
 #define	NKERN_DIR	nkern
@@ -57,6 +61,8 @@ OS_LAYER_SYSTEMINCLUDE_SYMBIAN
 #define	ExtraNKernIncludePath	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(kernel/arm)
 #elif defined(X86)
 #define	ExtraNKernIncludePath	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(kernel/x86)
+#elif defined(AARCH64)	// NOON: AArch64 port (ADR 0011)
+#define	ExtraNKernIncludePath	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(kernel/aarch64)	// NOON:
 #endif
 #endif
 #ifdef	ExtraNKernIncludePath

@@ -1,0 +1,22 @@
+// The nanokernel image for QEMU's virt board (task 1.5a, ADR 0014).
+//
+// It does the job of nktest.mmp, the board's own file that Symbian did not release.
+
+#define STANDALONE_NANOKERNEL
+macro			__STANDALONE_NANOKERNEL__
+
+#include <variant.mmh>
+
+target			VariantTarget(nanokernel,elf)
+targettype		exe
+
+#include <nkern/nkern_ext.mmh>
+
+sourcepath		..
+source			start.S serial.cpp
+sourcepath		.
+source			main.cpp
+
+userinclude		..
+
+staticlibrary	VariantTarget(nk_exe,lib) VariantTarget(nkern,lib)

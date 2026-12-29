@@ -1,0 +1,67 @@
+"""Tests for run.py. Run: py -3 -m unittest discover -s noon/baseport/virt -v"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import run  # noqa: E402
+
+STUBS = ["NKern::Lock", "memclr"]
+
+
+class OutputTest(unittest.TestCase):
+    def test_bare_name(self) -> None:
+        for text, name in (("static void NKern::Init0(TAny *)", "NKern::Init0"),
+                           ("TAny *memclr(TAny *, unsigned int)", "memclr"),
+                           ("NKern::Init0(void*)", "NKern::Init0"),
+                           ("memclr", "memclr")):
+            with self.subTest(text=text):
+                self.assertEqual(run.bare_name(text), name)
+
+    def test_nanokernel_must_stop_at_a_stub(self) -> None:
+        def check(text: str) -> str | None:
+            return run.check_output("nanokernel", text, STUBS)
+
+        self.assertIsNone(check("Noon nanokernel\nStub: static void NKern::Lock()\n"))
+        self.assertIn("not printed", check("") or "")
+        self.assertIn("did not stop", check("Noon nanokernel\n") or "")
+        self.assertIn("did not stop", check("Noon nanokernel\nFault: a.cpp, line 1\n") or "")
+        self.assertIn("did not stop", check("Noon nanokernel\nStub: void Other()\n") or "")
+
+    def test_hello_must_print_noon(self) -> None:
+        self.assertIsNone(run.check_output("hello", "Noon\nException level: EL1\n", []))
+        self.assertIsNotNone(run.check_output("hello", "Moon\n", []))
+
+
+class StubTest(unittest.TestCase):
+    def test_the_map_table(self) -> None:
+        text = "## A\n| `no` | x |\n## Stubs\n\n| F | G |\n| --- | --- |\n| `b` | `c` |\n| `a` | d |\n## B\n| `no` | x |\n"
+        self.assertEqual(run.stubs_in_map(text), ["a", "b"])
+
+    def test_stubs_are_read_from_an_image(self) -> None:
+        tools = run.generate.find_tools(["clang", "ld-lld"])
+        code = ('#define STUB __attribute__((section(".text.stub")))\n'
+                "struct A { static void F(int); };\n"
+                "STUB void A::F(int) {}\n"
+                'extern "C" STUB void g() {}\n'
+                'extern "C" void BoardMain() { A::F(1); g(); }\n')
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            (work / "a.cpp").write_text(code, encoding="utf-8")
+            for command in (
+                [tools["clang"], "--target=aarch64-none-elf", "-c", "a.cpp", "-o", "a.o"],
+                [tools["clang"], "--target=aarch64-none-elf", "-c", run.HERE / "start.S", "-o", "start.o"],
+                [tools["ld-lld"], "-T", run.HERE / "virt.ld", "-o", "a.elf", "start.o", "a.o"],
+            ):
+                subprocess.run([str(part) for part in command], cwd=work, check=True)
+            self.assertEqual(run.stubs_in(work / "a.elf"), ["A::F", "g"])
+
+
+if __name__ == "__main__":
+    unittest.main()

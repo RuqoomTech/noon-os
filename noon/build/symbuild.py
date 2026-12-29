@@ -708,6 +708,7 @@ class ExactMmp:
     user: list[str] = field(default_factory=list)  # folders for #include "..."
     system: list[str] = field(default_factory=list)  # folders for #include <...>
     macros: list[str] = field(default_factory=list)  # passed to the compiler
+    libraries: list[str] = field(default_factory=list)  # STATICLIBRARY, as written
 
 
 # Accepted, with no effect on an AArch64 build.
@@ -752,7 +753,7 @@ def read_mmp_exact(
         if keyword in NO_EFFECT_KEYWORDS and not values:
             continue
         if keyword not in ("MACRO", "TARGET", "TARGETTYPE", "SOURCEPATH", "SOURCE",
-                           "USERINCLUDE", "SYSTEMINCLUDE"):
+                           "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY"):
             raise line.error(f"unsupported keyword: {line.text}")
         if not values:
             raise line.error(f"{keyword} needs a value")
@@ -761,6 +762,9 @@ def read_mmp_exact(
         if keyword == "MACRO":
             for value in values:
                 add(mmp.macros, value)
+        elif keyword == "STATICLIBRARY":
+            for value in values:
+                add(mmp.libraries, value)
         elif keyword == "TARGET":
             if mmp.target:
                 raise line.error(f"a second TARGET, after {mmp.target}")

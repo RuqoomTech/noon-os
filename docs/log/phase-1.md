@@ -2,6 +2,28 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 1.5a, the nanokernel links. Task 1.5 is split: 1.5b closes Phase 1.
+  - The image `_virt_nanokernel.elf` holds the whole nanokernel, release and debug. 28
+    functions are stubs, which print their name and stop. The map lists them. Method: ADR
+    0014.
+  - New AArch64 files under `symbian/kernelhwsrv/kernel/eka/`, and four Symbian build files
+    changed; `UPSTREAM.md` lists both.
+  - `hello` now shares `start.S`, the linker script, the serial code and `run.py` with the
+    nanokernel, and the generator builds both. `run.py` moved up to `noon/baseport/virt/`.
+  - `generate.py` links programs. CI builds everything with no missing files allowed,
+    compares the map's stub table with the image, and runs the new tests of `run.py`.
+  - `lp64.py` leaves out our AArch64 folders, so the numbers in `lp64-notes.md` still hold.
+    The kernelhwsrv audit counts our new files; its report is regenerated.
+  - Findings:
+    - The first stub is `memclr`, called by the scheduler's constructor.
+    - Clang turned the clearing of a structure into a call to `memset`, which only the full
+      link showed.
+  - Check: in QEMU both builds print "Stub: ... memclr" and power off, and `hello` prints
+    "Noon". In a scratch copy, a removed stub, a wrong signature, a fault, an exception and
+    an outdated map were each caught.
+  - Not covered: CI does not run QEMU. An exception hangs the machine until Phase 2 writes
+    the vectors. Nothing past the first stub has run in the committed image.
+  - Next: task 1.5b.
 - 2026-12-29 — Task 1.4b, notes on 64-bit problems.
   - Added `docs/research/lp64-notes.md` and `noon/tools/audit/lp64.py`, which prints every
     number in it. The script works on a copy in `out/lp64/`; nothing under `symbian/`

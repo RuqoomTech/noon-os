@@ -104,7 +104,7 @@ The test fixes are small `// NOON:` edits, made when Phase 2 first builds `e32te
 
 ### 5. Unresolved includes point to other packages
 
-822 includes do not resolve inside kernelhwsrv. The most common fall into five groups.
+828 includes do not resolve inside kernelhwsrv. The most common fall into five groups.
 (Task 0.3c-2 made `.mmh` paths resolve relative to the `.mmh` file, as Raptor does.
 That moved 2 includes, in the SD card reference driver and the emulator memory model,
 from resolved by accident to unresolved; the count was 819 before.)
@@ -115,7 +115,7 @@ from resolved by accident to unresolved; the count was 819 before.)
 | Host C/C++ library or the Windows SDK | `windows.h`, `stdio.h`, `stdlib.h`, `vector` |
 | A hardware baseport (ASSP or variant), including old reference boards | `assp.h`, `variant.h`, `sa1100.h`, `cotulla.h`, `integratorap.h`, `windermere.h` |
 | Other Symbian packages (USB mass storage, bootloader) | `msctypes.h`, `bootldr.h`, `mserverprotocol.h` |
-| Kernel headers reached only from the 103 compiled files no `.mmp` covers | `arm.h`, `nk_priv.h`, `platform.h` |
+| Kernel headers reached only from the 105 compiled files no `.mmp` covers | `arm.h`, `nk_priv.h`, `platform.h` |
 
 The baseport headers are what Noon OS writes for QEMU `virt` and the Exynos 850. The
 trace headers mean Phase 1 needs either the trace compiler or a stub that compiles
@@ -154,9 +154,9 @@ Do not edit this section by hand; rerun the tool.
 
 | Type | Count |
 | --- | --- |
-| `.cpp` | 1968 |
+| `.cpp` | 1974 |
 | `.mmp` | 1290 |
-| `.h` | 1113 |
+| `.h` | 1114 |
 | `.def` | 503 |
 | `.cia` | 159 |
 | `.bat` | 155 |
@@ -170,7 +170,7 @@ Do not edit this section by hand; rerun the tool.
 | `.pl` | 37 |
 | `.mmh` | 33 |
 | `.iby` | 31 |
-| total | 5983 |
+| total | 5991 |
 
 ### Includes
 
@@ -178,13 +178,13 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9859 | resolves with matching letter case |
+| exact | 9861 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
-| unresolved | 822 | not in this package (another package, or the baseport) |
+| unresolved | 828 | not in this package (another package, or the baseport) |
 
-bld.inf exports parsed: 655; skipped: 0. .mmp files: 1290. Compiled files outside any .mmp: 103 (their includes are resolved against the exported headers only).
+bld.inf exports parsed: 656; skipped: 0. .mmp files: 1290. Compiled files outside any .mmp: 105 (their includes are resolved against the exported headers only).
 
 Examples, case_only (first 15):
 
@@ -253,6 +253,7 @@ Most-included unresolved headers (top 40):
 | `mstypes.h` | 10 |
 | `string.h` | 8 |
 | `assp.h` | 7 |
+| `nk_priv.h` | 7 |
 | `memmodel.h` | 7 |
 | `cotulla.h` | 7 |
 | `integratorap.h` | 7 |
@@ -260,8 +261,8 @@ Most-included unresolved headers (top 40):
 | `stdafx.h` | 7 |
 | `cusbmassstoragecontroller.h` | 7 |
 | `bootloader_variantconfig.h` | 6 |
+| `aarch64.h` | 6 |
 | `platform.h` | 6 |
-| `nk_priv.h` | 6 |
 | `windermere.h` | 6 |
 | `iomanip` | 6 |
 | `iomanip.h` | 6 |
@@ -280,7 +281,6 @@ Most-included unresolved headers (top 40):
 | `stddef.h` | 4 |
 | `plat_priv.h` | 4 |
 | `nwdl.h` | 4 |
-| `nk_cpu.h` | 4 |
 
 Unknown .mmp include variables (defined outside this package): `AsspNKernIncludePath`, `VariantMediaDefIncludePath`, `VariantNKernIncludePath`, `VariantReplacementUtilsPath`, `inc`, `specific`, `traces`, `traces_usbcc`
 
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3016 | 2450 | 6459 | 39 | 820 | 3304 |
+| generic | 3024 | 2450 | 6459 | 39 | 820 | 3306 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 118 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -315,7 +315,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
-| `TLinAddr` / `TPhysAddr` uses | 4930 | 420 |
+| `TLinAddr` / `TPhysAddr` uses | 4932 | 421 |
 | pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 926 | 172 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
@@ -325,7 +325,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kernel/eka/euser` | 9632 | 8 | 15 |
 | `kernel/eka/common` | 4971 | 15 | 6 |
 | `kernel/eka/nkernsmp` | 3918 | 18 | 70 |
-| `kernel/eka/nkern` | 2952 | 13 | 35 |
+| `kernel/eka/nkern` | 2952 | 13 | 37 |
 | `kernel/eka/kernel` | 2726 | 36 | 210 |
 | `kernel/eka/memmodel` | 1511 | 72 | 2239 |
 | `kernel/eka/include` | 1548 | 16 | 1101 |
@@ -372,7 +372,7 @@ Score = 3 x RVCT constructs + 2 x pointer casts + case-only/backslash includes.
 
 ### License headers
 
-EPL v1.0 header (first 40 lines): 5014 files. Source files with another copyright: 62. Source files with no header: 0.
+EPL v1.0 header (first 40 lines): 5022 files. Source files with another copyright: 62. Source files with no header: 0.
 
 Other copyright:
 

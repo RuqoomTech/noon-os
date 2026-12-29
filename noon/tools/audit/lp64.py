@@ -11,7 +11,7 @@ system calls with Symbian's own genexec.pl, and then reads every shared .cpp fil
 Each file is read as Symbian's debug and release builds, and common/ as both kernel and
 user code. A place counts once, however many files include it. symbian/ is never changed.
 
-Limits: processor-specific code (arm/, x86/, win32/, .cia) is not read. A file that still
+Limits: processor-specific code (aarch64/, arm/, x86/, win32/, .cia) is not read. A file that still
 has an error is named, and the lines around the error may be missing from the count.
 The ARM headers for memory layout stand in for the AArch64 ones that task 1.5 and
 Phase 2 will bring, so the memory model's numbers are the least certain.
@@ -49,7 +49,7 @@ WORK = "out/lp64"  # rebuilt on every run
 EPOC = "epoc32/include"
 
 # Processor, emulator and multiprocessor folders: not shared code.
-NOT_SHARED = re.compile(r"/(arm|x86|win32|wins|smp)/")
+NOT_SHARED = re.compile(r"/(aarch64|arm|x86|win32|wins|smp)/")
 
 KERNEL_MODE, USER_MODE = "kernel", "user"
 

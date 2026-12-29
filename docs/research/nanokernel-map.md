@@ -1,7 +1,7 @@
 # Nanokernel map
 
-What must be written to run the Symbian nanokernel on AArch64. Task 1.2, 2026-12-26.
-Nothing under `symbian/` was changed. Task 1.4a has since moved some lines in the shared
+What must be written to run the Symbian nanokernel on AArch64. Task 1.2, 2026-12-26. The
+list of stubs is from task 1.5a, 2026-12-29. Task 1.4a moved some lines in the shared
 headers, so a line number there can be off by up to about 40.
 
 Paths are relative to `symbian/kernelhwsrv/kernel/eka/`, except the test program's, which
@@ -19,7 +19,63 @@ a bare file name in the ARM column is in `nkern/arm/`, and one in the x86 column
   should follow x86, which removes about 2,400 of the 5,800 lines of ARM assembly.
 - Two threads need eleven groups of code, plus new headers and board code. The thread
   switch and the interrupt entry are medium; the other nine are small.
-- The final link is not in the released source. We must supply what the board supplied.
+- The final link is not in the released source. Since task 1.5a our board does it, and the
+  image links with 28 stubs.
+
+## Stubs
+
+What is real and what is a stub since task 1.5a ([ADR 0014](../decisions/0014-stubs-and-link.md)).
+A stub prints its own name and stops. CI compares this table with the linked image
+(`noon/baseport/virt/run.py --check-map`), so it must change when a stub becomes real. The
+groups are those of the function tables below.
+
+| Function | File | Group |
+| --- | --- | --- |
+| `memclr` | `common/aarch64/cmem.cpp` | 10 |
+| `memset` | `common/aarch64/cmem.cpp` | 10 |
+| `wordmove` | `common/aarch64/cmem.cpp` | 10 |
+| `__e32_atomic_swp_ord8` | `common/aarch64/atomics.cpp` | 9 |
+| `__e32_atomic_swp_ord64` | `common/aarch64/atomics.cpp` | 9 |
+| `__e32_atomic_add_ord32` | `common/aarch64/atomics.cpp` | 9 |
+| `__e32_find_ms1_32` | `common/aarch64/atomics.cpp` | 9 |
+| `__e32_find_ls1_32` | `common/aarch64/atomics.cpp` | 9 |
+| `__e32_find_ms1_64` | `common/aarch64/atomics.cpp` | 9 |
+| `__StartThread` | `nkern/aarch64/ncthrd.cpp` | 3 |
+| `NThread::Create` | `nkern/aarch64/ncthrd.cpp` | 3 |
+| `NThreadBase::OnKill` | `nkern/aarch64/ncthrd.cpp` | 3 |
+| `NThreadBase::OnExit` | `nkern/aarch64/ncthrd.cpp` | 3 |
+| `NThreadBase::ForceExit` | `nkern/aarch64/ncthrd.cpp` | 3 |
+| `TScheduler::Reschedule` | `nkern/aarch64/ncsched.cpp` | 1 |
+| `TScheduler::YieldTo` | `nkern/aarch64/ncsched.cpp` | 1 |
+| `NKern::DisableAllInterrupts` | `nkern/aarch64/ncsched.cpp` | 2 |
+| `NKern::EnableAllInterrupts` | `nkern/aarch64/ncsched.cpp` | 2 |
+| `NKern::RestoreInterrupts` | `nkern/aarch64/ncsched.cpp` | 2 |
+| `NKern::Lock` | `nkern/aarch64/ncsched.cpp` | 2 |
+| `NKern::LockC` | `nkern/aarch64/ncsched.cpp` | 2 |
+| `NKern::Unlock` | `nkern/aarch64/ncsched.cpp` | 2 |
+| `NKern::PreemptionPoint` | `nkern/aarch64/ncsched.cpp` | 2 |
+| `NKern::Init0` | `nkern/aarch64/ncutils.cpp` | 4 |
+| `NKIdle` | `nkern/aarch64/ncutils.cpp` | 7 |
+| `BTrace::Out` | `nkern/aarch64/ncutils.cpp` | 8 |
+| `BTrace::OutX` | `nkern/aarch64/ncutils.cpp` | 8 |
+| `KPrintf` | `noon/baseport/virt/nanokernel/main.cpp` | board |
+
+**Real**
+
+- `nkern/`: everything in the six shared files.
+- `nkern/aarch64/ncglob.cpp`: `TheScheduler` and `BTraceData`.
+- `nkern/aarch64/nk_entry.S`: `_E32Startup`.
+- `noon/baseport/virt/nanokernel/main.cpp`: `HwInit0`, `KernelMain`, `NKFault`,
+  `ExcFault`, `KDebugNum` and `KCrazySchedulerEnabled`.
+
+**Not started.** Nothing names these yet, so the image links without them. Phase 2 writes
+them: the interrupt entry, its stack and `SetIrqHandler` (group 5), the exception vectors
+(group 6), the interrupt controller and the timer (board). Until then an exception hangs the
+machine, and `run.py` reports a timeout.
+
+The image stops at `memclr`, which the constructor of `TheScheduler` calls. In a trial with
+a real `memclr` it stopped next at `NKern::Init0`. With the atomic and bit functions real as
+well, and `Init0` left out, it got through Symbian's timer setup to `NThread::Create`.
 
 ## What the standalone build is made of
 
@@ -33,14 +89,14 @@ Three libraries. The board's own `nktest.mmp` linked them, and it is not in the 
 
 ### Source files
 
-| Part | Shared | ARM | x86 | win32 |
-| --- | --- | --- | --- | --- |
-| `nk_exe` | none | `nk_entry.cia` | `nk_entry.cpp`, `nk_entry.cia` | `nk_entry.cpp`, which does not exist |
-| `nkern` | `nkern.cpp`, `nklib.cpp`, `nkerns.cpp`, `sched.cpp`, `dfcs.cpp`, `nk_timer.cpp` | `vectors.cia`, `ncsched.cpp`, `ncsched.cia`, `nctimer.cia`, `ncutilf.cia`, `nklib.cia`, `ncutils.cia`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `ncsched.cia`, `ncthrd.cia`, `ncutilf.cia`, `ncutils.cia`, `vectors.cia`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `vectors.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.cpp`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` |
-| Atomics, in `nkern` | none | `common/arm/atomics.cia` | `common/x86/atomics.cia` (GCC), `common/win32/atomics.cpp` (Visual C++) | `common/win32/atomics.cpp` |
-| Memory functions | none | `common/arm/cmem.cia`, in `nktest_lib` | `common/x86/cmem.cia`, in `nkern_sa.mmp` (GCC) and in `nktest_lib` | none |
-| Compiler helpers, in `nktest_lib` | none | `common/arm/cgcchelp.cpp` and `cgcchelp.cia` (GCC), or `common/arm/armcchlp.cpp` and `armcchlp.cia` (RVCT) | none | none |
-| Test program | `init.cpp`, `kprintf.cpp`, `tlsf.cpp`, `nkutils.cpp`, `diag.cpp`, `main.cpp`, `testutils.cpp`, `threadbasic.cpp`, `fastsem.cpp`, `fastmutex.cpp`, `debug.cpp`, `testipi.cpp`, `testdfc.cpp`, `fastbuf.cpp`, `benchmark.cpp`, `rwspinlock.cpp`, `tiedevents.cpp` | `arm/armutils.cpp`, `arm/armutils.cia` | `x86/x86utils.cpp`, `x86/x86utils.cia` | stops with "Not yet implemented" |
+| Part | Shared | ARM | x86 | win32 | AArch64 |
+| --- | --- | --- | --- | --- | --- |
+| `nk_exe` | none | `nk_entry.cia` | `nk_entry.cpp`, `nk_entry.cia` | `nk_entry.cpp`, which does not exist | `nk_entry.S` |
+| `nkern` | `nkern.cpp`, `nklib.cpp`, `nkerns.cpp`, `sched.cpp`, `dfcs.cpp`, `nk_timer.cpp` | `vectors.cia`, `ncsched.cpp`, `ncsched.cia`, `nctimer.cia`, `ncutilf.cia`, `nklib.cia`, `ncutils.cia`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `ncsched.cia`, `ncthrd.cia`, `ncutilf.cia`, `ncutils.cia`, `vectors.cia`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `vectors.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.cpp`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `ncsched.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` |
+| Atomics, in `nkern` | none | `common/arm/atomics.cia` | `common/x86/atomics.cia` (GCC), `common/win32/atomics.cpp` (Visual C++) | `common/win32/atomics.cpp` | `common/aarch64/atomics.cpp` |
+| Memory functions | none | `common/arm/cmem.cia`, in `nktest_lib` | `common/x86/cmem.cia`, in `nkern_sa.mmp` (GCC) and in `nktest_lib` | none | `common/aarch64/cmem.cpp`, in `nkern_sa.mmp` |
+| Compiler helpers, in `nktest_lib` | none | `common/arm/cgcchelp.cpp` and `cgcchelp.cia` (GCC), or `common/arm/armcchlp.cpp` and `armcchlp.cia` (RVCT) | none | none | none |
+| Test program | `init.cpp`, `kprintf.cpp`, `tlsf.cpp`, `nkutils.cpp`, `diag.cpp`, `main.cpp`, `testutils.cpp`, `threadbasic.cpp`, `fastsem.cpp`, `fastmutex.cpp`, `debug.cpp`, `testipi.cpp`, `testdfc.cpp`, `fastbuf.cpp`, `benchmark.cpp`, `rwspinlock.cpp`, `tiedevents.cpp` | `arm/armutils.cpp`, `arm/armutils.cia` | `x86/x86utils.cpp`, `x86/x86utils.cia` | stops with "Not yet implemented" | none yet |
 
 x86 `nctimer.cpp` and `ncutilf.cia`, and win32 `nctimer.cpp`, contain no code.
 
@@ -318,7 +374,7 @@ that file. Clang may also call `memcpy` and `memset` by itself.
 | Function | What it does | ARM | x86 | Needed |
 | --- | --- | --- | --- | --- |
 | `memclr` | Fills with zeros | `common/arm/cmem.cia:55` | `common/x86/cmem.cia:183` | Link, threads |
-| `memset` | Fills with a value | `common/arm/cmem.cia:63` | `common/x86/cmem.cia:137` | Test |
+| `memset` | Fills with a value. Clang calls it for our `KernelMain` | `common/arm/cmem.cia:63` | `common/x86/cmem.cia:137` | Link, threads |
 | `memcpy` | Copies | `common/arm/cmem.cia:296` | `common/x86/cmem.cia:95` | Test |
 | `memmove` | Copies, even if the blocks overlap | `common/arm/cmem.cia:287` | `common/x86/cmem.cia:26` | Later |
 | `wordmove` | Copies whole words. `NThread::Create` uses it for a parameter block | `common/arm/cmem.cia:204` | `common/x86/cmem.cia:104` | Threads |
@@ -334,7 +390,7 @@ none of them. `armcchlp.*` does the same job for Arm's old compiler.
 
 ### Group 11: entry code — size S
 
-`noon/baseport/virt/hello/` already does most of this.
+Written in task 1.5a. The board's own start-up, `noon/baseport/virt/start.S`, runs first.
 
 | Function | What it does | ARM | x86 | Needed |
 | --- | --- | --- | --- | --- |
