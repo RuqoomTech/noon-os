@@ -22,9 +22,19 @@
 #define MMTYPES_H
 
 
+#ifdef __AARCH64__	// NOON: table entries are 64-bit (ADR 0023)
+
+typedef TUint64 TPde;	// NOON:
+
+typedef TUint64 TPte;	// NOON:
+
+#else	// NOON:
+
 typedef TUint32 TPde;
 
 typedef TUint32 TPte;
+
+#endif	// NOON:
 
 
 #endif

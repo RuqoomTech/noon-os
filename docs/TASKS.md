@@ -47,11 +47,10 @@ Later stages are less certain: they are looked at again when the stage before th
 ## Stage A — The MMU
 
 **3.1 The memory map (decide).** Where the kernel, the ROM, devices and user programs live,
-and how Symbian's two table levels fit AArch64's. Starting point: 4 KB pages; the kernel in
-the top half of the address space and each program's own memory in the bottom half, 4 GB
-each; one Symbian page table covers 2 MB. The kernel's 4 GB keeps ADR 0013's trace records
-right. Also: how wide a physical address is, today 32 bits.
-Check: every constant in the x86 `mmboot.h` has an AArch64 value or a reason to go.
+and how Symbian's two table levels fit AArch64's. Done: Symbian's own ARM map, with the
+kernel in the top half of the address space and each program's own memory in the bottom half,
+2 GB each ([ADR 0023](decisions/0023-memory-map.md)).
+Check: every constant in the x86 and ARM `mmboot.h` has an AArch64 value or a reason to go.
 
 **3.2 MMU and caches on.** `start.S` builds page tables where each address maps to itself,
 before the first atomic function runs (ADR 0016).

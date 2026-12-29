@@ -6,7 +6,13 @@ SPDX-License-Identifier: Apache-2.0
 # Noon OS — Progress
 
 Current phase: **3 — The full kernel**. Gate: a user program starts and prints in QEMU.
-The 42 tasks are in [TASKS.md](TASKS.md). Next: task 3.1, the memory map.
+The 42 tasks are in [TASKS.md](TASKS.md). Next: task 3.2, MMU and caches on.
+
+## Phase 3 tasks
+
+| # | Task | Status | Notes |
+| --- | --- | --- | --- |
+| 3.1 | The memory map | Done | [memory-map.md](research/memory-map.md); [ADR 0023](decisions/0023-memory-map.md); [log/phase-3.md](log/phase-3.md) |
 
 ## Phase 2 gate review
 

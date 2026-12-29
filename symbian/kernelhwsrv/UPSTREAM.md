@@ -69,7 +69,7 @@ section.
 | `nkern/nkern_sa.mmp` | 1.5a | AArch64 branch: adds `common/aarch64/cmem.cpp` |
 | `nkern/nk_exe.mmp` | 1.3b | AArch64 branch: the entry code is `nkern/aarch64/nk_entry.S` |
 | `nkern/nkern_int.mmh` | 1.3b | AArch64 branches: include folders `nkern/aarch64` and `kernel/aarch64` |
-| `bld.inf` | 1.4a, 1.5a | Exports the new `nk_plat.h` and `aarch64.h` |
+| `bld.inf` | 1.4a, 1.5a, 3.1 | Exports the new `nk_plat.h`, `aarch64.h` and `mmboot.h` |
 | `include/e32def.h` | 1.4a | AArch64 types; new type `T_Size` (ADR 0013) |
 | `include/cpudefs.h` | 1.4a | AArch64 branches: C++ versions only, `__crash` |
 | `include/gcc.h` | 1.4a | Accepts AArch64, and does not define `__i386` there |
@@ -79,6 +79,7 @@ section.
 | `include/nkern/nkern.h` | 1.4a | Two overloads left out on AArch64, where they would clash |
 | `nkern/nkerns.cpp` | 1.4a | Trace data and two alignment checks keep whole pointers |
 | `nkern/nkern_ext.mmh` | 1.5a | AArch64 branches, as in `nkern_int.mmh` |
+| `include/memmodel/epoc/flexible/mmtypes.h` | 3.1 | Page table entries are 64-bit on AArch64 (ADR 0023) |
 
 New files, by Noon OS:
 
@@ -86,6 +87,7 @@ New files, by Noon OS:
 | --- | --- | --- |
 | `include/nkern/aarch64/nk_plat.h` | 1.4a, 2.4, 2.5 | The AArch64 part of the nanokernel's headers; the saved registers of a thread (ADR 0020) |
 | `include/kernel/aarch64/aarch64.h` | 1.5a, 2.2, 2.4 | Processor header; the stub macro (ADR 0014); saved registers; interrupt handler |
+| `include/memmodel/epoc/flexible/aarch64/mmboot.h` | 3.1 | The memory map and table entries (ADR 0023) |
 | `nkern/aarch64/nk_entry.S`, `ncglob.cpp` | 1.5a, 2.2, 2.4 | Entry code and global data |
 | `nkern/aarch64/ncthrd.cpp`, `ncthrd.S` | 1.5a, 2.5, 2.6 | Thread creation and exit |
 | `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4 to 2.7 | First setup, `SetIrqHandler`, `BTrace::Out`, `BTrace::OutX`, idle |
