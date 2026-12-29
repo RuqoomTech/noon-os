@@ -14,8 +14,9 @@
 #include <e32cmn.h>
 #include <aarch64.h>
 
-// Room for an interrupt and a thread switch. Twice ARM's, because registers are twice as wide
-const TInt KNThreadMinStackSize = 0x200;
+// Room for an interrupt, a thread switch that runs an IDFC, and one more interrupt during
+// it: about 670 bytes, plus what the IDFC and the thread itself need
+const TInt KNThreadMinStackSize = 0x400;
 
 // The processor needs this much alignment for the stack pointer
 const TInt KStackAlign = 16;

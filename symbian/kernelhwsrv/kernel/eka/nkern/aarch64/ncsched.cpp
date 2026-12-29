@@ -11,13 +11,107 @@
 // lock. The thread switch is still a stub.
 //
 
+#define __INCLUDE_NTHREADBASE_DEFINES__
 #include <aarch64.h>
 
-__STUB void TScheduler::Reschedule()
-	{ __STUB_STOP(); }
+// --- Thread switch ---
 
-__STUB void TScheduler::YieldTo(NThreadBase* /*aThread*/)
-	{ __STUB_STOP(); }
+/**	Picks the thread that should run now
+The rules are those of e32\nkern\win32\ncsched.cpp, which is Symbian's own C++ version.
+*/
+static NThreadBase* SelectThread(TScheduler& aS)
+	{
+	NThreadBase* t = (NThreadBase*)aS.First();		// never empty: the null thread is ready
+
+	if (t->iTime == 0 && !t->Alone())
+		{
+		// Its timeslice is over and another thread has the same priority
+		aS.iTimeSliceExpireCounter++;
+		if (t->iHeldFastMutex)
+			{
+			t->iHeldFastMutex->iWaiting = 1;		// the other one's turn comes at the signal
+			return t;
+			}
+		t->iTime = t->iTimeslice;
+		t = (NThreadBase*)t->iNext;
+		aS.iQueue[t->iPriority] = t;				// now the first of its priority
+		}
+
+	const TBool needsSystemLock = t->i_ThrdAttr & KThreadAttImplicitSystemLock;
+	if (t->iHeldFastMutex)
+		{
+		if (t->iHeldFastMutex != &aS.iLock && needsSystemLock && aS.iLock.iHoldingThread)
+			t->iHeldFastMutex->iWaiting = 1;
+		}
+	else if (t->iWaitFastMutex && t->iWaitFastMutex->iHoldingThread)
+		{
+		t = t->iWaitFastMutex->iHoldingThread;		// let it finish with the mutex
+		}
+	else if (needsSystemLock && aS.iLock.iHoldingThread)
+		{
+		t = aS.iLock.iHoldingThread;
+		aS.iLock.iWaiting = 1;
+		}
+	return t;
+	}
+
+/**	The C++ part of TScheduler::Reschedule, called by it in ncsched.S
+Runs waiting DFCs and picks the next thread, until no interrupt has asked for more. All of
+this still happens on the old thread's stack.
+
+@param	aSavedSP Where the old thread's registers are
+@return	Where the next thread's are, with interrupts off and the kernel unlocked. It is the
+		same place if the thread stays the same.
+*/
+extern "C" TLinAddr __AArch64Reschedule(TLinAddr aSavedSP)
+	{
+	TScheduler& s = TheScheduler;
+	s.iCurrentThread->iSavedSP = aSavedSP;
+	FOREVER
+		{
+		NKern::DisableAllInterrupts();
+		if (s.iDfcPendingFlag)
+			s.QueueDfcs();							// returns with interrupts off
+		if (!s.iRescheduleNeededFlag)
+			break;
+		s.iRescheduleNeededFlag = FALSE;
+		NKern::EnableAllInterrupts();
+
+		NThreadBase* t = SelectThread(s);
+		__NK_ASSERT_ALWAYS(!(t->i_ThrdAttr & KThreadAttAddressSpace));	// not before Phase 3
+#ifdef BTRACE_CPU_USAGE
+		if (s.iCpuUsageFilter)
+			s.iBTraceHandler(BTRACE_HEADER_C(4,BTrace::ECpuUsage,BTrace::ENewThreadContext),
+				0,BTRACE_WORD(t),0,0,0,0,0);
+#endif
+		s.iCurrentThread = t;
+		}
+	s.iKernCSLocked = 0;
+	return s.iCurrentThread->iSavedSP;
+	}
+
+/**	Lets the holder of a fast mutex run, because the current thread waits for the mutex
+As on x86, Reschedule finds the holder by itself. A thread of higher priority goes first.
+
+@pre	Kernel locked. Returns with the kernel unlocked and interrupts off.
+*/
+void TScheduler::YieldTo(NThreadBase*)
+	{
+	RescheduleNeeded();
+	TScheduler::Reschedule();
+	}
+
+/**	Says what kind of code is running
+@return	One of NKern::TContext, without EEscaped
+*/
+EXPORT_C TInt NKern::CurrentContext()
+	{
+	if (AArch64InterruptInfo.iIrqNestCount >= 0)
+		return NKern::EInterrupt;
+	if (TheScheduler.iInIDFC)
+		return NKern::EIDFC;
+	return NKern::EThread;
+	}
 
 
 // --- Interrupts off and on ---

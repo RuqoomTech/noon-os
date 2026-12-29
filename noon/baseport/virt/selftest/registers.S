@@ -57,37 +57,53 @@ RudeInterrupt:
     ret
     .size   RudeInterrupt, . - RudeInterrupt
 
-// void SwitchStack(TLinAddr* savedSp, TLinAddr newSp)
+// uint64_t WaitKeepingRegisters(NFastSemaphore* semaphore, uint64_t seed)
 //
-// Saves this program's registers on its stack as an SThreadStack, and goes on with the one
-// at newSp. Call it with interrupts off.
-    .globl  SwitchStack
-    .type   SwitchStack, %function
-SwitchStack:
-    sub     sp, sp, #112
-    mrs     x2, sp_el0
-    mrs     x3, tpidr_el0
-    stp     x2, x3, [sp]
-    stp     x19, x20, [sp, #16]
-    stp     x21, x22, [sp, #32]
-    stp     x23, x24, [sp, #48]
-    stp     x25, x26, [sp, #64]
-    stp     x27, x28, [sp, #80]
-    stp     x29, x30, [sp, #96]
-    mov     x2, sp
-    str     x2, [x0]
-    mov     sp, x1                      // from here on, the other stack
-    ldp     x2, x3, [sp]
+// Calls NKern::FSWait with seed + n in every register that a thread switch must keep: x19 to
+// x29, and as 31 and 32 the user's stack pointer and thread ID. Returns 0 if none changed.
+    .globl  WaitKeepingRegisters
+    .type   WaitKeepingRegisters, %function
+WaitKeepingRegisters:
+    stp     x19, x20, [sp, #-112]!      // the caller wants these back
+    stp     x21, x22, [sp, #16]
+    stp     x23, x24, [sp, #32]
+    stp     x25, x26, [sp, #48]
+    stp     x27, x28, [sp, #64]
+    stp     x29, x30, [sp, #80]
+    str     x1, [sp, #96]
+
+    .irp    n, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
+    add     x\n, x1, #\n
+    .endr
+    add     x2, x1, #31
     msr     sp_el0, x2
-    msr     tpidr_el0, x3
-    ldp     x19, x20, [sp, #16]
-    ldp     x21, x22, [sp, #32]
-    ldp     x23, x24, [sp, #48]
-    ldp     x25, x26, [sp, #64]
-    ldp     x27, x28, [sp, #80]
-    ldp     x29, x30, [sp, #96]
-    add     sp, sp, #112
-    ret                                 // to the other one's x30
-    .size   SwitchStack, . - SwitchStack
+    add     x2, x1, #32
+    msr     tpidr_el0, x2
+    bl      _ZN5NKern6FSWaitEP14NFastSemaphore
+
+    ldr     x1, [sp, #96]
+    mov     x0, #0                      // collects every bit that differs
+    .irp    n, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
+    add     x2, x1, #\n
+    eor     x2, x2, x\n
+    orr     x0, x0, x2
+    .endr
+    add     x2, x1, #31
+    mrs     x3, sp_el0
+    eor     x2, x2, x3
+    orr     x0, x0, x2
+    add     x2, x1, #32
+    mrs     x3, tpidr_el0
+    eor     x2, x2, x3
+    orr     x0, x0, x2
+
+    ldp     x21, x22, [sp, #16]
+    ldp     x23, x24, [sp, #32]
+    ldp     x25, x26, [sp, #48]
+    ldp     x27, x28, [sp, #64]
+    ldp     x29, x30, [sp, #80]
+    ldp     x19, x20, [sp], #112
+    ret
+    .size   WaitKeepingRegisters, . - WaitKeepingRegisters
 
     .section .note.GNU-stack, "", %progbits

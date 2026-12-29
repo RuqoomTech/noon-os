@@ -45,5 +45,27 @@ EXPORT_C TBool BTrace::Out(TUint32 a0, TUint32 a1, TUint32 a2, TUint32 a3)
 	}
 
 // Only a debug build calls this one.
-__STUB EXPORT_C TBool BTrace::OutX(TUint32 /*a0*/, TUint32 /*a1*/, TUint32 /*a2*/, TUint32 /*a3*/)
-	{ __STUB_STOP(); }
+// Which thread, or what else, was running. Records have 32-bit words
+static TUint32 ContextId()
+	{
+	switch (NKern::CurrentContext())
+		{
+	case NKern::EThread:
+		return BTRACE_WORD(NKern::CurrentThread());
+	case NKern::EIDFC:
+		return 3;
+	case NKern::EInterrupt:
+		return 2;
+	default:
+		return 0;
+		}
+	}
+
+EXPORT_C TBool BTrace::OutX(TUint32 a0, TUint32 a1, TUint32 a2, TUint32 a3)
+	{
+	SBTraceData& traceData = BTraceData;
+	if (!traceData.iFilter[(a0>>BTrace::ECategoryIndex*8)&0xff])
+		return FALSE;
+	const TUint32 pc = (TUint32)(TLinAddr)__builtin_return_address(0);
+	return traceData.iHandler(a0,0,ContextId(),a1,a2,a3,0,pc);
+	}

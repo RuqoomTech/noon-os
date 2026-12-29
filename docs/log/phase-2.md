@@ -2,6 +2,23 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 2.6, the thread switch.
+  - `nkern/aarch64/ncsched.cpp` and `ncsched.S`: `Reschedule` and `YieldTo`
+    ([ADR 0021](../decisions/0021-thread-switch.md)). The queues, semaphores, mutexes and
+    DFCs around them are Symbian's shared code, unchanged.
+  - `BTrace::OutX` and `NKern::CurrentContext` are written too: fast mutexes need them in
+    the debug build. 2 stubs are left, `NKIdle` and `KPrintf`.
+  - Two threads pass a semaphore back and forth 2000 times, in order, and keep their
+    registers.
+  - The self-test, now in two files, also covers timeslices, a thread woken by an interrupt,
+    fast mutexes, the system lock, killed threads, DFCs and preemption points.
+  - Found: the smallest stack from task 2.5 was too small. It is 1 KB now.
+  - Check: 4744 checks pass in release and 4750 in debug. 35 deliberate faults in scratch
+    copies were caught, one of them only after a check was added. Two tests that depended on
+    timing were fixed on the way.
+  - Not covered: address spaces and user mode (Phase 3). CI builds these programs but does
+    not run them.
+  - Next: task 2.7.
 - 2026-12-29 — Task 2.5, threads can be created.
   - `nkern/aarch64/ncthrd.cpp` and `ncthrd.S`: `NThread::Create` builds a new thread's first
     stack frame ([ADR 0020](../decisions/0020-thread-stack-frame.md)). A thread whose

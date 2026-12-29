@@ -16,7 +16,7 @@ them. `NThread::Create` builds this frame for a new thread, and the thread switc
 | Not in it | Floating point registers, PSTATE | The kernel does not use floating point. The switch always happens with the same PSTATE |
 | New thread | Starts at `__StartThread`, with its function in `x19` and its parameter in `x20` | As on ARM and x86 |
 | Parameter block | Copied to the top of the stack; `sp` rounded down to 16 bytes | The processor requires that alignment |
-| Smallest stack | 512 bytes, plus the parameter block | Twice ARM's 256. An interrupt and a switch take 288 bytes |
+| Smallest stack | 1 KB, plus the parameter block. It was 512 bytes until task 2.6 | See [ADR 0021](0021-thread-switch.md) |
 | Wrong stack or block | `KErrArgument` | As on x86. ARM stops the system, and only in debug builds |
 | `OnKill`, `OnExit` | Empty | As on x86. ARM notes how the thread left user mode, for debuggers |
 
