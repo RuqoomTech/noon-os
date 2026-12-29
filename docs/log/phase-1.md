@@ -2,6 +2,28 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 1.4b, notes on 64-bit problems.
+  - Added `docs/research/lp64-notes.md` and `noon/tools/audit/lp64.py`, which prints every
+    number in it. The script works on a copy in `out/lp64/`; nothing under `symbian/`
+    changed.
+  - Beyond the task: `klib/` and the flexible memory model are counted too, since Phase 3
+    needs them. Problems the compiler does not report are searched by type with
+    `clang-query`, not by text as first planned.
+  - Findings:
+    - 699 pointer warnings in 164 files. From a sample of 40, roughly 150 to 350 need a
+      real change; the rest are casts.
+    - 12 bugs that no warning shows. The worst: the kernel's list of waiting threads would
+      lose its address, and `RPointerArray` would sort 8-byte entries as 4-byte ones.
+    - Nine things need a new design, message arguments and handle tables among them.
+    - The heap has its own 32-bit `size_t`, so it compiles without a word.
+  - Check: two runs give the same output. Every table row in the notes matches the script,
+    and every line reference was looked up. Each kind of problem is planted in a test and
+    found, and correct code is left alone. 79 tests pass. The kernelhwsrv audit is
+    unchanged.
+  - Not covered: five files are read only in part. The memory model was read with ARM's
+    page-table headers. `drivers/` is not counted. CI runs the tests but not the count, and
+    skips the tests that need `clang-query` where it is missing.
+  - Next: task 1.5.
 - 2026-12-29 — Task 1.4a, the shared nanokernel code compiles for AArch64. Task 1.4 is
   split: 1.4b writes the notes on 64-bit problems.
   - Types, trace records and pointer warnings: ADR 0013.

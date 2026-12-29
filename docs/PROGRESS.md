@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 Current phase: **1 — Nanokernel compiles for 64-bit**
 Gate: the standalone nanokernel links for AArch64, with a list of every stubbed function.
-Next task: **1.4b**
+Next task: **1.5**
 
 ## Phase 1 tasks
 
@@ -18,7 +18,7 @@ Next task: **1.4b**
 | 1.3a | Share the `.mmp` reader | Done | `noon/build/symbuild.py`; [log/phase-1.md](log/phase-1.md) |
 | 1.3b | Build generator for one library | Done | `noon/build/generate.py`; [log/phase-1.md](log/phase-1.md) |
 | 1.4a | Shared nanokernel code compiles | Done | Release and debug; [ADR 0013](decisions/0013-lp64-types.md); [log/phase-1.md](log/phase-1.md) |
-| 1.4b | Notes on 64-bit problems, and how big Phase 3 is | Not started | |
+| 1.4b | Notes on 64-bit problems, and how big Phase 3 is | Done | [lp64-notes.md](research/lp64-notes.md); [log/phase-1.md](log/phase-1.md) |
 | 1.5 | Stub the rest and link | Not started | Phase 1 gate |
 
 ## Finished
@@ -28,6 +28,10 @@ Next task: **1.4b**
 | 0 | Repo, toolchain, kernel import, kernel audit, Avkon inventory | [log/phase-0.md](log/phase-0.md) |
 
 ## Open questions
+
+**Phase 3**
+- Which heap alignment, 8 or 16 bytes, and are its block sizes 32-bit or 64-bit? Settle it
+  before `euser` is built. See [lp64-notes.md](research/lp64-notes.md).
 
 **Later phases**
 - What does SymOS (an EKA2-based system for the Raspberry Pi) really contain, and can its
