@@ -5,8 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # Noon OS — Progress
 
-Current phase: **2 — The proof**, finished. Its gate has passed.
-Next: write the task list for Phase 3 with Omar.
+Current phase: **3 — The full kernel**. Gate: a user program starts and prints in QEMU.
+The 42 tasks are in [TASKS.md](TASKS.md). Next: task 3.1, the memory map.
 
 ## Phase 2 gate review
 
@@ -84,8 +84,6 @@ Phase 3 is 39 to 75, both guesses.
 
 **Phase 3**
 - Turn the MMU on before the first atomic function runs, for real processors (ADR 0016).
-- Move the loader to Phase 4? It is part of the file server, and the Phase 3 gate does not
-  need it. Could `elf2e32` wait too? See [port-size.md](research/port-size.md).
 - Which heap alignment, 8 or 16 bytes, and are its block sizes 32-bit or 64-bit? Settle it
   before `euser` is built. See [lp64-notes.md](research/lp64-notes.md).
 

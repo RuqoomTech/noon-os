@@ -133,8 +133,7 @@ small test program there instead.
 
 Suggestion: move the loader to Phase 4 with the file server. The estimate above assumes
 this. `elf2e32` could follow it: if the ROM builder reads ELF files directly, nothing needs
-an E32Image64 file before the loader exists. Both are for Omar to decide when Phase 3 is
-planned.
+an E32Image64 file before the loader exists. Omar agreed to both (ADR 0022).
 
 ## What this leaves out
 

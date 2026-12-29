@@ -44,9 +44,9 @@ Tasks are in `TASKS.md`. The size of Phases 2 and 3 is estimated in `research/po
 These are deliberately short here. Each gets its task list when the phase before it ends.
 
 - **Phase 3:** kernel proper, exec calls, the flexible memory model with 64-bit page
-  tables, `euser` and the loader. `elf2e32` and the ROM builder are rewritten here. The
-  loader may move to Phase 4: an open question in `PROGRESS.md`.
-- **Phase 4:** file server, storage on QEMU's virtual disk, text shell, keyboard input.
+  tables, and `euser`. The ROM builder is rewritten here. Tasks are in `TASKS.md`.
+- **Phase 4:** messages between processes, file server, the loader with `elf2e32` (ADR 0022),
+  storage on QEMU's virtual disk, text shell, keyboard input.
 - **Phase 5:** the 43-package chain found in the platform inventory, plus the ADR 0007
   replacements. Includes display, touch or mouse input, fonts, Arabic text and keyboard.
 - **Phase 6:** an app that emulates the original 32-bit system for .sis apps and games.

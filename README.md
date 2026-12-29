@@ -19,7 +19,7 @@ It is a personal project, built in the open. It runs in QEMU first; the Samsung 
 A21s comes later.
 
 **Status:** Phase 2 is finished: two Symbian threads take turns in QEMU, on a 64-bit
-nanokernel. Next is Phase 3, the full kernel. See [docs/PROGRESS.md](docs/PROGRESS.md).
+nanokernel. Phase 3, the full kernel, has started. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## The road
 
