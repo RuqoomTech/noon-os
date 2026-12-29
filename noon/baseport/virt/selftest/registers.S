@@ -1,4 +1,4 @@
-// Finds out whether an interrupt loses a register.
+// The parts of the self-test that need exact registers.
 
     .text
 
@@ -56,5 +56,38 @@ RudeInterrupt:
     cmp     x0, x1                      // equal: sets the zero and carry flags
     ret
     .size   RudeInterrupt, . - RudeInterrupt
+
+// void SwitchStack(TLinAddr* savedSp, TLinAddr newSp)
+//
+// Saves this program's registers on its stack as an SThreadStack, and goes on with the one
+// at newSp. Call it with interrupts off.
+    .globl  SwitchStack
+    .type   SwitchStack, %function
+SwitchStack:
+    sub     sp, sp, #112
+    mrs     x2, sp_el0
+    mrs     x3, tpidr_el0
+    stp     x2, x3, [sp]
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
+    stp     x23, x24, [sp, #48]
+    stp     x25, x26, [sp, #64]
+    stp     x27, x28, [sp, #80]
+    stp     x29, x30, [sp, #96]
+    mov     x2, sp
+    str     x2, [x0]
+    mov     sp, x1                      // from here on, the other stack
+    ldp     x2, x3, [sp]
+    msr     sp_el0, x2
+    msr     tpidr_el0, x3
+    ldp     x19, x20, [sp, #16]
+    ldp     x21, x22, [sp, #32]
+    ldp     x23, x24, [sp, #48]
+    ldp     x25, x26, [sp, #64]
+    ldp     x27, x28, [sp, #80]
+    ldp     x29, x30, [sp, #96]
+    add     sp, sp, #112
+    ret                                 // to the other one's x30
+    .size   SwitchStack, . - SwitchStack
 
     .section .note.GNU-stack, "", %progbits

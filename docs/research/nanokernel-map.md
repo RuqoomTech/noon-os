@@ -31,15 +31,9 @@ groups are those of the function tables below.
 
 | Function | File | Group |
 | --- | --- | --- |
-| `__StartThread` | `nkern/aarch64/ncthrd.cpp` | 3 |
-| `NThread::Create` | `nkern/aarch64/ncthrd.cpp` | 3 |
-| `NThreadBase::OnKill` | `nkern/aarch64/ncthrd.cpp` | 3 |
-| `NThreadBase::OnExit` | `nkern/aarch64/ncthrd.cpp` | 3 |
-| `NThreadBase::ForceExit` | `nkern/aarch64/ncthrd.cpp` | 3 |
 | `TScheduler::Reschedule` | `nkern/aarch64/ncsched.cpp` | 1 |
 | `TScheduler::YieldTo` | `nkern/aarch64/ncsched.cpp` | 1 |
 | `NKIdle` | `nkern/aarch64/ncutils.cpp` | 7 |
-| `BTrace::Out` | `nkern/aarch64/ncutils.cpp` | 8 |
 | `BTrace::OutX` | `nkern/aarch64/ncutils.cpp` | 8 |
 | `KPrintf` | `noon/baseport/virt/board.cpp` | board |
 
@@ -52,6 +46,9 @@ groups are those of the function tables below.
   board's handler (task 2.4). Everything else is fatal for now, and `run.py crash` checks the
   reports (task 2.2).
 - `NKern::Init0`, which has nothing to do yet, and `AArch64::SetIrqHandler` (task 2.4).
+- `nkern/aarch64/ncthrd.cpp` and `ncthrd.S`: thread creation and exit (task 2.5).
+  `NThreadBase::SetEntry` is left out, because nothing calls it.
+- `BTrace::Out`: creating a thread calls it in the debug build (task 2.5).
 - `noon/baseport/virt/interrupt.cpp`, `timer.cpp` and `tick.cpp`: the interrupt controller,
   the timer, and the interrupt that calls `NTimerQ::Tick` (tasks 2.3, 2.4).
 - `common/aarch64/`: the memory, atomic and bit functions that the nanokernel calls, checked
@@ -64,8 +61,8 @@ groups are those of the function tables below.
 - the trace records at the start and end of an interrupt (`BTRACE_CPU_USAGE`), with group 8;
 - interrupts in user mode, and the callbacks on the way back there: Phase 3.
 
-The image stops at `NThread::Create`, called from `NKern::Init`. The tick needs a current
-thread, so only the self-test starts it so far, with a fake one.
+The image creates its initial thread, starts the tick, counts 10 ticks, and stops at
+`NKIdle`. No other thread can run before `Reschedule` is written.
 
 ## What the standalone build is made of
 
@@ -82,7 +79,7 @@ Three libraries. The board's own `nktest.mmp` linked them, and it is not in the 
 | Part | Shared | ARM | x86 | win32 | AArch64 |
 | --- | --- | --- | --- | --- | --- |
 | `nk_exe` | none | `nk_entry.cia` | `nk_entry.cpp`, `nk_entry.cia` | `nk_entry.cpp`, which does not exist | `nk_entry.S` |
-| `nkern` | `nkern.cpp`, `nklib.cpp`, `nkerns.cpp`, `sched.cpp`, `dfcs.cpp`, `nk_timer.cpp` | `vectors.cia`, `ncsched.cpp`, `ncsched.cia`, `nctimer.cia`, `ncutilf.cia`, `nklib.cia`, `ncutils.cia`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `ncsched.cia`, `ncthrd.cia`, `ncutilf.cia`, `ncutils.cia`, `vectors.cia`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `vectors.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.cpp`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.S`, `ncsched.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` |
+| `nkern` | `nkern.cpp`, `nklib.cpp`, `nkerns.cpp`, `sched.cpp`, `dfcs.cpp`, `nk_timer.cpp` | `vectors.cia`, `ncsched.cpp`, `ncsched.cia`, `nctimer.cia`, `ncutilf.cia`, `nklib.cia`, `ncutils.cia`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `ncsched.cia`, `ncthrd.cia`, `ncutilf.cia`, `ncutils.cia`, `vectors.cia`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `vectors.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.cpp`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.S`, `ncthrd.S`, `ncsched.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` |
 | Atomics, in `nkern` | none | `common/arm/atomics.cia` | `common/x86/atomics.cia` (GCC), `common/win32/atomics.cpp` (Visual C++) | `common/win32/atomics.cpp` | `common/aarch64/atomics.cpp` |
 | Memory functions | none | `common/arm/cmem.cia`, in `nktest_lib` | `common/x86/cmem.cia`, in `nkern_sa.mmp` (GCC) and in `nktest_lib` | none | `common/aarch64/cmem.cpp`, in `nkern_sa.mmp` |
 | Compiler helpers, in `nktest_lib` | none | `common/arm/cgcchelp.cpp` and `cgcchelp.cia` (GCC), or `common/arm/armcchlp.cpp` and `armcchlp.cia` (RVCT) | none | none | none |

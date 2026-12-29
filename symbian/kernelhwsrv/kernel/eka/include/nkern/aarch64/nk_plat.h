@@ -43,4 +43,26 @@ public:
 		{}
 	};
 
+/**
+What a thread that is not running has on its stack, at iSavedSP: the registers that a C++
+function keeps for its caller. The thread switch saves and loads them. NThread::Create
+builds one for a new thread. The counterpart of SThreadStack on x86.
+*/
+struct SThreadStack
+	{
+	TUint64	iSpEl0;				// SP_EL0, the user's stack pointer
+	TUint64	iTpidrEl0;			// TPIDR_EL0, the user's thread ID
+	TUint64	iX[10];				// x19 to x28
+	TUint64	iFp;				// x29
+	TUint64	iLr;				// x30: where the thread goes on
+	};
+
+__ASSERT_COMPILE(_FOFF(SThreadStack,iX) == 16);
+__ASSERT_COMPILE(_FOFF(SThreadStack,iLr) == 104);
+__ASSERT_COMPILE(sizeof(SThreadStack) == 112);		// a multiple of 16, as sp must be
+
+// Where __StartThread, in ncthrd.S, looks for them
+const TInt KFrameFunction = 0;		// x19
+const TInt KFrameParameter = 1;		// x20
+
 #endif

@@ -387,6 +387,202 @@ void TestTicks() {
     NKern::RestoreInterrupts(interrupts);
 }
 
+// --- Threads -------------------------------------------------------------------------
+// There is no scheduler yet. SwitchStack takes its place: it goes to a new thread, and the
+// thread's exit handler comes back.
+extern "C" void SwitchStack(TLinAddr* savedSp, TLinAddr newSp);         // registers.S
+extern "C" void __StartThread();
+
+constexpr TInt kThreadStack = 4096;
+alignas(16) TUint8 threadStack[kThreadStack];
+TLinAddr mainSp;
+
+// What the thread and its exit handler saw.
+struct {
+    unsigned runs, exits;
+    TAny* parameter;
+    TUintPtr stack;
+    bool interruptsOn, unlocked, registersKept;
+    NThread* exited;
+} thread;
+
+void ThreadFunction(TAny* parameter) {
+    ++thread.runs;
+    thread.parameter = parameter;
+    thread.stack = reinterpret_cast<TUintPtr>(__builtin_frame_address(0));
+    thread.interruptsOn = (Daif() & 0xC0) == 0;
+    thread.unlocked = TheScheduler.iKernCSLocked == 0;
+    // Interrupts on the thread's own stack.
+    const TInt off = NKern::DisableAllInterrupts();
+    const TUint64 expectedMix = MixRegisters(kRounds);
+    NKern::RestoreInterrupts(off);
+    thread.registersKept = WorkDuringTicks(5, expectedMix);
+}
+
+TDfc* ThreadExit(NThread* exited) {
+    ++thread.exits;
+    thread.exited = exited;
+    NKern::DisableAllInterrupts();
+    TLinAddr dead;
+    SwitchStack(&dead, mainSp);                 // does not return
+    return nullptr;
+}
+
+const SNThreadHandlers threadHandlers = {ThreadExit, NTHREAD_DEFAULT_STATE_HANDLER,
+                                         NTHREAD_DEFAULT_EXCEPTION_HANDLER,
+                                         NTHREAD_DEFAULT_TIMEOUT_HANDLER};
+
+SNThreadCreateInfo ThreadInfo() {
+    SNThreadCreateInfo info = {};
+    info.iFunction = ThreadFunction;
+    info.iStackBase = threadStack;
+    info.iStackSize = kThreadStack;
+    info.iPriority = 10;
+    info.iHandlers = &threadHandlers;
+    return info;
+}
+
+// Runs the thread until it exits.
+void Run(NThread* next) {
+    NThreadBase* const oldThread = TheScheduler.iCurrentThread;
+    volatile TInt& locked = TheScheduler.iKernCSLocked;
+    const TInt oldCount = locked;
+    const TInt interrupts = NKern::DisableAllInterrupts();
+    thread = {};
+    TheScheduler.iCurrentThread = next;
+    locked = 0;
+    virt::TickStart();
+    SwitchStack(&mainSp, next->iSavedSP);
+    virt::TimerStop();
+    virt::InterruptDisable(virt::kInterruptTimer);
+    AArch64::SetIrqHandler(0);
+    TheScheduler.iCurrentThread = oldThread;
+    locked = oldCount;
+    NKern::RestoreInterrupts(interrupts);
+}
+
+void TestThreadArguments(NThread* next) {
+    const auto create = [next](TInt stackSize, TInt blockSize, TInt priority) {
+        static const TUint32 block[4] = {};
+        SNThreadCreateInfo info = ThreadInfo();
+        info.iStackSize = stackSize;
+        info.iParameterBlock = block;
+        info.iParameterBlockSize = blockSize;
+        info.iPriority = priority;
+        return next->Create(info, EFalse);
+    };
+    CHECK(create(0x200, 0, 1) == KErrNone);
+    CHECK(create(0x1FF, 0, 1) == KErrArgument);
+    CHECK(create(KMinTInt, 0, 1) == KErrArgument);
+    CHECK(create(0x210, 16, 63) == KErrNone);
+    CHECK(create(0x20F, 16, 63) == KErrArgument);       // the block takes the room
+    CHECK(create(kThreadStack, 12, 1) == KErrArgument); // not a multiple of 8
+    CHECK(create(kThreadStack, -8, 1) == KErrArgument);
+    CHECK(create(kThreadStack, 0, 0) == KErrArgument);  // only for the initial thread
+    CHECK(create(kThreadStack, 0, 64) == KErrArgument);
+    SNThreadCreateInfo info = ThreadInfo();
+    info.iStackBase = nullptr;
+    CHECK(next->Create(info, EFalse) == KErrArgument);
+}
+
+void TestThreads() {
+    alignas(NThread) static char storage[sizeof(NThread)];
+    auto* const next = reinterpret_cast<NThread*>(storage);
+    TestThreadArguments(next);
+
+    // With a parameter block, and a stack whose end is not aligned.
+    alignas(8) const TUint32 block[4] = {11, 22, 33, 44};
+    for (TUint8& byte : threadStack) {
+        byte = 0xCC;
+    }
+    SNThreadCreateInfo info = ThreadInfo();
+    info.iStackSize = kThreadStack - 8;
+    info.iParameterBlock = block;
+    info.iParameterBlockSize = sizeof(block);
+    NThreadBase* const current = TheScheduler.iCurrentThread;
+    CHECK(next->Create(info, EFalse) == KErrNone);
+    CHECK(TheScheduler.iCurrentThread == current);
+    CHECK(next->iSuspendCount == -1);           // it waits for NKern::ThreadResume
+
+    const TLinAddr top = reinterpret_cast<TLinAddr>(threadStack) + kThreadStack;
+    const TLinAddr blockCopy = top - 32;        // 8 + 16 bytes, and 8 more to align it
+    const auto* const frame = reinterpret_cast<const SThreadStack*>(next->iSavedSP);
+    CHECK(next->iSavedSP == blockCopy - sizeof(SThreadStack));
+    CHECK(frame->iX[0] == reinterpret_cast<TUint64>(&ThreadFunction));
+    CHECK(frame->iX[1] == blockCopy);
+    CHECK(frame->iLr == reinterpret_cast<TUint64>(&__StartThread));
+    CHECK(frame->iSpEl0 == 0 && frame->iTpidrEl0 == 0 && frame->iFp == 0);
+    for (unsigned i = 2; i < 10; ++i) {
+        CHECK(frame->iX[i] == 0);
+    }
+    for (unsigned i = 0; i < 4; ++i) {
+        CHECK(reinterpret_cast<const TUint32*>(blockCopy)[i] == block[i]);
+    }
+    CHECK(threadStack[kThreadStack - 8] == 0xCC);       // outside the stack it was given
+    CHECK(reinterpret_cast<const TUint8*>(frame)[-1] == 0xCC);
+
+    // It runs, returns, and so exits.
+    Run(next);
+    CHECK(thread.runs == 1);
+    CHECK(reinterpret_cast<TLinAddr>(thread.parameter) == blockCopy);
+    CHECK(thread.stack < next->iSavedSP + sizeof(SThreadStack));
+    CHECK(thread.stack > reinterpret_cast<TUintPtr>(threadStack));
+    CHECK(thread.interruptsOn);
+    CHECK(thread.unlocked);
+    CHECK(thread.registersKept);
+    CHECK(thread.exits == 1);
+    CHECK(thread.exited == next);
+
+    // Without a block the parameter itself arrives, all 64 bits of it.
+    const auto parameter = static_cast<TUintPtr>(0x1122334455667788);
+    info = ThreadInfo();
+    info.iParameterBlock = reinterpret_cast<const TUint32*>(parameter);
+    CHECK(next->Create(info, EFalse) == KErrNone);
+    CHECK(next->iSavedSP == top - sizeof(SThreadStack));
+    Run(next);
+    CHECK(thread.runs == 1 && thread.exits == 1);
+    CHECK(reinterpret_cast<TUintPtr>(thread.parameter) == parameter);
+
+    // Killed before it ran: it must exit without calling its function. The two fields are
+    // set as NThreadBase::Kill does. Kill itself needs the scheduler.
+    CHECK(next->Create(info, EFalse) == KErrNone);
+    next->iCsCount = 1;
+    next->iCsFunction = NThreadBase::ECSExitPending;
+    next->ForceExit();
+    Run(next);
+    CHECK(thread.runs == 0);
+    CHECK(thread.exits == 1);
+    CHECK(thread.exited == next);
+}
+
+// --- Tracing -------------------------------------------------------------------------
+TUint32 traced[4];
+
+TBool TraceHandler(TUint32 header, TUint32, TUint32, TUint32 a1, TUint32 a2, T_UintPtr a3,
+                   TUint32, TUint32 pc) {
+    traced[0] = header;
+    traced[1] = a1 + a2;
+    traced[2] = static_cast<TUint32>(a3);
+    traced[3] = pc;
+    return ETrue;
+}
+
+[[gnu::noinline]] void TestTrace() {
+    constexpr TUint32 kCategory = 200;
+    constexpr TUint32 kHeader = kCategory << BTrace::ECategoryIndex * 8 | 16;
+    const BTrace::THandler oldHandler = BTraceData.iHandler;
+    BTraceData.iHandler = TraceHandler;
+    CHECK(!BTrace::Out(kHeader, 1, 2, 4));      // its category is off
+    CHECK(traced[0] == 0);
+    BTraceData.iFilter[kCategory] = 1;
+    CHECK(BTrace::Out(kHeader, 1, 2, 4));
+    CHECK(traced[0] == kHeader && traced[1] == 3 && traced[2] == 4);
+    // The caller's address, as 32 bits. This function is far smaller than 4 KB.
+    CHECK(traced[3] - static_cast<TUint32>(reinterpret_cast<TUintPtr>(&TestTrace)) < 4096);
+    BTraceData.iFilter[kCategory] = 0;
+    BTraceData.iHandler = oldHandler;
+}
+
 }  // namespace
 
 extern "C" void KernelMain() {
@@ -398,6 +594,8 @@ extern "C" void KernelMain() {
     TestKernelLock();
     TestTimer();
     TestTicks();
+    TestThreads();
+    TestTrace();
 
     virt::Print("Self-test: ");
     virt::PrintNumber(checks);

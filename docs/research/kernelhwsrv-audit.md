@@ -170,7 +170,7 @@ Do not edit this section by hand; rerun the tool.
 | `.pl` | 37 |
 | `.mmh` | 33 |
 | `.iby` | 31 |
-| total | 5992 |
+| total | 5993 |
 
 ### Includes
 
@@ -178,7 +178,7 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9862 | resolves with matching letter case |
+| exact | 9863 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3025 | 2450 | 6464 | 39 | 820 | 3309 |
+| generic | 3026 | 2450 | 6464 | 39 | 820 | 3313 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 118 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -315,7 +315,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
-| `TLinAddr` / `TPhysAddr` uses | 4935 | 423 |
+| `TLinAddr` / `TPhysAddr` uses | 4939 | 424 |
 | pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 926 | 172 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
@@ -325,7 +325,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kernel/eka/euser` | 9632 | 8 | 15 |
 | `kernel/eka/common` | 4971 | 15 | 6 |
 | `kernel/eka/nkernsmp` | 3918 | 18 | 70 |
-| `kernel/eka/nkern` | 2957 | 13 | 38 |
+| `kernel/eka/nkern` | 2957 | 13 | 42 |
 | `kernel/eka/kernel` | 2726 | 36 | 210 |
 | `kernel/eka/memmodel` | 1511 | 72 | 2239 |
 | `kernel/eka/include` | 1548 | 16 | 1103 |
@@ -372,7 +372,7 @@ Score = 3 x RVCT constructs + 2 x pointer casts + case-only/backslash includes.
 
 ### License headers
 
-EPL v1.0 header (first 40 lines): 5023 files. Source files with another copyright: 62. Source files with no header: 0.
+EPL v1.0 header (first 40 lines): 5024 files. Source files with another copyright: 62. Source files with no header: 0.
 
 Other copyright:
 

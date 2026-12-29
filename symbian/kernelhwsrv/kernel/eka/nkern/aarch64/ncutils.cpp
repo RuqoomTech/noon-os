@@ -35,8 +35,14 @@ EXPORT_C void AArch64::SetIrqHandler(TLinAddr aHandler)
 extern "C" __STUB void NKIdle(TUint32 /*aStage*/)
 	{ __STUB_STOP(); }
 
-__STUB EXPORT_C TBool BTrace::Out(TUint32 /*a0*/, TUint32 /*a1*/, TUint32 /*a2*/, TUint32 /*a3*/)
-	{ __STUB_STOP(); }
+EXPORT_C TBool BTrace::Out(TUint32 a0, TUint32 a1, TUint32 a2, TUint32 a3)
+	{
+	SBTraceData& traceData = BTraceData;
+	if (!traceData.iFilter[(a0>>BTrace::ECategoryIndex*8)&0xff])
+		return FALSE;
+	const TUint32 pc = (TUint32)(TLinAddr)__builtin_return_address(0);	// records have 32-bit words
+	return traceData.iHandler(a0,0,0,a1,a2,a3,0,pc);
+	}
 
 // Only a debug build calls this one.
 __STUB EXPORT_C TBool BTrace::OutX(TUint32 /*a0*/, TUint32 /*a1*/, TUint32 /*a2*/, TUint32 /*a3*/)

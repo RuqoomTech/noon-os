@@ -2,6 +2,21 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 2.5, threads can be created.
+  - `nkern/aarch64/ncthrd.cpp` and `ncthrd.S`: `NThread::Create` builds a new thread's first
+    stack frame ([ADR 0020](../decisions/0020-thread-stack-frame.md)). A thread whose
+    function returns exits, and so does one that is forced to.
+  - `BTrace::Out` is written too, earlier than planned: creating a thread calls it in the
+    debug build. 5 stubs are left.
+  - The nanokernel image now has its initial thread, starts the tick, counts 10 ticks, and
+    stops at `NKIdle`.
+  - The self-test checks every field of the frame. It also runs a thread, with a small
+    switch of its own in place of the scheduler, while the timer interrupts it.
+  - Check: 4647 checks pass, release and debug. 21 deliberate faults in scratch copies were
+    caught, two of them only after the tests were made stricter.
+  - Not covered: `NKern::ThreadCreate`, `ThreadResume` and `ThreadKill` as a whole, which
+    need the scheduler (task 2.6). CI builds these programs but does not run them.
+  - Next: task 2.6.
 - 2026-12-29 — Task 2.4, interrupts.
   - `nkern/aarch64/vectors.S` has an interrupt entry, modelled on Symbian's x86 one, with a
     stack of its own ([ADR 0019](../decisions/0019-interrupt-entry.md)).

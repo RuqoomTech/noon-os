@@ -7,25 +7,90 @@
 //
 // Description:
 // e32\nkern\aarch64\ncthrd.cpp
-// Noon OS file, not Symbian's: thread creation and exit. Stubs until Phase 2.
+// Noon OS file, not Symbian's: thread creation and exit. It follows
+// e32\nkern\x86\ncthrd.cpp and e32\nkern\arm\ncthrd.cpp, by Nokia Corporation.
 //
 
+#include <e32cmn.h>
 #include <aarch64.h>
 
-// Called by a thread when it first runs
-extern "C" void __StartThread();
+// Room for an interrupt and a thread switch. Twice ARM's, because registers are twice as wide
+const TInt KNThreadMinStackSize = 0x200;
 
-__STUB void __StartThread()
-	{ __STUB_STOP(); }
+// The processor needs this much alignment for the stack pointer
+const TInt KStackAlign = 16;
 
-__STUB TInt NThread::Create(SNThreadCreateInfo& /*aInfo*/, TBool /*aInitial*/)
-	{ __STUB_STOP(); }
+extern "C" void __StartThread();		// ncthrd.S
+extern "C" void __DoForcedExit();
 
-__STUB void NThreadBase::OnKill()
-	{ __STUB_STOP(); }
+/**	Builds a new thread's first stack frame, so that Reschedule can switch to it.
+The initial thread is the code that is already running, so it needs no frame.
 
-__STUB void NThreadBase::OnExit()
-	{ __STUB_STOP(); }
+@return	KErrNone, or KErrArgument if the stack, the parameter block or the priority is wrong
+*/
+TInt NThread::Create(SNThreadCreateInfo& aInfo, TBool aInitial)
+	{
+	const TInt blockSize = aInfo.iParameterBlockSize;
+	if (blockSize < 0 || (blockSize & 7) != 0)
+		return KErrArgument;
+	if (!aInfo.iStackBase || aInfo.iStackSize < KNThreadMinStackSize
+		|| aInfo.iStackSize - KNThreadMinStackSize < blockSize)
+		return KErrArgument;
+	TInt r=NThreadBase::Create(aInfo,aInitial);
+	if (r!=KErrNone)
+		return r;
+	if (!aInitial)
+		{
+		// From the top of the stack down: the parameter block, if there is one, then the frame
+		TLinAddr sp = (iStackBase + iStackSize - blockSize) & ~TLinAddr(KStackAlign-1);
+		const TAny* parameter = aInfo.iParameterBlock;
+		if (blockSize)
+			{
+			wordmove((TAny*)sp, aInfo.iParameterBlock, blockSize);
+			parameter = (const TAny*)sp;
+			}
+		SThreadStack* stack = (SThreadStack*)sp - 1;
+		memclr(stack, sizeof(SThreadStack));	// x29 = 0 also ends the list of stack frames
+		stack->iX[KFrameFunction] = (TUint64)aInfo.iFunction;
+		stack->iX[KFrameParameter] = (TUint64)parameter;
+		stack->iLr = (TUint64)__StartThread;
+		iSavedSP = (TLinAddr)stack;
+		}
+	else
+		{
+		NKern::EnableAllInterrupts();
+		}
+#ifdef BTRACE_THREAD_IDENTIFICATION
+	BTrace4(BTrace::EThreadIdentification,BTrace::ENanoThreadCreate,this);
+#endif
+	return KErrNone;
+	}
 
-__STUB void NThreadBase::ForceExit()
-	{ __STUB_STOP(); }
+// Called by a thread which has been forced to exit, instead of what it was doing.
+// Interrupts are off here and the kernel is unlocked.
+void __DoForcedExit()
+	{
+	NKern::EnableAllInterrupts();
+	NKern::Lock();				// before iCsCount=0, or the thread could be suspended
+	NThreadBase* pC = TheScheduler.iCurrentThread;
+	pC->iCsCount = 0;
+	pC->Exit();					// this won't return
+	}
+
+/**	Makes a thread that is not running call Exit when it next runs.
+@pre	Kernel locked.
+*/
+void NThreadBase::ForceExit()
+	{
+	((SThreadStack*)iSavedSP)->iLr = (TUint64)__DoForcedExit;
+	}
+
+// ARM notes here how the thread last left user mode, for a debugger that reads the user's
+// registers of a dead thread. There is no user mode before Phase 3. Empty on x86.
+void NThreadBase::OnKill()
+	{
+	}
+
+void NThreadBase::OnExit()
+	{
+	}

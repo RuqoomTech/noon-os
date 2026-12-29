@@ -65,7 +65,7 @@ section.
 
 | File in `kernel/eka/` | Task | Change |
 | --- | --- | --- |
-| `nkern/nkern.mmp` | 1.3b, 1.5a, 2.2 | AArch64 branch: processor files come from `nkern/aarch64/` and `common/aarch64/` |
+| `nkern/nkern.mmp` | 1.3b, 1.5a, 2.2, 2.5 | AArch64 branch: processor files come from `nkern/aarch64/` and `common/aarch64/` |
 | `nkern/nkern_sa.mmp` | 1.5a | AArch64 branch: adds `common/aarch64/cmem.cpp` |
 | `nkern/nk_exe.mmp` | 1.3b | AArch64 branch: the entry code is `nkern/aarch64/nk_entry.S` |
 | `nkern/nkern_int.mmh` | 1.3b | AArch64 branches: include folders `nkern/aarch64` and `kernel/aarch64` |
@@ -84,11 +84,11 @@ New files, by Noon OS:
 
 | File in `kernel/eka/` | Task | What it is |
 | --- | --- | --- |
-| `include/nkern/aarch64/nk_plat.h` | 1.4a, 2.4 | The AArch64 part of the nanokernel's headers |
+| `include/nkern/aarch64/nk_plat.h` | 1.4a, 2.4, 2.5 | The AArch64 part of the nanokernel's headers; the saved registers of a thread (ADR 0020) |
 | `include/kernel/aarch64/aarch64.h` | 1.5a, 2.2, 2.4 | Processor header; the stub macro (ADR 0014); saved registers; interrupt handler |
 | `nkern/aarch64/nk_entry.S`, `ncglob.cpp` | 1.5a, 2.2, 2.4 | Entry code and global data |
-| `nkern/aarch64/ncthrd.cpp` | 1.5a | Stubs |
-| `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4 | First setup, `SetIrqHandler`; the rest are stubs |
+| `nkern/aarch64/ncthrd.cpp`, `ncthrd.S` | 1.5a, 2.5 | Thread creation and exit |
+| `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4, 2.5 | First setup, `SetIrqHandler`, `BTrace::Out`; the rest are stubs |
 | `nkern/aarch64/ncsched.cpp` | 1.5a, 2.1, 2.4 | Interrupts off and on, kernel lock, end of an interrupt; the thread switch is a stub |
 | `nkern/aarch64/vectors.S` | 2.2, 2.4 | Exception vectors (ADR 0017), interrupt entry (ADR 0019) |
 | `common/aarch64/atomics.cpp`, `cmem.cpp` | 1.5a, 2.1 | Atomic, bit and memory functions |
