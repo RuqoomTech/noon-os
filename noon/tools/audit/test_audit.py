@@ -132,71 +132,11 @@ class PackageTest(unittest.TestCase):
 
 
 class HelperTest(unittest.TestCase):
-    def test_norm(self) -> None:
-        self.assertEqual(audit.norm("a\\b/./c/../d"), "a/b/d")
-        self.assertEqual(audit.norm("../x"), "../x")
-
     def test_arch_of(self) -> None:
         self.assertEqual(audit.arch_of("kernel/eka/nkern/arm/ncsched.cia"), "arm")
         self.assertEqual(audit.arch_of("kernel/eka/euser/epoc/x86/uc_realx.cia"), "x86")
         self.assertEqual(audit.arch_of("kernel/eka/memmodel/emul/win32/mutils.cpp"), "emulator")
         self.assertEqual(audit.arch_of("kernel/eka/kernel/arm.h"), "generic")
-
-    def test_expand_export_dest(self) -> None:
-        self.assertEqual(
-            audit.expand_export_dest("SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(kernel/)"),
-            "epoc32/include/platform/kernel/",
-        )
-        self.assertEqual(audit.expand_export_dest("/epoc32/rom/x.iby"), "epoc32/rom/x.iby")
-        self.assertIsNone(audit.expand_export_dest("UNKNOWN_MACRO(x)"))
-        self.assertIsNone(audit.expand_export_dest("z:\\sys\\x"))
-
-    def test_index_lookup(self) -> None:
-        index = audit.FileIndex()
-        index.add("inc/Local.h", "inc/Local.h")
-        self.assertEqual(index.lookup("inc/Local.h"), ("exact", "inc/Local.h"))
-        self.assertEqual(index.lookup("INC/local.H"), ("case_only", "inc/Local.h"))
-        self.assertEqual(index.lookup("inc/none.h"), ("missing", None))
-
-    def test_join_continued(self) -> None:
-        self.assertEqual(audit.join_continued("SOURCE a.c \\\n\tb.c\n"), "SOURCE a.c \tb.c\n")
-        # A path that ends in a backslash is not a continuation.
-        self.assertEqual(audit.join_continued("SYSTEMINCLUDE \\epoc32\\include\\\nX\n"),
-                         "SYSTEMINCLUDE \\epoc32\\include\\\nX\n")
-
-    def test_expand_local_macros(self) -> None:
-        defines = {"FOLDER": ("P", "../##P"), "ROOT": (None, "/epoc32/x")}
-        self.assertEqual(audit.expand_local_macros("FOLDER(inc/a.h) ROOT/a.h", defines),
-                         "../inc/a.h /epoc32/x/a.h")
-
-
-class ConditionTest(unittest.TestCase):
-    COND = audit.Conditions(defined=frozenset({"ARMCC", "EABI"}), undefined=frozenset({"WINSCW"}),
-                            undefined_re=r"TEST")
-
-    def check(self, kind: str, rest: str) -> bool | None:
-        return audit.eval_condition(kind, rest, self.COND)
-
-    def test_eval_condition(self) -> None:
-        self.assertTrue(self.check("ifdef", "ARMCC"))
-        self.assertFalse(self.check("ifndef", "EABI // comment"))
-        self.assertTrue(self.check("ifndef", "__X_TESTCFG__"))  # matches undefined_re
-        self.assertIsNone(self.check("ifdef", "RD_FEATURE"))  # unknown
-        self.assertFalse(self.check("if", "defined(WINSCW) || defined WINS_TEST"))
-        self.assertTrue(self.check("if", "!defined(WINSCW) && (defined(ARMCC) || 0)"))
-        self.assertIsNone(self.check("if", "defined(ARMCC) && defined(RD_FEATURE)"))
-        self.assertIsNone(self.check("if", "__GNUC__ >= 3"))
-        self.assertFalse(self.check("if", "0"))
-
-    def test_select_branches(self) -> None:
-        text = "\n".join([
-            "a", "#ifdef WINSCW", "emu", "#elif defined(ARMCC)", "arm", "#else", "other", "#endif",
-            "#ifdef RD_FEATURE", "on", "#else", "off", "#endif",
-            "#if 0", audit.FILE_MARK + "x.mmh", "#endif", "z",
-        ])
-        kept = audit.select_branches(text, self.COND).splitlines()
-        self.assertEqual(kept, ["a", "arm", "on", "off", audit.FILE_MARK + "x.mmh", "z"])
-        self.assertEqual(audit.select_branches(text, None), text)
 
 
 if __name__ == "__main__":

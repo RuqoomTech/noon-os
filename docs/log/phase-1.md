@@ -2,6 +2,17 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 1.3a, share the `.mmp` reader. Task 1.3 is split: 1.3a moves the
+  reader, 1.3b writes the generator.
+  - Moved the code that reads `bld.inf`, `.mmp` and `.mmh` files from `audit.py` to
+    `noon/build/symbuild.py`, with its tests. The audit tools now import it.
+  - What stays in `audit.py`: following `#include` lines, and the audit itself.
+  - CI runs the tests in `noon/build` as well.
+  - Check: 48 tests pass, as before (7 moved, 41 stayed). A syntax-tree comparison with the
+    old files found every definition unchanged, except the report line that names the
+    table's file. The kernelhwsrv audit and the four mirror audits pass `--check`, and the
+    mirror audits print exactly what they printed before.
+  - Next: task 1.3b.
 - 2026-12-29 — Private folder downloaded on this PC.
   - `D:\Work\noon-private\` holds the Symbian mirror (150 packages indexed, 43 in full)
     and the 12 Noto fonts. SETUP.md section 4 says how to repeat it.

@@ -66,6 +66,9 @@ jobs:
       - name: env-check
         run: python scripts/env-check.py --profile ci
 
+      - name: Build tool tests
+        run: python -m unittest discover -s noon/build -v
+
       - name: Audit tool tests
         run: python -m unittest discover -s noon/tools/audit -v
 

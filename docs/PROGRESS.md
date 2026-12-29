@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 Current phase: **1 — Nanokernel compiles for 64-bit**
 Gate: the standalone nanokernel links for AArch64, with a list of every stubbed function.
-Next task: **1.3**
+Next task: **1.3b**
 
 ## Phase 1 tasks
 
@@ -15,7 +15,8 @@ Next task: **1.3**
 | --- | --- | --- | --- |
 | 1.1 | Print "Noon" in QEMU | Done | EL1; ADR 0010; [log/phase-1.md](log/phase-1.md) |
 | 1.2 | Map the nanokernel | Done | [nanokernel-map.md](research/nanokernel-map.md). Start from `nkern`: [ADR 0011](decisions/0011-aarch64-nanokernel.md) |
-| 1.3 | Build generator for one library | Not started | |
+| 1.3a | Share the `.mmp` reader | Done | `noon/build/symbuild.py`; [log/phase-1.md](log/phase-1.md) |
+| 1.3b | Build generator for one library | Not started | |
 | 1.4 | Shared nanokernel code compiles | Not started | |
 | 1.5 | Stub the rest and link | Not started | Phase 1 gate |
 

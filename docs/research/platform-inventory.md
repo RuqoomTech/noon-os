@@ -32,7 +32,8 @@ parts.
   3.67 GB on disk. Every checkout is clean in `git status`, so no file was lost to
   Windows path or letter-case limits.
 - **`noon/tools/audit/deps.py`** does the walk. It loads every indexed package into one
-  virtual `epoc32` tree and reuses the bld.inf, `.mmp` and include code from `audit.py`.
+  virtual `epoc32` tree. It reuses the bld.inf and `.mmp` code in `noon/build/symbuild.py`
+  and the include code in `audit.py`.
   - It follows `LIBRARY`/`STATICLIBRARY` lines transitively from the root's production
     `.mmp` files.
   - When several packages build the same `.lib`, it prefers the linking package, then
@@ -47,7 +48,7 @@ parts.
 ### How build files are read
 
 Part 2 found and fixed five ways the walk misread Symbian build files. Each fix is in
-`audit.py` and has a unit test.
+`noon/build/symbuild.py` and has a unit test.
 
 1. **Paths in an included `.mmh`/`.mmpi` are relative to that file,** as Raptor resolves
    them from the preprocessor's line markers. WebKit's `common.mmpi` depends on this;
@@ -206,7 +207,7 @@ then looks at what a `LIBRARY` walk cannot see:
   - Each interface is matched with the ECom registration files (`.rss` with
     `interface_uid`) that implement it. An implementation counts as production when a
     production device `.mmp` builds its `.rss` (`START RESOURCE`, a new field in
-    `audit.py`).
+    `symbuild.py`).
   - The multimedia framework loads its plugins through variables, so its five
     interfaces are listed by name in the tool.
 - **DLLs loaded by name:** `RLibrary::Load` of a named constant, resolved to the file.

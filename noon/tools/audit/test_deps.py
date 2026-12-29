@@ -11,9 +11,10 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "build"))
 
-import audit  # noqa: E402
 import deps  # noqa: E402
+import symbuild  # noqa: E402
 
 ROOT = "oss.FCL.sf.mw.root"
 
@@ -238,9 +239,9 @@ class MmpTest(unittest.TestCase):
                 "START RESOURCE foo.rss\nTARGET foo_reg\nHEADER\nEND\n"
                 "START BITMAP icons.mbm\nHEADER\nSOURCE c8 a.bmp\nEND\n"
             )
-            index = audit.FileIndex()
+            index = symbuild.FileIndex()
             index.add("x.mmp", "x.mmp")
-            mmp = audit.parse_mmp(root, "x.mmp", index)
+            mmp = symbuild.parse_mmp(root, "x.mmp", index)
         self.assertEqual(mmp.target, "foo.dll")
         self.assertEqual(mmp.import_lib(), "foo.lib")
         self.assertEqual(mmp.libraries, {"euser.lib", "flogger.lib"})
@@ -251,9 +252,9 @@ class MmpTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "x.mmp").write_text("#ifdef MS_CONFIG\nTARGET x_ms.dll\n#else\nTARGET x.dll\n#endif\n")
-            index = audit.FileIndex()
+            index = symbuild.FileIndex()
             index.add("x.mmp", "x.mmp")
-            mmp = audit.parse_mmp(root, "x.mmp", index, deps.DEVICE_BUILD)  # MS_CONFIG is unknown
+            mmp = symbuild.parse_mmp(root, "x.mmp", index, deps.DEVICE_BUILD)  # MS_CONFIG is unknown
         self.assertEqual(mmp.import_libs(), ["x_ms.lib", "x.lib"])
 
     def test_emulator_only_bld_inf(self) -> None:
@@ -261,12 +262,12 @@ class MmpTest(unittest.TestCase):
             root = Path(tmp)
             (root / "bld.inf").write_text("PRJ_PLATFORMS\nwinscw\nPRJ_MMPFILES\nx.mmp\n")
             (root / "x.mmp").write_text("TARGET x.dll\n")
-            index = audit.FileIndex()
+            index = symbuild.FileIndex()
             for rel in ("bld.inf", "x.mmp"):
                 index.add(rel, rel)
             for cond, expected in ((None, ["x.mmp"]), (deps.DEVICE_BUILD, [])):
-                exports = audit.Exports()
-                audit.parse_bld_inf(root, "bld.inf", index, exports, set(), cond=cond)
+                exports = symbuild.Exports()
+                symbuild.parse_bld_inf(root, "bld.inf", index, exports, set(), cond=cond)
                 self.assertEqual(exports.mmps, expected)
 
 

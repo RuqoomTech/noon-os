@@ -443,7 +443,7 @@ kerneltest/e32utils/nistsecurerng/include/config.h: copyright protection and is 
 
 ### Build macros
 
-Export and include-folder macros come from `platform_paths.hrh` in SymbianSource `oss.FCL.sf.os.deviceplatformrelease` @ `b7c8389`, `symbianosbld/cedarutils/platform_paths.hrh` (checked in task 0.3c). The table is in `audit.py`. The ones this report depends on most:
+Export and include-folder macros come from `platform_paths.hrh` in SymbianSource `oss.FCL.sf.os.deviceplatformrelease` @ `b7c8389`, `symbianosbld/cedarutils/platform_paths.hrh` (checked in task 0.3c). The table is in `noon/build/symbuild.py`. The ones this report depends on most:
 
 - `SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(x)` -> `epoc32/include/x`
 - `SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(x)` -> `epoc32/include/platform/x`

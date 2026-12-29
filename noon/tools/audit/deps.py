@@ -9,7 +9,7 @@ Works on the private upstream mirror made by scripts/fetch-upstream.py:
   <upstream>/<repo>/           a clone: build files only, or all files after "fetch"
 
 All indexed repos are loaded into one file index with one shared virtual epoc32 tree,
-as in a real Symbian build, using the bld.inf/.mmp code from audit.py. Then:
+as in a real Symbian build, using the bld.inf/.mmp code in noon/build/symbuild.py. Then:
   * link walk: from the root package's production .mmp files (PRJ_MMPFILES, not test
     folders), follow LIBRARY/STATICLIBRARY to the .mmp that builds each .lib, and on
     from there. A .lib no indexed .mmp builds is reported as missing.
@@ -41,8 +41,10 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "build"))
 
 import audit  # noqa: E402
+import symbuild  # noqa: E402
 
 DEFAULT_UPSTREAM = Path(__file__).resolve().parents[3].parent / "noon-private" / "upstream"
 PUBLIC_API = "oss.API_REF.Public_API"  # an epoc32/include tree, no build files
@@ -55,7 +57,7 @@ GENERATED_HEADING = GENERATED_PREFIX + "noon/tools/audit/deps.py"
 # #if branches in bld.inf and .mmp files, for a device (ARMV5-style) build. Emulator,
 # tool, test and SDK switches are off. Every other macro (product feature flags such as
 # RD_SCALABLE_UI_V2) is unknown, so both of its branches count.
-DEVICE_BUILD = audit.Conditions(
+DEVICE_BUILD = symbuild.Conditions(
     defined=frozenset({
         "EABI", "ARMCC", "ARMV5", "MARM", "MARM_ARMV5", "__MARM__", "__MARM_ARMV5__",
         "__ARMCC__", "__EABI__", "__EPOC32__", "__SYMBIAN32__",
@@ -94,7 +96,7 @@ OTHER_PLATFORM_RE = re.compile(
 QT_RE = re.compile(r"^(Q[A-Z]\w*|Qt[A-Z]\w*/\w+(\.h)?|qglobal\.h|qimagereader\.h|qt_\w+\.h)$")
 
 
-class TrackingIndex(audit.FileIndex):
+class TrackingIndex(symbuild.FileIndex):
     """A FileIndex that records when two packages export the same virtual path."""
 
     def __init__(self) -> None:
@@ -125,7 +127,7 @@ class Package:
     commit: str = ""
     tree_bytes: int = 0
     full: bool = False  # all files checked out, not just build files
-    mmps: list[audit.Mmp] = field(default_factory=list)
+    mmps: list[symbuild.Mmp] = field(default_factory=list)
     test_mmps: int = 0
     binaries: list[str] = field(default_factory=list)  # prebuilt binaries in the tree (BINARY_EXTS)
     empty: bool = False  # the repo's last commit removed every file
@@ -152,7 +154,7 @@ class Walk:
     headers_missing: dict[str, set[str]]  # header found nowhere -> includers
     collisions: int
     mmps_reached: int
-    reached: list[audit.Mmp] = field(default_factory=list)  # .mmp files the link walk reached
+    reached: list[symbuild.Mmp] = field(default_factory=list)  # .mmp files the link walk reached
     lib_provider: dict[str, str] = field(default_factory=dict)  # .lib -> .mmp chosen to build it
     header_kind: dict[str, tuple[str, str]] = field(default_factory=dict)  # missing header -> (kind, evidence)
     lib_evidence: dict[str, list[str]] = field(default_factory=dict)  # missing .lib -> related files
@@ -218,12 +220,12 @@ def load(upstream: Path) -> Loaded:
     # Exports, then .mmp files, package by package.
     seen: set[str] = set()
     for name, package in packages.items():
-        exports = audit.Exports()
+        exports = symbuild.Exports()
         for inf in bld_infs[name]:
-            audit.parse_bld_inf(upstream, inf, index, exports, seen, cond=DEVICE_BUILD)
+            symbuild.parse_bld_inf(upstream, inf, index, exports, seen, cond=DEVICE_BUILD)
         production = [m for m in dict.fromkeys(exports.mmps) if not is_test_path(m)]
         package.test_mmps = len(set(exports.test_mmps)) + len(exports.mmps) - len(production)
-        package.mmps = [audit.parse_mmp(upstream, m, index, DEVICE_BUILD) for m in production]
+        package.mmps = [symbuild.parse_mmp(upstream, m, index, DEVICE_BUILD) for m in production]
 
     # The Public API tree goes in last, so a real export always wins.
     for real in public_paths:
@@ -246,7 +248,7 @@ def load(upstream: Path) -> Loaded:
                 if ".git" in path.parts:
                     continue
                 if path.suffix.lower() in (".mk", ".inf") and path.is_file():
-                    text = audit.read_text(path) or ""
+                    text = symbuild.read_text(path) or ""
                     for stem in MBG_RE.findall(text):
                         generated[stem.lower() + ".mbg"].add(name)
                     if path.suffix.lower() == ".mk":
@@ -317,7 +319,7 @@ def walk(upstream: Path, root: str, start: list[str] | None = None, stubs: list[
         if missing:
             sys.exit(f"deps: no production .mmp in {root} builds {', '.join(sorted(missing))}")
 
-    lib_providers: dict[str, list[tuple[str, audit.Mmp]]] = defaultdict(list)
+    lib_providers: dict[str, list[tuple[str, symbuild.Mmp]]] = defaultdict(list)
     for name, package in packages.items():
         for mmp in package.mmps:
             for lib in mmp.import_libs():
@@ -331,7 +333,7 @@ def walk(upstream: Path, root: str, start: list[str] | None = None, stubs: list[
     lib_provider: dict[str, str] = {}
     queue = deque((root, mmp) for mmp in roots)
     done: set[str] = set()
-    reached: list[audit.Mmp] = []
+    reached: list[symbuild.Mmp] = []
     while queue:
         repo, mmp = queue.popleft()
         if mmp.path in done:
@@ -364,7 +366,7 @@ def walk(upstream: Path, root: str, start: list[str] | None = None, stubs: list[
 
     def text_of(rel: str) -> str | None:
         if rel not in texts:
-            texts[rel] = audit.read_text(upstream / rel)
+            texts[rel] = symbuild.read_text(upstream / rel)
         return texts[rel]
 
     header_edges: dict[str, set[str]] = defaultdict(set)
@@ -442,7 +444,7 @@ def lib_files(lib: str, loaded: Loaded) -> list[str]:
     return found
 
 
-def mmp_state(mmp: audit.Mmp) -> str:
+def mmp_state(mmp: symbuild.Mmp) -> str:
     """'source': every SOURCE file is present; 'partial': some are absent; 'no source':
     all are absent, or there are none; 'implib': an import library built from a .def
     file (no sources needed); 'data': no SOURCE lines but resources or bitmaps, or

@@ -40,9 +40,10 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "build"))
 
-import audit  # noqa: E402
 import deps  # noqa: E402
+import symbuild  # noqa: E402
 
 GENERATED_HEADING = deps.GENERATED_PREFIX + "noon/tools/audit/assets.py"
 
@@ -157,7 +158,7 @@ def text_files(upstream: Path, repo: str, exts: set[str]):
     for path in sorted(work.rglob("*")):
         if ".git" in path.parts or path.suffix.lower() not in exts or not path.is_file():
             continue
-        text = audit.read_text(path)
+        text = symbuild.read_text(path)
         if text is not None:
             yield f"{repo}/{path.relative_to(work).as_posix()}", text
 
@@ -212,7 +213,7 @@ def scan(w: deps.Walk, upstream: Path) -> Assets:
                 rss_texts[real] = text
 
     # Production .mmp of each resource file.
-    builder: dict[str, audit.Mmp] = {}
+    builder: dict[str, symbuild.Mmp] = {}
     unfetched_plugins: Counter = Counter()
     for repo, package in packages.items():
         for mmp in package.mmps:
@@ -249,7 +250,7 @@ def scan(w: deps.Walk, upstream: Path) -> Assets:
                 reached_sources.append(src)
     families: dict[str, list[str]] = defaultdict(list)
     for src in sorted(reached_sources):
-        text = audit.read_text(upstream / src)
+        text = symbuild.read_text(upstream / src)
         if not text:
             continue
         has_library = "RLibrary" in text
@@ -346,7 +347,7 @@ def scan(w: deps.Walk, upstream: Path) -> Assets:
                 for real in sorted(reals):
                     if looks_test(real):
                         continue
-                    mmp = audit.parse_mmp(upstream, real, loaded.index)
+                    mmp = symbuild.parse_mmp(upstream, real, loaded.index)
                     mmps.append((real, deps.mmp_state(mmp)))
         binaries = sorted(r for name, reals in loaded.by_name.items()
                           if name.startswith(tool) and name.endswith(".exe") for r in reals)
