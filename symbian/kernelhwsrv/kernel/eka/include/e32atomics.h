@@ -301,6 +301,43 @@ IMPORT_C TInt64		__e32_atomic_tas_ord64(volatile TAny* a, TInt64 t, TInt64 u, TI
 /*	Atomic operations on pointers
 	These are implemented as macro definitions over the 32 or 64 bit operations
 */
+#ifdef __AARCH64__	// NOON: pointers are 64-bit (ADR 0013). Descriptions are below
+#define	__e32_atomic_load_acq_ptr(a)		((TAny*)__e32_atomic_load_acq64(a))	// NOON:
+#define	__e32_atomic_store_rel_ptr(a,v)		((TAny*)__e32_atomic_store_rel64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_store_ord_ptr(a,v)		((TAny*)__e32_atomic_store_ord64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_swp_rlx_ptr(a,v)		((TAny*)__e32_atomic_swp_rlx64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_swp_acq_ptr(a,v)		((TAny*)__e32_atomic_swp_acq64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_swp_rel_ptr(a,v)		((TAny*)__e32_atomic_swp_rel64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_swp_ord_ptr(a,v)		((TAny*)__e32_atomic_swp_ord64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_cas_rlx_ptr(a,q,v)		(__e32_atomic_cas_rlx64(a,(TUint64*)(q),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_cas_acq_ptr(a,q,v)		(__e32_atomic_cas_acq64(a,(TUint64*)(q),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_cas_rel_ptr(a,q,v)		(__e32_atomic_cas_rel64(a,(TUint64*)(q),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_cas_ord_ptr(a,q,v)		(__e32_atomic_cas_ord64(a,(TUint64*)(q),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_add_rlx_ptr(a,v)		((TAny*)__e32_atomic_add_rlx64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_add_acq_ptr(a,v)		((TAny*)__e32_atomic_add_acq64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_add_rel_ptr(a,v)		((TAny*)__e32_atomic_add_rel64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_add_ord_ptr(a,v)		((TAny*)__e32_atomic_add_ord64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_and_rlx_ptr(a,v)		((TAny*)__e32_atomic_and_rlx64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_and_acq_ptr(a,v)		((TAny*)__e32_atomic_and_acq64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_and_rel_ptr(a,v)		((TAny*)__e32_atomic_and_rel64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_and_ord_ptr(a,v)		((TAny*)__e32_atomic_and_ord64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_ior_rlx_ptr(a,v)		((TAny*)__e32_atomic_ior_rlx64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_ior_acq_ptr(a,v)		((TAny*)__e32_atomic_ior_acq64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_ior_rel_ptr(a,v)		((TAny*)__e32_atomic_ior_rel64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_ior_ord_ptr(a,v)		((TAny*)__e32_atomic_ior_ord64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_xor_rlx_ptr(a,v)		((TAny*)__e32_atomic_xor_rlx64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_xor_acq_ptr(a,v)		((TAny*)__e32_atomic_xor_acq64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_xor_rel_ptr(a,v)		((TAny*)__e32_atomic_xor_rel64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_xor_ord_ptr(a,v)		((TAny*)__e32_atomic_xor_ord64(a,(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_axo_rlx_ptr(a,u,v)		((TAny*)__e32_atomic_axo_rlx64(a,(T_UintPtr)(u),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_axo_acq_ptr(a,u,v)		((TAny*)__e32_atomic_axo_acq64(a,(T_UintPtr)(u),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_axo_rel_ptr(a,u,v)		((TAny*)__e32_atomic_axo_rel64(a,(T_UintPtr)(u),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_axo_ord_ptr(a,u,v)		((TAny*)__e32_atomic_axo_ord64(a,(T_UintPtr)(u),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_tau_rlx_ptr(a,t,u,v)	((TAny*)__e32_atomic_tau_rlx64(a,(T_UintPtr)(t),(T_UintPtr)(u),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_tau_acq_ptr(a,t,u,v)	((TAny*)__e32_atomic_tau_acq64(a,(T_UintPtr)(t),(T_UintPtr)(u),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_tau_rel_ptr(a,t,u,v)	((TAny*)__e32_atomic_tau_rel64(a,(T_UintPtr)(t),(T_UintPtr)(u),(T_UintPtr)(v)))	// NOON:
+#define	__e32_atomic_tau_ord_ptr(a,t,u,v)	((TAny*)__e32_atomic_tau_ord64(a,(T_UintPtr)(t),(T_UintPtr)(u),(T_UintPtr)(v)))	// NOON:
+#else	// NOON:
 /*	IMPORT_C TAny*		__e32_atomic_load_acq_ptr(const volatile TAny* a);												*/
 #define	__e32_atomic_load_acq_ptr(a)		((TAny*)__e32_atomic_load_acq32(a))
 /*	IMPORT_C TAny*		__e32_atomic_store_rel_ptr(volatile TAny* a, const volatile TAny* v);							*/
@@ -371,6 +408,7 @@ IMPORT_C TInt64		__e32_atomic_tas_ord64(volatile TAny* a, TInt64 t, TInt64 u, TI
 #define	__e32_atomic_tau_rel_ptr(a,t,u,v)	((TAny*)__e32_atomic_tau_rel32(a,(T_UintPtr)(t),(T_UintPtr)(u),(T_UintPtr)(v)))
 /*	IMPORT_C TAny*		__e32_atomic_tau_ord_ptr(volatile TAny* a, const volatile TAny* t, T_UintPtr u, T_UintPtr v);	*/
 #define	__e32_atomic_tau_ord_ptr(a,t,u,v)	((TAny*)__e32_atomic_tau_ord32(a,(T_UintPtr)(t),(T_UintPtr)(u),(T_UintPtr)(v)))
+#endif	// NOON:
 
 /*	Miscellaneous utility functions
 */

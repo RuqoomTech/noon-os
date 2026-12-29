@@ -3616,7 +3616,7 @@ public:
 	@publishedPartner
 	@released
 	*/
-	typedef TBool(*THandler)(TUint32 aHeader,TUint32 aHeader2,const TUint32 aContext,const TUint32 a1,const TUint32 a2,const TUint32 a3,const TUint32 aExtra,const TUint32 aPc);
+	typedef TBool(*THandler)(TUint32 aHeader,TUint32 aHeader2,const TUint32 aContext,const TUint32 a1,const TUint32 a2,const T_UintPtr a3,const TUint32 aExtra,const TUint32 aPc);	// NOON: a3 was TUint32, but can be a pointer
 
 
 	/**
@@ -4059,6 +4059,19 @@ public:
 
 
 /**
+@internalComponent
+
+NOON: One 32-bit word of a trace record. Of an address, a 64-bit system records only the low
+half, which keeps the format of the records (ADR 0013).
+*/
+#ifdef __AARCH64__	// NOON: (ADR 0013)
+#define BTRACE_WORD(a)	((TUint32)(T_UintPtr)(a))	// NOON:
+#else	// NOON:
+#define BTRACE_WORD(a)	((TUint32)(a))	// NOON:
+#endif	// NOON:
+
+
+/**
 Output a trace record of the specified category.
 
 The trace record data is 0 bytes in size.
@@ -4091,7 +4104,7 @@ The trace record data is 4 bytes in size.
 */
 #define BTrace4(aCategory,aSubCategory,a1) \
 	BTrace::Out \
-		(BTRACE_HEADER(8,(aCategory),(aSubCategory)),(TUint32)(a1),0,0)
+		(BTRACE_HEADER(8,(aCategory),(aSubCategory)),BTRACE_WORD(a1),0,0)	// NOON:
 
 /**
 Output a trace record of the specified category.
@@ -4110,7 +4123,7 @@ The trace record data is 8 bytes in size.
 */
 #define BTrace8(aCategory,aSubCategory,a1,a2) \
 	BTrace::Out \
-		(BTRACE_HEADER(12,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),0)
+		(BTRACE_HEADER(12,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),0)	// NOON:
 
 /**
 Output a trace record of the specified category.
@@ -4130,7 +4143,7 @@ The trace record data is 12 bytes in size.
 */
 #define BTrace12(aCategory,aSubCategory,a1,a2,a3) \
 	BTrace::Out \
-		(BTRACE_HEADER(16,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),(TUint32)(a3))
+		(BTRACE_HEADER(16,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),BTRACE_WORD(a3))	// NOON:
 
 /**
 Output a trace record of the specified category.
@@ -4152,7 +4165,7 @@ Output a trace record of the specified category.
 */
 #define BTraceN(aCategory,aSubCategory,a1,a2,aData,aDataSize) \
 	BTrace::OutN \
-		(BTRACE_HEADER(12,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),aData,aDataSize)
+		(BTRACE_HEADER(12,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),aData,aDataSize)	// NOON:
 
 /**
 Output a trace record of the specified category.
@@ -4174,7 +4187,7 @@ multipart trace is generated. See TMultiPart.
 */
 #define BTraceBig(aCategory,aSubCategory,a1,aData,aDataSize) \
 	BTrace::OutBig \
-		(BTRACE_HEADER(8,(aCategory),(aSubCategory)),(TUint32)(a1),aData,(TInt)(aDataSize))
+		(BTRACE_HEADER(8,(aCategory),(aSubCategory)),BTRACE_WORD(a1),aData,(TInt)(aDataSize))	// NOON:
 
 
 
@@ -4211,7 +4224,7 @@ The trace record data is 4 bytes in size.
 */
 #define BTraceContext4(aCategory,aSubCategory,a1) \
 	BTrace::OutX \
-		(BTRACE_HEADER_C(8,(aCategory),(aSubCategory)),(TUint32)(a1),0,0)
+		(BTRACE_HEADER_C(8,(aCategory),(aSubCategory)),BTRACE_WORD(a1),0,0)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Context ID.
@@ -4230,7 +4243,7 @@ The trace record data is 8 bytes in size.
 */
 #define BTraceContext8(aCategory,aSubCategory,a1,a2) \
 	BTrace::OutX \
-		(BTRACE_HEADER_C(12,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),0)
+		(BTRACE_HEADER_C(12,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),0)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Context ID.
@@ -4250,7 +4263,7 @@ The trace record data is 12 bytes in size.
 */
 #define BTraceContext12(aCategory,aSubCategory,a1,a2,a3) \
 	BTrace::OutX \
-		(BTRACE_HEADER_C(16,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),(TUint32)(a3))
+		(BTRACE_HEADER_C(16,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),BTRACE_WORD(a3))	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Context ID.
@@ -4272,7 +4285,7 @@ Output a trace record of the specified category which also includes a Context ID
 */
 #define BTraceContextN(aCategory,aSubCategory,a1,a2,aData,aDataSize) \
 	BTrace::OutNX \
-		(BTRACE_HEADER_C(12,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),aData,aDataSize)
+		(BTRACE_HEADER_C(12,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),aData,aDataSize)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Context ID.
@@ -4294,7 +4307,7 @@ multipart trace is generated. See TMultiPart.
 */
 #define BTraceContextBig(aCategory,aSubCategory,a1,aData,aDataSize) \
 	BTrace::OutBig \
-		(BTRACE_HEADER_C(8,(aCategory),(aSubCategory)),(TUint32)(a1),aData,(TInt)(aDataSize))
+		(BTRACE_HEADER_C(8,(aCategory),(aSubCategory)),BTRACE_WORD(a1),aData,(TInt)(aDataSize))	// NOON:
 
 
 
@@ -4331,7 +4344,7 @@ The trace record data is 4 bytes in size.
 */
 #define BTracePc4(aCategory,aSubCategory,a1)	\
 	BTrace::Out \
-		(BTRACE_HEADER_P(8,(aCategory),(aSubCategory)),(TUint32)(a1),0,0)
+		(BTRACE_HEADER_P(8,(aCategory),(aSubCategory)),BTRACE_WORD(a1),0,0)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Program Counter value.
@@ -4350,7 +4363,7 @@ The trace record data is 8 bytes in size.
 */
 #define BTracePc8(aCategory,aSubCategory,a1,a2) \
 	BTrace::Out \
-		(BTRACE_HEADER_P(12,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),0)
+		(BTRACE_HEADER_P(12,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),0)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Program Counter value.
@@ -4370,7 +4383,7 @@ The trace record data is 12 bytes in size.
 */
 #define BTracePc12(aCategory,aSubCategory,a1,a2,a3) \
 	BTrace::Out \
-		(BTRACE_HEADER_P(16,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),(TUint32)(a3))
+		(BTRACE_HEADER_P(16,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),BTRACE_WORD(a3))	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Program Counter value.
@@ -4392,7 +4405,7 @@ Output a trace record of the specified category which also includes a Program Co
 */
 #define BTracePcN(aCategory,aSubCategory,a1,a2,aData,aDataSize) \
 	BTrace::OutN \
-		(BTRACE_HEADER_P(12,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),aData,aDataSize)
+		(BTRACE_HEADER_P(12,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),aData,aDataSize)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Program Counter value.
@@ -4414,7 +4427,7 @@ multipart trace is generated. See TMultiPart.
 */
 #define BTracePcBig(aCategory,aSubCategory,a1,aData,aDataSize) \
 	BTrace::OutBig \
-		(BTRACE_HEADER_P(8,(aCategory),(aSubCategory)),(TUint32)(a1),aData,(TInt)(aDataSize))
+		(BTRACE_HEADER_P(8,(aCategory),(aSubCategory)),BTRACE_WORD(a1),aData,(TInt)(aDataSize))	// NOON:
 
 
 
@@ -4454,7 +4467,7 @@ The trace record data is 4 bytes in size.
 */
 #define BTraceContextPc4(aCategory,aSubCategory,a1) \
 	BTrace::OutX \
-		(BTRACE_HEADER_CP(8,(aCategory),(aSubCategory)),(TUint32)(a1),0,0)
+		(BTRACE_HEADER_CP(8,(aCategory),(aSubCategory)),BTRACE_WORD(a1),0,0)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes
@@ -4474,7 +4487,7 @@ The trace record data is 8 bytes in size.
 */
 #define BTraceContextPc8(aCategory,aSubCategory,a1,a2) \
 	BTrace::OutX \
-		(BTRACE_HEADER_CP(12,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),0)
+		(BTRACE_HEADER_CP(12,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),0)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes
@@ -4495,7 +4508,7 @@ The trace record data is 12 bytes in size.
 */
 #define BTraceContextPc12(aCategory,aSubCategory,a1,a2,a3) \
 	BTrace::OutX \
-		(BTRACE_HEADER_CP(16,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),(TUint32)(a3))
+		(BTRACE_HEADER_CP(16,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),BTRACE_WORD(a3))	// NOON:
 
 /**
 Output a trace record of the specified category which also includes
@@ -4518,7 +4531,7 @@ Context ID and Program Counter values.
 */
 #define BTraceContextPcN(aCategory,aSubCategory,a1,a2,aData,aDataSize) \
 	BTrace::OutNX \
-		(BTRACE_HEADER_CP(12,(aCategory),(aSubCategory)),(TUint32)(a1),(TUint32)(a2),aData,aDataSize)
+		(BTRACE_HEADER_CP(12,(aCategory),(aSubCategory)),BTRACE_WORD(a1),BTRACE_WORD(a2),aData,aDataSize)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes
@@ -4541,7 +4554,7 @@ multipart trace is generated. See TMultiPart.
 */
 #define BTraceContextPcBig(aCategory,aSubCategory,a1,aData,aDataSize) \
 	BTrace::OutBig \
-		(BTRACE_HEADER_CP(8,(aCategory),(aSubCategory)),(TUint32)(a1),aData,(TInt)(aDataSize))
+		(BTRACE_HEADER_CP(8,(aCategory),(aSubCategory)),BTRACE_WORD(a1),aData,(TInt)(aDataSize))	// NOON:
 
 
 
@@ -4584,7 +4597,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFiltered8(aCategory,aSubCategory,aUid,a1) \
 	BTrace::OutFiltered \
-		(BTRACE_HEADER(12,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),0)
+		(BTRACE_HEADER(12,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),0)	// NOON:
 
 /**
 Output a trace record of the specified category.
@@ -4606,7 +4619,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFiltered12(aCategory,aSubCategory,aUid,a1,a2) \
 	BTrace::OutFiltered \
-		(BTRACE_HEADER(16,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),(TUint32)(a2))
+		(BTRACE_HEADER(16,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),BTRACE_WORD(a2))	// NOON:
 
 /**
 Output a trace record of the specified category.
@@ -4630,7 +4643,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFilteredN(aCategory,aSubCategory,aUid,a1,aData,aDataSize) \
 	BTrace::OutFilteredN \
-		(BTRACE_HEADER(12,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),aData,aDataSize)
+		(BTRACE_HEADER(12,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),aData,aDataSize)	// NOON:
 
 /**
 Output a trace record of the specified category.
@@ -4697,7 +4710,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFilteredContext8(aCategory,aSubCategory,aUid,a1) \
 	BTrace::OutFilteredX \
-		(BTRACE_HEADER_C(12,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),0)
+		(BTRACE_HEADER_C(12,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),0)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Context ID.
@@ -4719,7 +4732,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFilteredContext12(aCategory,aSubCategory,aUid,a1,a2) \
 	BTrace::OutFilteredX \
-		(BTRACE_HEADER_C(16,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),(TUint32)(a2))
+		(BTRACE_HEADER_C(16,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),BTRACE_WORD(a2))	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Context ID.
@@ -4743,7 +4756,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFilteredContextN(aCategory,aSubCategory,aUid,a1,aData,aDataSize) \
 	BTrace::OutFilteredNX \
-		(BTRACE_HEADER_C(12,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),aData,aDataSize)
+		(BTRACE_HEADER_C(12,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),aData,aDataSize)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Context ID.
@@ -4810,7 +4823,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFilteredPc8(aCategory,aSubCategory,aUid,a1) \
 	BTrace::OutFiltered \
-		(BTRACE_HEADER_P(12,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),0)
+		(BTRACE_HEADER_P(12,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),0)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Program Counter value.
@@ -4832,7 +4845,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFilteredPc12(aCategory,aSubCategory,aUid,a1,a2) \
 	BTrace::OutFiltered \
-		(BTRACE_HEADER_P(16,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),(TUint32)(a2))
+		(BTRACE_HEADER_P(16,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),BTRACE_WORD(a2))	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Program Counter value.
@@ -4856,7 +4869,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFilteredPcN(aCategory,aSubCategory,aUid,a1,aData,aDataSize) \
 	BTrace::OutFilteredN \
-		(BTRACE_HEADER_P(12,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),aData,aDataSize)
+		(BTRACE_HEADER_P(12,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),aData,aDataSize)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes a Program Counter value.
@@ -4926,7 +4939,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFilteredContextPc8(aCategory,aSubCategory,aUid,a1) \
 	BTrace::OutFilteredX \
-		(BTRACE_HEADER_CP(12,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),0)
+		(BTRACE_HEADER_CP(12,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),0)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes
@@ -4949,7 +4962,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFilteredContextPc12(aCategory,aSubCategory,aUid,a1,a2) \
 	BTrace::OutFilteredX \
-		(BTRACE_HEADER_CP(16,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),(TUint32)(a2))
+		(BTRACE_HEADER_CP(16,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),BTRACE_WORD(a2))	// NOON:
 
 /**
 Output a trace record of the specified category which also includes
@@ -4974,7 +4987,7 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 */
 #define BTraceFilteredContextPcN(aCategory,aSubCategory,aUid,a1,aData,aDataSize) \
 	BTrace::OutFilteredNX \
-		(BTRACE_HEADER_CP(12,(aCategory),(aSubCategory)),(TUint32)(aUid),(TUint32)(a1),aData,aDataSize)
+		(BTRACE_HEADER_CP(12,(aCategory),(aSubCategory)),(TUint32)(aUid),BTRACE_WORD(a1),aData,aDataSize)	// NOON:
 
 /**
 Output a trace record of the specified category which also includes
@@ -5010,9 +5023,9 @@ If the value of \a aUid is not contained in the secondary filter then the trace 
 inline TUint8* BTrace::NextRecord(TAny* aCurrentRecord)
 	{
 	TUint size = ((TUint8*)aCurrentRecord)[ESizeIndex];
-	*(TUint*)&aCurrentRecord += 3;
-	*(TUint*)&aCurrentRecord += size;
-	*(TUint*)&aCurrentRecord &= ~3;
+	*(T_UintPtr*)&aCurrentRecord += 3;	// NOON: was TUint*, the low half of the pointer
+	*(T_UintPtr*)&aCurrentRecord += size;	// NOON: was TUint*, the low half of the pointer
+	*(T_UintPtr*)&aCurrentRecord &= ~3;	// NOON: was TUint*, the low half of the pointer
 	return (TUint8*)aCurrentRecord;
 	}
 

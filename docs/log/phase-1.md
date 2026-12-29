@@ -2,6 +2,29 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 1.4a, the shared nanokernel code compiles for AArch64. Task 1.4 is
+  split: 1.4b writes the notes on 64-bit problems.
+  - Types, trace records and pointer warnings: ADR 0013.
+  - New header `include/nkern/aarch64/nk_plat.h`. Eleven Symbian files changed, listed in
+    `UPSTREAM.md`.
+  - `generate.py` gained `--debug`, which writes `out/virt-debug/`. A cut pointer stops the
+    build, except in the files listed in `noon/build/known-warnings.txt`. CI now compiles
+    the shared files, release and debug, where it only did a dry run before.
+  - Findings:
+    - The trace code passed a data pointer through a 32-bit argument.
+    - Two places changed only the low half of a pointer, through a cast that no warning
+      catches: `BTrace::NextRecord`, and the last part of a long trace in `nkerns.cpp`.
+    - `gcc.h` defined `__i386` for every processor. It no longer does on AArch64.
+    - `SSecureId` and `SVendorId` in `e32cmn.inl` return a reference to a temporary, in
+      32-bit builds too. Symbian's own bug; left for Phase 3.
+  - Check: the six files compile, release and debug, with no other warnings. They lack 26
+    and 30 symbols, as the map says. For 32-bit x86 the 12 object files are the same byte
+    for byte before and after. For ARM the preprocessed text differs only in the lines
+    changed on purpose, whose types are the same there. Eleven deliberate breakages each
+    stop the build. 70 tests pass. The kernelhwsrv audit was regenerated: one more header
+    and one more export.
+  - Not covered: no AArch64 code has run yet, and the ARM files were not compiled.
+  - Next: task 1.4b.
 - 2026-12-29 — Task 1.3b, the build generator.
   - `noon/build/generate.py` reads the board's `bld.inf` and the nanokernel's `.mmp` files
     and writes `out/virt/build.ninja`. A missing source stops it, unless `--allow-missing`

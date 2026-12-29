@@ -6208,13 +6208,13 @@ User::Leave(..) was called. */
 @publishedAll
 @released
 */
-GLREF_C TAny* operator new(TUint aSize) __NO_THROW;
+GLREF_C TAny* operator new(T_Size aSize) __NO_THROW;	// NOON: was TUint
 
 /**
 @publishedAll
 @released
 */
-GLREF_C TAny* operator new(TUint aSize,TUint anExtraSize) __NO_THROW;
+GLREF_C TAny* operator new(T_Size aSize,TUint anExtraSize) __NO_THROW;	// NOON: was TUint
 
 /**
 @publishedAll
@@ -6227,7 +6227,7 @@ GLREF_C void operator delete(TAny* aPtr) __NO_THROW;
 @publishedAll
 @released
 */
-GLREF_C TAny* operator new[](TUint aSize) __NO_THROW;
+GLREF_C TAny* operator new[](T_Size aSize) __NO_THROW;	// NOON: was TUint
 
 /**
 @publishedAll
@@ -6244,7 +6244,7 @@ GLREF_C void operator delete[](TAny* aPtr) __NO_THROW;
 @publishedAll
 @released
 */
-inline TAny* operator new(TUint aSize, TAny* aBase) __NO_THROW;
+inline TAny* operator new(T_Size aSize, TAny* aBase) __NO_THROW;	// NOON: was TUint
 
 /**
 @publishedAll
@@ -6257,7 +6257,7 @@ inline void operator delete(TAny* aPtr, TAny* aBase) __NO_THROW;
 @publishedAll
 @released
 */
-inline TAny* operator new[](TUint aSize, TAny* aBase) __NO_THROW;
+inline TAny* operator new[](T_Size aSize, TAny* aBase) __NO_THROW;	// NOON: was TUint
 
 /**
 @publishedAll

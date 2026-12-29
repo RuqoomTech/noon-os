@@ -43,4 +43,5 @@ Symbian has two nanokernels: `nkern` for one core and `nkernsmp` for several.
 ## Consequences
 
 - Task 1.3 builds `nkern.mmp` and `nk_exe.mmp` with an AArch64 branch.
-- Task 1.4 creates the header folders, and task 1.5 the code folders.
+- Task 1.4 creates `include/nkern/aarch64/`. Task 1.5 creates `include/kernel/aarch64/`
+  (changed by ADR 0013) and the code folders.

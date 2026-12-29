@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write a Ninja build for a board from Symbian's own build files (task 1.3b).
+"""Write a Ninja build for a board from Symbian's own build files (tasks 1.3b and 1.4a).
 
 Reads the board's bld.inf, the .mmp files it lists and the .mmh files they include, and
 writes out/<board>/build.ninja. Anything it does not understand stops it with an error.
@@ -7,6 +7,7 @@ writes out/<board>/build.ninja. Anything it does not understand stops it with an
 Usage, from anywhere:
     py -3 noon/build/generate.py                  # stops if a source is missing
     py -3 noon/build/generate.py --allow-missing  # lists what is missing and goes on
+    py -3 noon/build/generate.py --debug          # Symbian's debug build, in out/virt-debug/
 Then, from the repo root:
     ninja -f out/virt/build.ninja                 # everything
     ninja -f out/virt/build.ninja ready           # only the sources that exist
@@ -35,8 +36,8 @@ KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's he
 
 DEFINES = ["AARCH64"]  # what the .mmp files test, as MARM and X86 were for ARM and x86
 
-# The options the trial compiles of task 1.2 used, plus -mstrict-align from task 1.1.
-# Task 1.4 decides the warnings.
+KNOWN_WARNINGS = "noon/build/known-warnings.txt"
+
 COMMON_FLAGS = [
     "--target=aarch64-none-elf",
     "-mcpu=cortex-a55",  # ADR 0010
@@ -47,14 +48,32 @@ COMMON_FLAGS = [
     "-O2",
     "-g",
     "-Wall",
-    # Symbian's build passed the first three for x86 with GCC, with __X86__ as the fourth.
+    # Symbian's build passed these for x86 with GCC, with __X86__ as the fourth.
     "-D__SYMBIAN32__",
     "-D__EPOC32__",
     "-D__GCC32__",
     "-D__AARCH64__",
-    "-DNDEBUG",
 ]
-CXX_FLAGS = ["-std=gnu++98", "-fms-extensions", "-fno-exceptions", "-fno-rtti"]
+# The debug build adds Symbian's assertions and trace records. The code is optimised the
+# same way in both, so that a fault shows up in both.
+VARIANT_FLAGS = {"release": ["-DNDEBUG"], "debug": ["-D_DEBUG"]}
+CXX_FLAGS = [
+    "-std=gnu++98",
+    "-fms-extensions",
+    "-fno-exceptions",
+    "-fno-rtti",
+    "-fno-strict-aliasing",  # Symbian code reads and writes objects through other types
+    "-DGCC4_OR_LATER",  # gcc.h: EXPORT_C sets the visibility; dllexport is for Windows only
+    "-Wno-invalid-offsetof",  # Symbian takes offsets in classes with a base class
+    "-Wno-unused-private-field",  # spare fields, kept for compatibility
+    f"--warning-suppression-mappings={KNOWN_WARNINGS}",
+    # A pointer cut to 32 bits, or a 32-bit number made into a pointer (ADR 0013)
+    "-Werror=shorten-64-to-32",
+    "-Werror=pointer-to-int-cast",
+    "-Werror=void-pointer-to-int-cast",
+    "-Werror=int-to-pointer-cast",
+    "-Werror=int-to-void-pointer-cast",
+]
 PREINCLUDE = "epoc32/include/gcc.h"  # Symbian's header for GCC, included before every C++ file
 RULES = {".cpp": "cxx", ".s": "as"}  # by lower-case extension
 
@@ -64,6 +83,7 @@ class Plan:
     """Everything the Ninja file says. Paths are relative to the repo root."""
 
     out: str  # e.g. "out/virt"
+    variant: str = "release"  # a key of VARIANT_FLAGS
     libs: list[symbuild.ExactMmp] = field(default_factory=list)
     exports: dict[str, str] = field(default_factory=dict)  # epoc32 path -> source file
     missing_sources: list[str] = field(default_factory=list)
@@ -98,14 +118,15 @@ def read_bld_inf(root: Path, inf: str, index: symbuild.FileIndex, defines: list[
     return exports
 
 
-def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str = KERNEL) -> Plan:
+def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str = KERNEL,
+              variant: str = "release") -> Plan:
     index = index_files(root, [kernel, board])
     read_bld_inf(root, f"{kernel}/bld.inf", index, defines)
     mmps = read_bld_inf(root, f"{board}/bld.inf", index, defines).mmps
     if not mmps:
         raise BuildFileError(f"{board}/bld.inf: lists no .mmp files")
 
-    plan = Plan(out)
+    plan = Plan(out, variant)
     for path, source in index.exact.items():
         if path.startswith("epoc32/"):
             if len(index.folded[path.lower()]) > 1:  # they would overwrite each other on Windows
@@ -149,6 +170,7 @@ def command(*words: str | Path) -> str:
 
 def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
     out = plan.out
+    common = COMMON_FLAGS + VARIANT_FLAGS[plan.variant]
 
     def built(folder: str) -> str:
         return f"{out}/{folder}" if folder.startswith("epoc32/") else folder
@@ -163,13 +185,13 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         "  description = EXPORT headers",
         "  restat = 1",
         "rule cxx",
-        f"  command = {command(tools['clang'], *COMMON_FLAGS, *CXX_FLAGS, '-include', f'{out}/{PREINCLUDE}')}"
+        f"  command = {command(tools['clang'], *common, *CXX_FLAGS, '-include', f'{out}/{PREINCLUDE}')}"
         " $flags -MMD -MF $out.d -c $in -o $out",
         "  description = CXX $in",
         "  depfile = $out.d",
         "  deps = gcc",
         "rule as",
-        f"  command = {command(tools['clang'], *COMMON_FLAGS)} $flags -MMD -MF $out.d -c $in -o $out",
+        f"  command = {command(tools['clang'], *common)} $flags -MMD -MF $out.d -c $in -o $out",
         "  description = AS $in",
         "  depfile = $out.d",
         "  deps = gcc",
@@ -198,7 +220,8 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
             if source not in lib.absent:
                 ready.append(esc(obj))
             rule = RULES[PurePosixPath(source).suffix.lower()]
-            lines += [f"build {esc(obj)}: {rule} {esc(source)} || headers", f"  flags = ${name}_flags"]
+            needs = f" | {KNOWN_WARNINGS}" if rule == "cxx" else ""
+            lines += [f"build {esc(obj)}: {rule} {esc(source)}{needs} || headers", f"  flags = ${name}_flags"]
         lines.append(f"build {esc(f'{out}/{lib.target}')}: ar " + " $\n    ".join(objects))
     lines += [
         "",
@@ -275,6 +298,7 @@ def main() -> int:
     parser.add_argument("--board", default="noon/baseport/virt", help="folder with bld.inf and variant.mmh")
     parser.add_argument("--allow-missing", action="store_true",
                         help="go on when sources or include folders are missing")
+    parser.add_argument("--debug", action="store_true", help="write the debug build")
     parser.add_argument("--copy-exports", type=Path, metavar="LIST", help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
@@ -282,7 +306,8 @@ def main() -> int:
             copy_exports(REPO, args.copy_exports)
             return 0
         board = symbuild.norm(args.board)
-        plan = make_plan(REPO, board, f"out/{PurePosixPath(board).name}", DEFINES)
+        out = f"out/{PurePosixPath(board).name}" + ("-debug" if args.debug else "")
+        plan = make_plan(REPO, board, out, DEFINES, variant="debug" if args.debug else "release")
         for title, items in (("Missing source files", plan.missing_sources),
                              ("Missing include folders", plan.missing_folders)):
             if items:

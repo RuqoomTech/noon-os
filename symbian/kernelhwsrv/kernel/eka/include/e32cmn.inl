@@ -18,7 +18,7 @@
 #ifndef __PLACEMENT_NEW_INLINE
 #define __PLACEMENT_NEW_INLINE
 // Global placement operator new
-inline TAny* operator new(TUint /*aSize*/, TAny* aBase) __NO_THROW
+inline TAny* operator new(T_Size /*aSize*/, TAny* aBase) __NO_THROW	// NOON: was TUint
 	{return aBase;}
 
 // Global placement operator delete
@@ -29,7 +29,7 @@ inline void operator delete(TAny* /*aPtr*/, TAny* /*aBase*/) __NO_THROW
 #ifndef __PLACEMENT_VEC_NEW_INLINE
 #define __PLACEMENT_VEC_NEW_INLINE
 // Global placement operator new[]
-inline TAny* operator new[](TUint /*aSize*/, TAny* aBase) __NO_THROW
+inline TAny* operator new[](T_Size /*aSize*/, TAny* aBase) __NO_THROW	// NOON: was TUint
 	{return aBase;}
 
 // Global placement operator delete[]

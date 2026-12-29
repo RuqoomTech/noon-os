@@ -218,6 +218,13 @@
 #endif
 
 
+#if defined(__AARCH64__)	// NOON: AArch64 port (ADR 0011)
+# define __NAKED__	// NOON: unused, as on X86 with GCC; assembly is in .S files
+# define __MINIMUM_MACHINE_CODE__	// NOON: use the C++ versions
+# define __CPU_AARCH64	// NOON:
+#endif	// NOON:
+
+
 #if defined(__MARM__)
 #ifndef __NAKED__ // should be defined in prefix file
 	#ifndef __GCCXML__
@@ -655,6 +662,11 @@
 #endif
 
 #endif	// __CPU_X86
+
+#ifdef	__CPU_AARCH64	// NOON: AArch64 port (ADR 0011)
+// NOON: Causes exception. 0xff is the number X86 uses.
+#define	__crash()						asm("brk #0xff " : : : "memory")	// NOON:
+#endif	// NOON: __CPU_AARCH64
 
 #ifdef __GCC32__
 #define PRECOND_FUNCTION_CALLER		((TLinAddr)__builtin_return_address(0))

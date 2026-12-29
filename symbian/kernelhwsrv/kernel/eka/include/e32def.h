@@ -551,7 +551,11 @@ typedef unsigned short int TUint16;
 32-bit signed integer type, used in Symbian OS to mean a 32-bit
 signed integer, independent of the implementation.
 */
+#ifdef __AARCH64__	// NOON: long is 64-bit (ADR 0013)
+typedef int TInt32;	// NOON:
+#else	// NOON:
 typedef long int TInt32;
+#endif	// NOON:
 
 
 
@@ -562,8 +566,13 @@ typedef long int TInt32;
 
 A signed integer type of the same size as a pointer.
 */
+#ifdef __AARCH64__	// NOON: 64-bit pointers (ADR 0013)
+typedef long int T_IntPtr;	// NOON:
+typedef long int TIntPtr;	// NOON:
+#else	// NOON:
 typedef TInt32 T_IntPtr;
 typedef TInt32 TIntPtr;
+#endif	// NOON:
 
 
 
@@ -575,7 +584,11 @@ typedef TInt32 TIntPtr;
 32-bit unsigned integer type; used in Symbian OS to mean a 32-bit
 unsigned integer, independent of the implementation.
 */
+#ifdef __AARCH64__	// NOON: long is 64-bit (ADR 0013)
+typedef unsigned int TUint32;	// NOON:
+#else	// NOON:
 typedef unsigned long int TUint32;
+#endif	// NOON:
 
 
 
@@ -586,8 +599,26 @@ typedef unsigned long int TUint32;
 
 An unsigned integer type of the same size as a pointer.
 */
+#ifdef __AARCH64__	// NOON: 64-bit pointers (ADR 0013)
+typedef unsigned long int T_UintPtr;	// NOON:
+typedef unsigned long int TUintPtr;	// NOON:
+#else	// NOON:
 typedef TUint32 T_UintPtr;
 typedef TUint32 TUintPtr;
+#endif	// NOON:
+
+
+/**
+@internalTechnology
+
+NOON: The type the compiler requires for the first parameter of operator new. It is TUint
+where pointers are 32-bit, as Symbian had it, and 64-bit on AArch64.
+*/
+#ifdef __AARCH64__	// NOON: (ADR 0013)
+typedef unsigned long int T_Size;	// NOON:
+#else	// NOON:
+typedef unsigned int T_Size;	// NOON:
+#endif	// NOON:
 
 
 

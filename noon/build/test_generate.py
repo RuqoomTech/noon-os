@@ -6,6 +6,7 @@ The tests on the real nanokernel compare what is read with docs/research/nanoker
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -91,6 +92,50 @@ class NanokernelTest(unittest.TestCase):
             self.assertIn(f"out/test/{lib.target}: ar", run.stdout)
 
 
+class WarningTest(unittest.TestCase):
+    """What the compiler must refuse, with the real options and headers."""
+
+    HEAD = "#include <e32cmn.h>\n#include <e32atomics.h>\n#include <e32btrace.h>\n"
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.root = Path(cls.tmp.name)
+        cls.clang = generate.find_tools(["clang"])["clang"]
+        plan = generate.make_plan(REPO, BOARD, "out/x", generate.DEFINES)
+        for path, source in plan.exports.items():
+            (cls.root / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO / source, cls.root / path)
+
+    def compile(self, code: str) -> subprocess.CompletedProcess[str]:
+        test = self.root / "test.cpp"
+        test.write_text(self.HEAD + code, encoding="utf-8")
+        top = self.root / "epoc32/include"
+        return subprocess.run(
+            [str(self.clang), *generate.COMMON_FLAGS, *generate.VARIANT_FLAGS["debug"], *generate.CXX_FLAGS,
+             "-D__KERNEL_MODE__", "-include", str(self.root / generate.PREINCLUDE),
+             f"-I{top}", f"-I{top}/platform", "-fsyntax-only", str(test)],
+            cwd=REPO, capture_output=True, text=True)
+
+    def test_good_code_gives_no_warnings(self) -> None:
+        run = self.compile("TUint32 Low(TAny* a) { return (TUint32)(T_UintPtr)a; }\n"
+                           "TAny* Swap(TAny** a) { return __e32_atomic_swp_ord_ptr(a, 0); }\n"
+                           "void Trace(TAny* a) { BTrace4(0, 0, a); }\n")
+        self.assertEqual((run.returncode, run.stderr), (0, ""))
+
+    def test_a_cut_pointer_is_an_error(self) -> None:
+        for code in ("TUint32 F(TAny* a) { return (TUint32)a; }",
+                     "TInt F(TInt64* a) { return (TInt)a; }",
+                     "TUint32 F(TLinAddr a) { return a; }",
+                     "TAny* F(TInt a) { return (TAny*)a; }",
+                     "TInt64* F(TUint32 a) { return (TInt64*)a; }"):
+            with self.subTest(code=code):
+                run = self.compile(code + "\n")
+                self.assertNotEqual(run.returncode, 0)
+                self.assertRegex(run.stderr, r"error: .*\[-Werror,-W(shorten-64-to-32|.*-cast)\]")
+
+
 class SmallTreeTest(unittest.TestCase):
     """A made-up package and board, to change one thing at a time."""
 
@@ -123,9 +168,15 @@ class SmallTreeTest(unittest.TestCase):
         self.assertEqual((plan.missing_sources, plan.missing_folders), ([], []))
         self.assertEqual(plan.exports, {"epoc32/include/platform/sub/a.h": "kern/inc/a.h"})
         text = generate.ninja_text(plan, TOOLS)
-        self.assertIn("build out/b/obj/x/kern/a.cpp.o: cxx kern/a.cpp || headers\n", text)
+        self.assertIn("build out/b/obj/x/kern/a.cpp.o: cxx kern/a.cpp | noon/build/known-warnings.txt || headers\n", text)
         self.assertIn("build out/b/obj/x/kern/b.S.o: as kern/b.S || headers\n", text)
         self.assertIn("-Iout/b/epoc32/include/platform/sub", text)
+        self.assertIn(" -DNDEBUG ", text)
+
+    def test_debug_build(self) -> None:
+        plan = generate.make_plan(self.root, "board", "out/b-debug", [], kernel="kern", variant="debug")
+        text = generate.ninja_text(plan, TOOLS)
+        self.assertEqual((text.count(" -D_DEBUG"), text.count("NDEBUG")), (2, 0))  # C++ and assembly
 
     def test_missing_files_are_listed_and_left_out_of_ready(self) -> None:
         (self.root / "kern/b.S").unlink()

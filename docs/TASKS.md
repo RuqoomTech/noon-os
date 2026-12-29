@@ -84,27 +84,29 @@ lists the same sources as docs/research/nanokernel-map.md. Compiling comes in ta
 
 ---
 
-## Task 1.4 — Shared nanokernel code compiles
+## Task 1.4a — Shared nanokernel code compiles
+
+Done, 2026-12-29. Task 1.4 was split in two; see `docs/log/phase-1.md`.
+
+---
+
+## Task 1.4b — Notes on 64-bit problems
 
 ```
-Task 1.4: compile the shared code. Follow CLAUDE.md. Split into lettered parts if it does
-not fit one sitting.
+Task 1.4b: write down the 64-bit problems. Follow CLAUDE.md. Change nothing under symbian/.
 
-Goal: the processor-independent nanokernel files compile for AArch64.
+Goal: know roughly how big Phase 3 is.
 
-Deliver:
-- the 64-bit types: T_UintPtr and TUintPtr become 64-bit for AArch64, and TInt32 and
-  TUint32, which are "long" types today, stay 32-bit (e32def.h);
-- AArch64 versions of the headers the nanokernel includes;
-- the *_MACHINE_CODED__ switches left undefined in the AArch64 nk_plat.h, as x86 does, so
-  the shared C++ is used; __MINIMUM_MACHINE_CODE__ defined for the code outside nkern;
-- fixes in shared files, each marked // NOON:, with -Wshorten-64-to-32 and the
-  pointer-cast warnings turned on;
-- docs/research/lp64-notes.md: each kind of 64-bit problem found, how it was fixed, and
-  roughly how often it occurs. This is what tells us how big Phase 3 is.
+Deliver docs/research/lp64-notes.md:
+- each kind of 64-bit problem found in task 1.4a, with an example and how it was fixed;
+- the kinds the compiler does not warn about, and how to search for them;
+- roughly how often each kind occurs in the shared code of kernel/, euser/ and common/.
+  Most of it does not parse for AArch64 yet. Use a scratch copy with the headers patched
+  far enough, and say which files could not be counted;
+- what must be redesigned rather than fixed, such as message arguments (TIpcArgs,
+  RMessage2) and RArray<TInt>.
 
-Check: Ninja compiles every shared file with no errors, and the ARM and x86 branches of
-the changed headers are untouched.
+Check: every number can be produced again by a command given in the notes.
 ```
 
 ---

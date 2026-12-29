@@ -270,7 +270,7 @@ void NKern::MoveUserModeCallbacks(NThreadBase* aDestThread, NThreadBase* aSrcThr
 	TUserModeCallback* sourceListStart = aSrcThread->iUserModeCallbacks;
 	aSrcThread->iUserModeCallbacks = (TUserModeCallback*)1;
 	NKern::Unlock();
-	__NK_ASSERT_DEBUG(((TUint)sourceListStart & 3) == 0);  // check this only gets called once per thread
+	__NK_ASSERT_DEBUG(((T_UintPtr)sourceListStart & 3) == 0);  // check this only gets called once per thread	// NOON: was TUint
 
 	if (sourceListStart == NULL)
 		return;
@@ -281,7 +281,7 @@ void NKern::MoveUserModeCallbacks(NThreadBase* aDestThread, NThreadBase* aSrcThr
 
 	NKern::Lock();
 	TUserModeCallback* destListStart = aDestThread->iUserModeCallbacks;
-	__NK_ASSERT_DEBUG(((TUint)destListStart & 3) == 0);
+	__NK_ASSERT_DEBUG(((T_UintPtr)destListStart & 3) == 0);	// NOON: was TUint
 	sourceListEnd->iNext = destListStart;
 	aDestThread->iUserModeCallbacks = sourceListStart;
 	NKern::Unlock();
@@ -361,14 +361,14 @@ TBool BTrace::DoOutBig(TUint32 a0, TUint32 a1, const TAny* aData, TInt aDataSize
 		{
 		a0 += aDataSize;
 		TUint32 a2 = 0;
-		TUint32 a3 = 0;
+		T_UintPtr a3 = 0;	// NOON: was TUint32, but can hold a pointer
 		if(aDataSize)
 			{
 			a2 = *((TUint32*&)aData)++; // first 4 bytes into a2
 			if(aDataSize>=4 && aDataSize<=8)
 				a3 = *(TUint32*)aData; // only 4 more bytes, so pass by value, not pointer
 			else
-				a3 = (TUint32)aData;
+				a3 = (T_UintPtr)aData;	// NOON: was TUint32
 			}
 		return traceData.iHandler(a0,0,aContext,a1,a2,a3,0,aPc);
 		}
@@ -388,9 +388,9 @@ TBool BTrace::DoOutBig(TUint32 a0, TUint32 a1, const TAny* aData, TInt aDataSize
 		else
 			header2 = BTrace::EMultipartLast;
 		if(size<=4)
-			*(TUint32*)&aData = *(TUint32*)aData; // 4 bytes or less are passed by value, not pointer
+			aData = (const TAny*)(T_UintPtr)*(TUint32*)aData; // NOON: wrote only the low half of aData. 4 bytes or less are passed by value, not pointer
 
-		TBool result = traceData.iHandler(a0+size,header2,aContext,aDataSize,a1,(TUint32)aData,traceId,aPc);
+		TBool result = traceData.iHandler(a0+size,header2,aContext,aDataSize,a1,(T_UintPtr)aData,traceId,aPc);	// NOON: was TUint32
 		if(!result)
 			return result;
 

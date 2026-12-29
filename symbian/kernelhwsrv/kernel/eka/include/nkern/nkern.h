@@ -917,14 +917,18 @@ public:
 		{ return __e32_atomic_cas_ord8(&aPtr, (TUint8*)&aExpected, (TUint8)aNew); }
 	inline static TBool CompareAndSwap16(TUint16& aPtr, TUint16 aExpected, TUint16 aNew)	/**< @internalComponent */
 		{ return __e32_atomic_cas_ord16(&aPtr, (TUint16*)&aExpected, (TUint16)aNew); }
+#ifndef __AARCH64__	// NOON: TUint32 is TUint there, so the next overload is the same (ADR 0013)
 	inline static TUint32 SafeSwap(TUint32 aNewValue, TUint32& aPtr)						/**< @internalComponent */
 		{ return __e32_atomic_swp_ord32(&aPtr, aNewValue); }
+#endif	// NOON:
 	inline static TUint SafeSwap(TUint aNewValue, TUint& aPtr)								/**< @internalComponent */
 		{ return __e32_atomic_swp_ord32(&aPtr, aNewValue); }
 	inline static TInt SafeSwap(TInt aNewValue, TInt& aPtr)									/**< @internalComponent */
 		{ return __e32_atomic_swp_ord32(&aPtr, aNewValue); }
+#ifndef __AARCH64__	// NOON: TUint32 is TUint there, so the next overload is the same (ADR 0013)
 	inline static TBool CompareAndSwap(TUint32& aPtr, TUint32 aExpected, TUint32 aNew)		/**< @internalComponent */
 		{ return __e32_atomic_cas_ord32(&aPtr, &aExpected, aNew); }
+#endif	// NOON:
 	inline static TBool CompareAndSwap(TUint& aPtr, TUint aExpected, TUint aNew)			/**< @internalComponent */
 		{ return __e32_atomic_cas_ord32(&aPtr, (TUint32*)&aExpected, (TUint32)aNew); }
 	inline static TBool CompareAndSwap(TInt& aPtr, TInt aExpected, TInt aNew)				/**< @internalComponent */

@@ -25,7 +25,7 @@
 #ifndef __GCC32__
 #error Unexpected include of GCC header
 #endif
-#ifndef __X86__
+#if !defined(__X86__) && !defined(__AARCH64__)	// NOON: AArch64 port (ADR 0011)
 #error GCC header untested on non-X86 platforms
 #endif
 
@@ -94,7 +94,7 @@ typedef va_list __e32_va_list;
 #define __GNUC__ 3
 #endif
 
-#ifndef __i386
+#if !defined(__i386) && !defined(__AARCH64__)	// NOON: not on AArch64
 #define __i386
 #endif
 

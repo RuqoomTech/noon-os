@@ -1,7 +1,8 @@
 # Nanokernel map
 
 What must be written to run the Symbian nanokernel on AArch64. Task 1.2, 2026-12-26.
-Nothing under `symbian/` was changed.
+Nothing under `symbian/` was changed. Task 1.4a has since moved some lines in the shared
+headers, so a line number there can be off by up to about 40.
 
 Paths are relative to `symbian/kernelhwsrv/kernel/eka/`, except the test program's, which
 are relative to `symbian/kernelhwsrv/kerneltest/e32test/nkernsa/`. In the function tables
@@ -637,8 +638,9 @@ work without it.
 
 ## 64-bit problems found so far
 
-From trial compiles for AArch64 with scratch copies of the headers. Task 1.4 does the real
-work.
+From trial compiles for AArch64 with scratch copies of the headers. Task 1.4a fixed those in
+the shared nanokernel files ([ADR 0013](../decisions/0013-lp64-types.md)). `e32cmn.inl`, the
+test program and `TRomHeader` remain.
 
 - **`TInt32` and `TUint32` are `long` types** (`include/e32def.h:554` and `578`), so they
   become 64-bit on AArch64. They must become `int` types. `T_UintPtr` and `TUintPtr`

@@ -104,7 +104,7 @@ The test fixes are small `// NOON:` edits, made when Phase 2 first builds `e32te
 
 ### 5. Unresolved includes point to other packages
 
-821 includes do not resolve inside kernelhwsrv. The most common fall into five groups.
+822 includes do not resolve inside kernelhwsrv. The most common fall into five groups.
 (Task 0.3c-2 made `.mmh` paths resolve relative to the `.mmh` file, as Raptor does.
 That moved 2 includes, in the SD card reference driver and the emulator memory model,
 from resolved by accident to unresolved; the count was 819 before.)
@@ -156,7 +156,7 @@ Do not edit this section by hand; rerun the tool.
 | --- | --- |
 | `.cpp` | 1968 |
 | `.mmp` | 1290 |
-| `.h` | 1112 |
+| `.h` | 1113 |
 | `.def` | 503 |
 | `.cia` | 159 |
 | `.bat` | 155 |
@@ -170,7 +170,7 @@ Do not edit this section by hand; rerun the tool.
 | `.pl` | 37 |
 | `.mmh` | 33 |
 | `.iby` | 31 |
-| total | 5982 |
+| total | 5983 |
 
 ### Includes
 
@@ -182,9 +182,9 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
-| unresolved | 821 | not in this package (another package, or the baseport) |
+| unresolved | 822 | not in this package (another package, or the baseport) |
 
-bld.inf exports parsed: 654; skipped: 0. .mmp files: 1290. Compiled files outside any .mmp: 103 (their includes are resolved against the exported headers only).
+bld.inf exports parsed: 655; skipped: 0. .mmp files: 1290. Compiled files outside any .mmp: 103 (their includes are resolved against the exported headers only).
 
 Examples, case_only (first 15):
 
@@ -280,7 +280,7 @@ Most-included unresolved headers (top 40):
 | `stddef.h` | 4 |
 | `plat_priv.h` | 4 |
 | `nwdl.h` | 4 |
-| `ctype.h` | 4 |
+| `nk_cpu.h` | 4 |
 
 Unknown .mmp include variables (defined outside this package): `AsspNKernIncludePath`, `VariantMediaDefIncludePath`, `VariantNKernIncludePath`, `VariantReplacementUtilsPath`, `inc`, `specific`, `traces`, `traces_usbcc`
 
@@ -292,8 +292,8 @@ All architectures. An `asm` statement is roughly one hand-written instruction (a
 
 | Construct | Occurrences | Files |
 | --- | --- | --- |
-| `__NAKED__` | 4157 | 186 |
-| `asm` / `__asm` statements | 36884 | 233 |
+| `__NAKED__` | 4158 | 186 |
+| `asm` / `__asm` statements | 36885 | 233 |
 | `.cia` files | 159 | 159 |
 | `#pragma arm` / `thumb` | 1 | |
 | armcc keywords (`__value_in_regs`, `__packed`, `__swi`, ...) | 7 | |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3015 | 2449 | 6458 | 39 | 820 | 3303 |
+| generic | 3016 | 2450 | 6459 | 39 | 820 | 3304 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 118 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -315,7 +315,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
-| `TLinAddr` / `TPhysAddr` uses | 4929 | 419 |
+| `TLinAddr` / `TPhysAddr` uses | 4930 | 420 |
 | pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 926 | 172 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
@@ -328,7 +328,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kernel/eka/nkern` | 2952 | 13 | 35 |
 | `kernel/eka/kernel` | 2726 | 36 | 210 |
 | `kernel/eka/memmodel` | 1511 | 72 | 2239 |
-| `kernel/eka/include` | 1546 | 16 | 1100 |
+| `kernel/eka/include` | 1548 | 16 | 1101 |
 | `kerneltest/e32test/mmu` | 1532 | 21 | 181 |
 | `kerneltest/e32test/defrag` | 1310 | 2 | 63 |
 | `kernel/eka/klib` | 1090 | 0 | 0 |
@@ -372,7 +372,7 @@ Score = 3 x RVCT constructs + 2 x pointer casts + case-only/backslash includes.
 
 ### License headers
 
-EPL v1.0 header (first 40 lines): 5013 files. Source files with another copyright: 62. Source files with no header: 0.
+EPL v1.0 header (first 40 lines): 5014 files. Source files with another copyright: 62. Source files with no header: 0.
 
 Other copyright:
 
