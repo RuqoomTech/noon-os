@@ -2,9 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Read Symbian build files: bld.inf, .mmp and the .mmh files they include.
 
-Shared by the audit tools in noon/tools/audit and, from task 1.3b, the Ninja generator.
-The code came from audit.py (task 1.3a). By default every #if branch counts; pass
-Conditions to drop the branches a build switches off.
+Shared by the audit tools in noon/tools/audit and the Ninja generator, generate.py.
+There are two ways to read an .mmp:
+  * parse_mmp, for the audit tools: every #if branch counts, unless Conditions switches it
+    off, and unknown keywords are skipped;
+  * read_mmp_exact, for a real build: macros are followed as the C preprocessor does, one
+    branch of each #if is taken, and anything not understood stops with a BuildFileError.
 """
 
 from __future__ import annotations
@@ -145,6 +148,7 @@ class Exports:
     skipped: list[str] = field(default_factory=list)
     mmps: list[str] = field(default_factory=list)  # PRJ_MMPFILES, real paths
     test_mmps: list[str] = field(default_factory=list)  # PRJ_TESTMMPFILES
+    absent_mmps: list[str] = field(default_factory=list)  # named in either section, not in the tree
 
 
 # Lines in PRJ_MMPFILES that name a makefile or an extension, not an .mmp.
@@ -257,6 +261,8 @@ def parse_bld_inf(
             real = find_real(index, join(here, name))
             if real:
                 (exports.mmps if section == "PRJ_MMPFILES" else exports.test_mmps).append(real)
+            else:
+                exports.absent_mmps.append(join(here, name))
             continue
         if section not in ("PRJ_EXPORTS", "PRJ_TESTEXPORTS") or line.startswith(":"):
             continue
@@ -524,4 +530,262 @@ def parse_mmp(root: Path, rel: str, index: FileIndex, cond: Conditions | None = 
                         mmp.unknown_vars.add(value)
                         continue
                 (mmp.user if keyword == "USERINCLUDE" else mmp.system).append(folder(value))
+    return mmp
+
+
+# --- Exact reading, for a real build -------------------------------------------------
+class BuildFileError(Exception):
+    """A build file says something this reader does not understand, or that is wrong."""
+
+
+@dataclass(frozen=True)
+class Line:
+    """One line after preprocessing, and where it came from."""
+
+    path: str  # its folder is the base for relative paths; an exported file keeps its epoc32 path
+    number: int
+    text: str
+
+    def error(self, message: str) -> BuildFileError:
+        return BuildFileError(f"{self.path}:{self.number}: {message}")
+
+
+@dataclass(frozen=True)
+class Macro:
+    params: tuple[str, ...] | None  # None: used without parentheses
+    body: str
+
+
+def platform_macros() -> dict[str, Macro]:
+    """The platform_paths.hrh macros above, as the preprocessor would hold them."""
+    macros = {name: Macro(("x",), f"/{root}##x") for name, root in EXPORT_MACROS.items()}
+    for name, folders in SYSTEMINCLUDE_MACROS.items():
+        macros[name] = Macro(None, " ".join(["SYSTEMINCLUDE", *(f"/{f}" for f in folders)]))
+    for name, root in SYSTEMINCLUDE_FUNC_MACROS.items():
+        macros[name] = Macro(("x",), f"SYSTEMINCLUDE /{root}##x")
+    return macros
+
+
+MACRO_DEFINE_RE = re.compile(r"(\w+)(?:\(([^)]*)\))?\s*(.*)")
+MAX_DEPTH = 50  # nested macros or #includes; more means they refer to themselves
+
+
+def expand_macros(line: Line, text: str, macros: dict[str, Macro], depth: int = 0) -> str:
+    """Expand macros in one line. Arguments cannot contain parentheses or commas."""
+    if depth > MAX_DEPTH:
+        raise line.error(f"macros nest too deeply: {text}")
+
+    def replace(match: re.Match) -> str:
+        name, args = match.group(1), match.group(2)
+        macro = macros.get(name)
+        if macro is None:
+            return match.group(0)
+        if macro.params is None:
+            return macro.body + (match.group(0)[len(name):] if args is not None else "")
+        if args is None:
+            return name  # the preprocessor leaves a function macro without "(" alone
+        values = [v.strip() for v in args.split(",")] if macro.params else []
+        if len(values) != len(macro.params):
+            raise line.error(f"{name} takes {len(macro.params)} argument(s): {text}")
+        given = dict(zip(macro.params, values))
+        body = re.sub(r"\w+", lambda m: given.get(m.group(0), m.group(0)), macro.body)
+        return re.sub(r"\s*##\s*", "", body)
+
+    result = re.sub(r"\b([A-Za-z_]\w*)\b(?:\s*\(([^()]*)\))?", replace, text)
+    return result if result == text else expand_macros(line, result, macros, depth + 1)
+
+
+def strip_comments(text: str) -> str:
+    """Remove comments, keeping line numbers."""
+    return re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: "\n" * m.group(0).count("\n") or " ", text, flags=re.S)
+
+
+def preprocess(
+    root: Path, rel: str, index: FileIndex, macros: dict[str, Macro], folders: list[str],
+    shown: str | None = None, depth: int = 0,
+) -> list[Line]:
+    """The lines of rel that a build with these macros sees, with its #includes in place.
+
+    `macros` changes as #define and #undef lines are met. `folders` are searched for
+    #include <...>, and for #include "..." after the folder of the including file.
+    """
+    where = shown or rel
+    text = read_text(root / rel)
+    if text is None:
+        raise BuildFileError(f"{where}: cannot be read as text")
+    out: list[Line] = []
+    # One frame per open #if: (was the outside active, has a branch been taken, seen #else, line)
+    stack: list[tuple[bool, bool, bool, Line]] = []
+    active = True
+    pending, start = "", 0
+    for number, raw in enumerate(strip_comments(text.replace("\r\n", "\n")).split("\n"), 1):
+        start = start or number
+        # As in join_continued, only a backslash after a space continues the line.
+        if re.search(r"[ \t]\\[ \t]*$", raw):
+            pending += raw.rstrip()[:-1]
+            continue
+        line = Line(where, start, (pending + raw).strip())
+        pending, start = "", 0
+        if not line.text:
+            continue
+        if not line.text.startswith("#"):
+            if active:
+                out.append(Line(where, line.number, expand_macros(line, line.text, macros)))
+            continue
+        match = re.match(r"#\s*(\w+)\s*(.*)", line.text)
+        kind, rest = match.groups() if match else ("", "")
+
+        def test(kind: str) -> bool:
+            exact = Conditions(frozenset(macros), frozenset(), undefined_re="")
+            value = eval_condition(kind, rest, exact) if rest else None
+            if value is None:
+                raise line.error(f"cannot decide this condition: {line.text}")
+            return value
+
+        if kind in ("if", "ifdef", "ifndef"):
+            value = active and test(kind)
+            stack.append((active, value, False, line))
+            active = value
+        elif kind in ("elif", "else", "endif"):
+            if not stack:
+                raise line.error(f"#{kind} without #if")
+            outside, taken, seen_else, opened = stack.pop()
+            if kind == "endif":
+                active = outside
+                continue
+            if seen_else:
+                raise line.error(f"#{kind} after #else")
+            active = outside and not taken and (kind == "else" or test("if"))
+            stack.append((outside, taken or active, kind == "else", opened))
+        elif not active:
+            continue
+        elif kind == "define":
+            define = MACRO_DEFINE_RE.fullmatch(rest)
+            if not define:
+                raise line.error(f"cannot read this #define: {line.text}")
+            name, params, body = define.groups()
+            names = None if params is None else tuple(p.strip() for p in params.split(",") if p.strip())
+            macros[name] = Macro(names, body.strip())
+        elif kind == "undef":
+            macros.pop(rest, None)
+        elif kind == "error":
+            raise line.error(f"#error {rest}")
+        elif kind == "include":
+            inc = re.fullmatch(r'([<"])([^>"]+)[>"]', rest)
+            if not inc:
+                raise line.error(f"cannot read this #include: {line.text}")
+            if depth > MAX_DEPTH:
+                raise line.error("#includes nest too deeply")
+            delim, name = inc.groups()
+            places = [join(parent_of(where), name)] if delim == '"' else []
+            places += [join(folder, name) for folder in folders]
+            for place in places:
+                target = find_real(index, place)
+                if target:
+                    # An exported file is read from its epoc32 copy, so its relative paths
+                    # resolve there, not in the source tree.
+                    inner = place if place.startswith("epoc32/") else target
+                    out += preprocess(root, target, index, macros, folders, inner, depth + 1)
+                    break
+            else:
+                raise line.error(f"{name} not found in: {', '.join(places)}")
+        else:
+            raise line.error(f"unknown directive: {line.text}")
+    if pending:
+        raise BuildFileError(f"{where}:{start}: the file ends in a continued line")
+    if stack:
+        raise stack[-1][3].error("this #if has no #endif")
+    return out
+
+
+@dataclass
+class ExactMmp:
+    path: str
+    target: str = ""  # as written, e.g. "_virt_nkern.lib"
+    targettype: str = ""  # lower case
+    sources: list[str] = field(default_factory=list)  # in the order the file names them
+    absent: list[str] = field(default_factory=list)  # those of them that are not in the tree
+    user: list[str] = field(default_factory=list)  # folders for #include "..."
+    system: list[str] = field(default_factory=list)  # folders for #include <...>
+    macros: list[str] = field(default_factory=list)  # passed to the compiler
+
+
+# Accepted, with no effect on an AArch64 build.
+NO_EFFECT_KEYWORDS = {
+    "SMPSAFE",  # says the code is safe on several cores; only the old loader's flag uses it
+    "ALWAYS_BUILD_AS_ARM",  # ARM rather than Thumb instructions
+}
+# START blocks for another compiler, skipped whole.
+OTHER_COMPILER_BLOCKS = {"ARMCC"}
+
+
+def read_mmp_exact(
+    root: Path, rel: str, index: FileIndex, defines: list[str], folders: list[str]
+) -> ExactMmp:
+    """Read an .mmp for one build. `defines` are the macros the build sets, such as MARM."""
+    macros = platform_macros()
+    macros.update({name: Macro(None, "") for name in defines})
+    mmp = ExactMmp(rel)
+    source_dir = parent_of(rel)
+    skipping: Line | None = None  # the START line of a skipped block
+
+    def folder(line: Line, value: str) -> str:
+        value = value.strip('"').replace("\\", "/")
+        return norm(value) if value.startswith("/") else join(parent_of(line.path), value)
+
+    def add(items: list[str], value: str) -> None:
+        if value not in items:
+            items.append(value)
+
+    for line in preprocess(root, rel, index, macros, folders):
+        word, *values = line.text.split()
+        keyword = word.upper()
+        if skipping:
+            if keyword == "END":
+                skipping = None
+            continue
+        if keyword == "START":
+            if not values or values[0].upper() not in OTHER_COMPILER_BLOCKS:
+                raise line.error(f"unsupported block: {line.text}")
+            skipping = line
+            continue
+        if keyword in NO_EFFECT_KEYWORDS and not values:
+            continue
+        if keyword not in ("MACRO", "TARGET", "TARGETTYPE", "SOURCEPATH", "SOURCE",
+                           "USERINCLUDE", "SYSTEMINCLUDE"):
+            raise line.error(f"unsupported keyword: {line.text}")
+        if not values:
+            raise line.error(f"{keyword} needs a value")
+        if keyword in ("TARGET", "TARGETTYPE", "SOURCEPATH") and len(values) > 1:
+            raise line.error(f"{keyword} takes one value: {line.text}")
+        if keyword == "MACRO":
+            for value in values:
+                add(mmp.macros, value)
+        elif keyword == "TARGET":
+            if mmp.target:
+                raise line.error(f"a second TARGET, after {mmp.target}")
+            mmp.target = values[0]
+        elif keyword == "TARGETTYPE":
+            if mmp.targettype:
+                raise line.error(f"a second TARGETTYPE, after {mmp.targettype}")
+            mmp.targettype = values[0].lower()
+        elif keyword == "SOURCEPATH":
+            source_dir = folder(line, values[0])
+        elif keyword == "SOURCE":
+            for value in values:
+                wanted = join(source_dir, value)
+                real = find_real(index, wanted)
+                if (real or wanted) in mmp.sources:
+                    raise line.error(f"{value} is named twice")
+                mmp.sources.append(real or wanted)
+                if real is None:
+                    mmp.absent.append(wanted)
+        else:
+            for value in values:
+                add(mmp.user if keyword == "USERINCLUDE" else mmp.system, folder(line, value))
+    if skipping:
+        raise skipping.error("this START has no END")
+    for keyword, value in (("TARGET", mmp.target), ("TARGETTYPE", mmp.targettype)):
+        if not value:
+            raise BuildFileError(f"{rel}: no {keyword}")
     return mmp

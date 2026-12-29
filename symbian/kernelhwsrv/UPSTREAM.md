@@ -6,8 +6,8 @@ SPDX-License-Identifier: Apache-2.0
 # kernelhwsrv — upstream record
 
 The Symbian^3 kernel and hardware services package (EKA2 kernel, nanokernel, memory
-models, F32 file server, HAL, template baseport, kernel tests). Imported unchanged.
-This file is the only Noon OS addition to this folder.
+models, F32 file server, HAL, template baseport, kernel tests). Imported
+unchanged on 2026-12-04; what Noon OS has changed since is listed at the end.
 
 ## Source
 
@@ -37,7 +37,8 @@ On 2026-12-04 `master` was 48 commits ahead of it and 18 behind, mostly in
 | Line endings | Kept byte-for-byte (`symbian/** -text` in `.gitattributes`); most files are CRLF |
 | Pre-checks | No paths that differ only in case; longest path 144 characters from the repo root's parent |
 
-Verify: every file except this one has the same Git blob hash as in the upstream tree.
+Verify: every file except this one and those under "Noon OS changes" has the same Git
+blob hash as in the upstream tree.
 
 ```
 git ls-tree -r HEAD symbian/kernelhwsrv      # compare with: git ls-tree -r 0c32086 in the upstream clone
@@ -59,5 +60,11 @@ Task 0.3b scans every file header for other non-EPL code.
 
 ## Noon OS changes
 
-None. Every future change to a file here is marked with a `// NOON:` comment and
-listed in this section.
+Every change to a file here is marked with a `// NOON:` comment and listed in this
+section.
+
+| File in `kernel/eka/` | Task | Change |
+| --- | --- | --- |
+| `nkern/nkern.mmp` | 1.3b | AArch64 branch: processor files come from `nkern/aarch64/` |
+| `nkern/nk_exe.mmp` | 1.3b | AArch64 branch: the entry code is `nkern/aarch64/nk_entry.S` |
+| `nkern/nkern_int.mmh` | 1.3b | AArch64 branches: include folders `nkern/aarch64` and `kernel/aarch64` |

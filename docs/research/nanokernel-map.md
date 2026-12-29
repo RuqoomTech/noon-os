@@ -589,7 +589,7 @@ work without it.
 | Processor macro, such as `__CPU_ARM1176__` | Exact processor | Cortex-A55 |
 | `VariantTarget(name,ext)` | Names the output files | Yes |
 | `VariantNKernIncludePath`, `AsspNKernIncludePath` | Extra include paths. Optional | Not yet |
-| `ExtraNKernIncludePath` | Path to `include/kernel/<processor>` in a standalone build | Yes |
+| `ExtraNKernIncludePath` | Path to `include/kernel/<processor>` in a standalone build | No: `nkern_int.mmh` sets it, as for ARM and x86 |
 | `SMP` | Selects `nkernsmp` | Not defined |
 | `MM_MULTIPLE` and similar | Memory model. The nanokernel does not use it | No |
 | `__DEBUGGER_SUPPORT__`, `BTRACE_KERNEL_ALL` | Optional features | Not yet |

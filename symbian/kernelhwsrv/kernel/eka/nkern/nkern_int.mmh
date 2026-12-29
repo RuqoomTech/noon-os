@@ -69,6 +69,11 @@ systeminclude		../include/nkern/win32
 #endif
 #endif	// WINS
 
+#ifdef AARCH64	// NOON: AArch64 port (ADR 0011)
+SYMBIAN_BASE_SYSTEMINCLUDE(nkern/aarch64)	// NOON:
+USERINCLUDE		../include/nkern/aarch64	// NOON:
+#endif	// NOON: AARCH64
+
 #define	NKERN_DIR	nkern
 
 #ifdef STANDALONE_NANOKERNEL
@@ -77,6 +82,8 @@ systeminclude		../include/nkern/win32
 #define	ExtraNKernIncludePath	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(kernel/arm)
 #elif defined(X86)
 #define	ExtraNKernIncludePath	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(kernel/x86)
+#elif defined(AARCH64)	// NOON: AArch64 port (ADR 0011)
+#define	ExtraNKernIncludePath	SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(kernel/aarch64)	// NOON:
 #endif
 #endif
 #ifdef	ExtraNKernIncludePath

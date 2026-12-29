@@ -57,6 +57,15 @@ match = "minor"
 profiles = ["local", "ci"]
 source = "LLVM"
 
+[tools.llvm-ar]
+command = "llvm-ar"
+windows_path = 'D:\Work\noon-tools\llvm\LLVM\bin\llvm-ar.exe'
+args = ["--version"]
+expect = "23.1.7"
+match = "minor"
+profiles = ["local", "ci"]
+source = "LLVM"
+
 # llvm-readobj, not llvm-readelf: the llvm.org Windows MSI ships only llvm-readobj.
 [tools.llvm-readobj]
 command = "llvm-readobj"

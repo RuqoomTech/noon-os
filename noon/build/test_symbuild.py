@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -73,6 +74,104 @@ class ConditionTest(unittest.TestCase):
         kept = symbuild.select_branches(text, self.COND).splitlines()
         self.assertEqual(kept, ["a", "arm", "on", "off", symbuild.FILE_MARK + "x.mmh", "z"])
         self.assertEqual(symbuild.select_branches(text, None), text)
+
+
+
+class ExactTest(unittest.TestCase):
+    """read_mmp_exact: one branch of each #if, and an error for anything not understood."""
+
+    HEAD = "TARGET x.lib\nTARGETTYPE klib\n"
+
+    def read(self, text: str, defines: tuple[str, ...] = (), **files: str) -> symbuild.ExactMmp:
+        """Read text as group/x.mmp. In file names, __ stands for a folder and _ for a dot."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root, index = Path(tmp), symbuild.FileIndex()
+            tree = {"group/x.mmp": text, "board/variant.mmh": files.pop("variant", "")}
+            tree |= {name.replace("__", "/").replace("_", "."): body for name, body in files.items()}
+            for rel, body in tree.items():
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_bytes(body.encode("latin-1"))
+                index.add(rel, rel)
+            return symbuild.read_mmp_exact(root, "group/x.mmp", index, list(defines), ["board"])
+
+    def fails(self, text: str, message: str, **files: str) -> None:
+        with self.assertRaises(symbuild.BuildFileError) as caught:
+            self.read(text, **files)
+        self.assertIn(message, str(caught.exception))
+
+    def test_board_macros_name_the_target(self) -> None:
+        mmp = self.read(
+            "#include <variant.mmh>\r\ntarget\tVariantTarget(nk_exe,lib)\r\ntargettype klib\r\n",
+            variant="macro __CPU__\n#define VariantTarget(name,ext) _virt_##name##.##ext\n",
+        )
+        self.assertEqual((mmp.target, mmp.targettype, mmp.macros), ("_virt_nk_exe.lib", "klib", ["__CPU__"]))
+
+    def test_one_branch_is_taken(self) -> None:
+        text = self.HEAD + (
+            "#ifdef MARM\nmacro ARM\n#elif defined(X86) && !defined(GCC32)\nmacro VC\n"
+            "#elif defined(X86)\nmacro GCC\n#else\nmacro NONE\n#endif\n"
+        )
+        self.assertEqual(self.read(text, ("MARM", "X86")).macros, ["ARM"])
+        self.assertEqual(self.read(text, ("X86",)).macros, ["VC"])
+        self.assertEqual(self.read(text, ("X86", "GCC32")).macros, ["GCC"])
+        self.assertEqual(self.read(text).macros, ["NONE"])
+
+    def test_nothing_in_a_dropped_branch_counts(self) -> None:
+        text = self.HEAD + (
+            "#ifdef OFF\n#define ON\n#include <none.mmh>\n#error no\nrubbish\n"
+            "#if 1 > 0\n#else\nmacro A\n#endif\n#endif\n#ifdef ON\nmacro B\n#endif\n"
+        )
+        self.assertEqual(self.read(text).macros, [])
+
+    def test_defines_change_later_conditions(self) -> None:
+        text = self.HEAD + "#define A\n#ifdef A\nmacro ONE\n#endif\n#undef A\n#ifdef A\nmacro TWO\n#endif\n"
+        self.assertEqual(self.read(text).macros, ["ONE"])
+
+    def test_include_folders(self) -> None:
+        mmp = self.read(
+            self.HEAD + '#include "../inc/x.mmh"\n#define Extra SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(kernel/arm)\n'
+            "userinclude Extra\nOS_LAYER_SYSTEMINCLUDE_SYMBIAN\n",
+            inc__x_mmh="userinclude sub\nSYMBIAN_BASE_SYSTEMINCLUDE(nkern)\n",
+        )
+        # "sub" is relative to the .mmh that names it.
+        self.assertEqual(mmp.user, ["inc/sub", "epoc32/include/platform/kernel/arm"])
+        self.assertEqual(mmp.system, ["epoc32/include/platform/nkern", "epoc32/include", "epoc32/include/platform"])
+
+    def test_sources(self) -> None:
+        mmp = self.read(self.HEAD + "SOURCEPATH ../src\nSOURCE a.cpp \\\n  gone.cpp // note\n", src__A_cpp="")
+        self.assertEqual(mmp.sources, ["src/A.cpp", "src/gone.cpp"])
+        self.assertEqual(mmp.absent, ["src/gone.cpp"])
+
+    def test_words_with_no_effect(self) -> None:
+        mmp = self.read(self.HEAD + "SMPSAFE\nALWAYS_BUILD_AS_ARM\nSTART ARMCC\nARMLIBS c.l\nARMRT\nEND\nmacro A\n")
+        self.assertEqual(mmp.macros, ["A"])
+
+    def test_errors_name_the_file_and_line(self) -> None:
+        self.fails(self.HEAD + "/* two\nlines */\nLIBRARY euser.lib\n",
+                   "group/x.mmp:5: unsupported keyword: LIBRARY euser.lib")
+        self.fails('#include "y.mmh"\n', "group/y.mmh:2: unsupported keyword: OPTION", group__y_mmh="\nOPTION GCC -O3\n")
+
+    def test_errors(self) -> None:
+        for text, message in {
+            "START RESOURCE x.rss\nEND\n": "unsupported block",
+            "START ARMCC\n": "this START has no END",
+            "#if __GNUC__ >= 3\n#endif\n": "cannot decide this condition",
+            "#error Not on WINS\n": "#error Not on WINS",
+            "#include <none.mmh>\n": "none.mmh not found in: board/none.mmh",
+            "#pragma once\n": "unknown directive",
+            "#ifdef A\n": "group/x.mmp:3: this #if has no #endif",
+            "#endif\n": "#endif without #if",
+            "#ifdef A\n#else\n#else\n#endif\n": "#else after #else",
+            "TARGET y.lib\n": "a second TARGET",
+            "SOURCE\n": "SOURCE needs a value",
+            "SOURCE a.cpp a.cpp\n": "a.cpp is named twice",
+            "#define F(a,b) a\nmacro F(1)\n": "F takes 2 argument(s)",
+            "#define A B A\nmacro A\n": "macros nest too deeply",
+        }.items():
+            with self.subTest(text=text):
+                self.fails(self.HEAD + text, message)
+        self.fails("TARGET x.lib\n", "group/x.mmp: no TARGETTYPE")
+        self.fails("#include <variant.mmh>\n", "#includes nest too deeply", variant="#include <variant.mmh>\n")
 
 
 if __name__ == "__main__":

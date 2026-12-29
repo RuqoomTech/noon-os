@@ -1,0 +1,181 @@
+"""Tests for generate.py. Run: py -3 -m unittest discover -s noon/build -v
+
+The tests on the real nanokernel compare what is read with docs/research/nanokernel-map.md.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import generate  # noqa: E402
+import symbuild  # noqa: E402
+
+REPO = generate.REPO
+BOARD = "noon/baseport/virt"
+TOOLS = {"python": sys.executable, "clang": "clang", "llvm-ar": "llvm-ar"}
+
+
+def map_sources() -> dict[str, dict[str, list[str]]]:
+    """The map's "Source files" table: row -> column -> file names."""
+    text = (REPO / "docs/research/nanokernel-map.md").read_text(encoding="utf-8")
+    table = text.split("### Source files", 1)[1].split("\n\n", 2)[1].splitlines()
+    head, _rule, *rows = [[cell.strip() for cell in row.strip("|").split("|")] for row in table]
+    return {
+        row[0]: {column: re.findall(r"`([\w/]+\.(?:cpp|cia))`", cell) for column, cell in zip(head[1:], row[1:])}
+        for row in rows
+    }
+
+
+class NanokernelTest(unittest.TestCase):
+    """The real .mmp files, read for each processor."""
+
+    def sources(self, *defines: str) -> tuple[list[str], list[str]]:
+        """Sources of nk_exe and of nkern, relative to the kernel's folder."""
+        index = generate.index_files(REPO, [generate.KERNEL, BOARD])
+        result = []
+        for name in ("nk_exe", "nkern_sa"):
+            mmp = symbuild.read_mmp_exact(
+                REPO, f"{generate.KERNEL}/nkern/{name}.mmp", index, list(defines), [BOARD])
+            result.append(sorted(s.removeprefix(generate.KERNEL + "/") for s in mmp.sources))
+        return result[0], result[1]
+
+    def expected(self, column: str, folder: str, *more: str) -> tuple[list[str], list[str]]:
+        table = map_sources()
+        entry = [f"nkern/{folder}/{name}" for name in table["`nk_exe`"][column]]
+        nkern = [f"nkern/{name}" for name in table["`nkern`"]["Shared"]]
+        nkern += [f"nkern/{folder}/{name}" for name in table["`nkern`"][column]]
+        return sorted(entry), sorted([*nkern, *more])
+
+    def test_arm_matches_the_map(self) -> None:
+        self.assertEqual(self.sources("MARM"), self.expected("ARM", "arm", "common/arm/atomics.cia"))
+
+    def test_x86_matches_the_map(self) -> None:
+        table = map_sources()
+        gcc, visual = table["Atomics, in `nkern`"]["x86"]
+        memory = table["Memory functions"]["x86"]
+        self.assertEqual(self.sources("X86", "GCC32"), self.expected("x86", "x86", gcc, *memory))
+        self.assertEqual(self.sources("X86", "VC32"), self.expected("x86", "x86", visual))
+
+    def test_win32_matches_the_map(self) -> None:
+        self.assertEqual(self.sources("WINS"), self.expected("win32", "win32", "common/win32/atomics.cpp"))
+
+    def test_aarch64_has_the_shared_files(self) -> None:
+        shared = [f"nkern/{name}" for name in map_sources()["`nkern`"]["Shared"]]
+        self.assertEqual(len(shared), 6)
+        entry, nkern = self.sources(*generate.DEFINES)
+        self.assertEqual([s for s in nkern if "/aarch64/" not in s], sorted(shared))
+        self.assertEqual([s for s in entry if "/aarch64/" not in s], [])
+
+    def test_ninja_file_lists_every_source_and_ninja_accepts_it(self) -> None:
+        plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
+        self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib"])
+        text = generate.ninja_text(plan, TOOLS)
+        compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
+        self.assertEqual(compiled, [s for lib in plan.libs for s in lib.sources])
+        ninja = generate.find_tools(["ninja"])["ninja"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "build.ninja"
+            path.write_text(text, encoding="utf-8")
+            # A dry run would still read exports.txt, which this test does not write.
+            run = subprocess.run([str(ninja), "-f", str(path), "-t", "targets", "all"],
+                                 cwd=REPO, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        for lib in plan.libs:
+            self.assertIn(f"out/test/{lib.target}: ar", run.stdout)
+
+
+class SmallTreeTest(unittest.TestCase):
+    """A made-up package and board, to change one thing at a time."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        self.write("kern/bld.inf", "PRJ_EXPORTS\ninc/a.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(sub/)\n")
+        self.write("kern/inc/a.h", "// a\n")
+        self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cpp b.S\nSYMBIAN_BASE_SYSTEMINCLUDE(sub)\n")
+        self.write("kern/a.cpp", "")
+        self.write("kern/b.S", "")
+        self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\n")
+
+    def write(self, rel: str, text: str) -> None:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode())
+
+    def plan(self) -> generate.Plan:
+        return generate.make_plan(self.root, "board", "out/b", [], kernel="kern")
+
+    def fails(self, message: str) -> None:
+        with self.assertRaises(symbuild.BuildFileError) as caught:
+            self.plan()
+        self.assertIn(message, str(caught.exception))
+
+    def test_complete_tree_misses_nothing(self) -> None:
+        plan = self.plan()
+        self.assertEqual((plan.missing_sources, plan.missing_folders), ([], []))
+        self.assertEqual(plan.exports, {"epoc32/include/platform/sub/a.h": "kern/inc/a.h"})
+        text = generate.ninja_text(plan, TOOLS)
+        self.assertIn("build out/b/obj/x/kern/a.cpp.o: cxx kern/a.cpp || headers\n", text)
+        self.assertIn("build out/b/obj/x/kern/b.S.o: as kern/b.S || headers\n", text)
+        self.assertIn("-Iout/b/epoc32/include/platform/sub", text)
+
+    def test_missing_files_are_listed_and_left_out_of_ready(self) -> None:
+        (self.root / "kern/b.S").unlink()
+        self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cpp b.S\nUSERINCLUDE none\n")
+        plan = self.plan()
+        self.assertEqual((plan.missing_sources, plan.missing_folders), (["kern/b.S"], ["kern/none"]))
+        self.assertIn("\nbuild ready: phony out/b/obj/x/kern/a.cpp.o\n", generate.ninja_text(plan, TOOLS))
+
+    def test_errors(self) -> None:
+        self.write("kern/x.mmp", "TARGET x.dll\nTARGETTYPE kdll\nSOURCE a.cpp\n")
+        self.fails("unsupported TARGETTYPE kdll")
+        self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cia\n")
+        self.fails("no rule to compile kern/a.cia")
+        self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\n")
+        self.fails("no SOURCE files")
+        self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/gone\n")
+        self.fails("../kern/gone.mmp not found".removeprefix("../"))
+        self.write("board/bld.inf", "PRJ_EXPORTS\n")
+        self.fails("lists no .mmp files")
+        self.write("kern/bld.inf", "PRJ_EXPORTS\ninc/gone.h\n")
+        self.fails("cannot export: kern/bld.inf: inc/gone.h")
+
+    def test_exports_are_copied_updated_and_removed(self) -> None:
+        def copy() -> None:
+            generate.write_plan(self.root, self.plan(), TOOLS)
+            generate.copy_exports(self.root, self.root / "out/b/exports.txt")
+
+        a = self.root / "out/b/epoc32/include/platform/sub/a.h"
+        copy()
+        self.assertEqual(a.read_bytes(), b"// a\n")
+        before = a.stat().st_mtime_ns
+        copy()
+        self.assertEqual(a.stat().st_mtime_ns, before)  # unchanged, so nothing is rebuilt
+        self.write("kern/inc/a.h", "// new\n")
+        copy()
+        self.assertEqual(a.read_bytes(), b"// new\n")
+        self.write("kern/bld.inf", "PRJ_EXPORTS\ninc/a.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(sub/b.h)\n")
+        copy()
+        self.assertFalse(a.exists())
+        self.assertTrue(a.with_name("b.h").is_file())
+
+    def test_a_changed_build_drops_the_old_library(self) -> None:
+        generate.write_plan(self.root, self.plan(), TOOLS)
+        self.write("out/b/x.lib", "old")
+        generate.write_plan(self.root, self.plan(), TOOLS)
+        self.assertTrue((self.root / "out/b/x.lib").exists())
+        self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cpp\n")
+        generate.write_plan(self.root, self.plan(), TOOLS)
+        self.assertFalse((self.root / "out/b/x.lib").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

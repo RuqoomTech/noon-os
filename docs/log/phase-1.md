@@ -2,6 +2,31 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 1.3b, the build generator.
+  - `noon/build/generate.py` reads the board's `bld.inf` and the nanokernel's `.mmp` files
+    and writes `out/virt/build.ninja`. A missing source stops it, unless `--allow-missing`
+    is given; then the Ninja target `ready` builds only the sources that exist.
+  - `symbuild.py` gained an exact reader beside the audit's: it follows macros, takes one
+    branch of each `#if`, and stops with file and line at anything it does not know.
+  - `noon/baseport/virt/` gained `bld.inf` and `variant.mmh`, as every Symbian board had.
+  - First changes to Symbian files: AArch64 branches in `nkern.mmp`, `nk_exe.mmp` and
+    `nkern_int.mmh`, listed in `UPSTREAM.md`.
+  - `llvm-ar` is now pinned in `tools.toml`. CI generates the build and dry-runs it.
+  - Findings:
+    - The kernel exports 301 headers. The audit's reader counts 321, because it also
+      counts 20 that only the documentation build exports.
+    - In `nkern.mmp` the AArch64 branch sits before the Windows emulator's. After it, the
+      audit, which reads every branch, would lose two emulator files.
+  - Check: 67 tests pass (48 before). Read for ARM, x86 and win32, the `.mmp` files give
+    exactly the sources in the map; for AArch64, the six shared files and three files still
+    to be written. Eight deliberate breakages each fail the tests. The kernelhwsrv audit
+    and both `deps.py` audits are unchanged. `assets.py --check` failed this time: same
+    data, but two plugin UIDs that share the name `KAppSidCheckerInterfaceUid` came out in
+    the other order. Not from this task: the tool sorts by name only, and the tie falls to
+    Python's set order, which changes from run to run. To fix separately.
+  - Not covered: nothing compiles yet. A trial build stops at `gcc.h`, `operator new` and
+    the missing `nk_plat.h`, which is task 1.4. Compiler warnings are also set in 1.4.
+  - Next: task 1.4.
 - 2026-12-29 — Task 1.3a, share the `.mmp` reader. Task 1.3 is split: 1.3a moves the
   reader, 1.3b writes the generator.
   - Moved the code that reads `bld.inf`, `.mmp` and `.mmh` files from `audit.py` to

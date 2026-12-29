@@ -69,6 +69,13 @@ jobs:
       - name: Build tool tests
         run: python -m unittest discover -s noon/build -v
 
+      # Some AArch64 sources are still to be written (tasks 1.4 and 1.5).
+      - name: Generate the nanokernel build
+        run: |
+          python noon/build/generate.py --allow-missing
+          ninja -f out/virt/build.ninja headers
+          ninja -f out/virt/build.ninja -n ready
+
       - name: Audit tool tests
         run: python -m unittest discover -s noon/tools/audit -v
 
