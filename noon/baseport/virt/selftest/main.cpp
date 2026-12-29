@@ -6,7 +6,9 @@
 #include <e32cmn.h>
 #include <e32atomics.h>
 
+#include "interrupt.h"
 #include "serial.h"
+#include "timer.h"
 
 namespace {
 
@@ -179,6 +181,94 @@ void TestKernelLock() {
     locked = oldCount;
 }
 
+// --- Interrupt controller and timer --------------------------------------------------
+// Interrupts stay switched off in the core: it looks, and takes none.
+
+// Is an interrupt waiting for the core? Bit 7 of ISR_EL1.
+bool Waiting() {
+    TUint64 status;
+    asm volatile("isb\n mrs %0, isr_el1" : "=r"(status));
+    return status & 0x80;
+}
+
+TUint64 Compare() {
+    TUint64 compare;
+    asm volatile("mrs %0, cntv_cval_el0" : "=r"(compare));
+    return compare;
+}
+
+// Waits for an interrupt, but not for more than a second.
+bool WaitForInterrupt() {
+    const TUint64 end = virt::TimerCount() + virt::TimerFrequency();
+    while (!Waiting()) {
+        if (virt::TimerCount() > end) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Nothing may be waiting, unless the PC was slow and the next tick is already due.
+bool QuietUntilDue() {
+    const bool waiting = Waiting();
+    return !waiting || virt::TimerCount() >= Compare();
+}
+
+void TestTimer() {
+    constexpr unsigned kTicks = 100;
+    const TInt interrupts = NKern::DisableAllInterrupts();
+    const TUint64 period = virt::TimerFrequency() * virt::kTickMicroseconds / 1000000;
+    CHECK(period > 0);
+
+    virt::InterruptInit();
+    CHECK(!Waiting());
+    CHECK(virt::InterruptAcknowledge() == virt::kInterruptNone);
+
+    // The timer fires, but the controller keeps it back until it is switched on there.
+    const TUint64 before = virt::TimerCount();
+    virt::TimerStart(virt::kTickMicroseconds);
+    const TUint64 first = Compare();
+    CHECK(first >= before + period);
+    CHECK(first <= virt::TimerCount() + period);
+    while (virt::TimerCount() < first) {
+    }
+    CHECK(!Waiting());
+    CHECK(virt::InterruptAcknowledge() == virt::kInterruptNone);
+    virt::InterruptEnable(virt::kInterruptTimer);
+    CHECK(WaitForInterrupt());
+
+    // Given back while the timer still asks, the interrupt comes again.
+    CHECK(virt::InterruptAcknowledge() == virt::kInterruptTimer);
+    CHECK(!Waiting());                          // taken, so not offered twice
+    virt::InterruptEnd(virt::kInterruptTimer);
+    CHECK(WaitForInterrupt());
+
+    for (unsigned tick = 0; tick < kTicks; ++tick) {
+        const bool came = WaitForInterrupt();
+        CHECK(came);
+        if (!came) {
+            break;                              // or each of them would wait a second
+        }
+        CHECK(Compare() == first + tick * period);      // no drift, none lost
+        CHECK(virt::TimerCount() >= Compare());         // not early
+        CHECK(virt::InterruptAcknowledge() == virt::kInterruptTimer);
+        virt::TimerNext();
+        virt::InterruptEnd(virt::kInterruptTimer);
+        CHECK(QuietUntilDue());
+    }
+
+    CHECK(WaitForInterrupt());
+    virt::InterruptDisable(virt::kInterruptTimer);
+    CHECK(!Waiting());
+    virt::InterruptEnable(virt::kInterruptTimer);
+    CHECK(WaitForInterrupt());
+    virt::TimerStop();
+    CHECK(!Waiting());
+    CHECK(virt::InterruptAcknowledge() == virt::kInterruptNone);
+    virt::InterruptDisable(virt::kInterruptTimer);
+    NKern::RestoreInterrupts(interrupts);
+}
+
 }  // namespace
 
 extern "C" void KernelMain() {
@@ -188,6 +278,7 @@ extern "C" void KernelMain() {
     TestBits();
     TestInterrupts();
     TestKernelLock();
+    TestTimer();
 
     virt::Print("Self-test: ");
     virt::PrintNumber(checks);

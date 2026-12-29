@@ -2,6 +2,18 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 2.3, interrupt controller and timer.
+  - `noon/baseport/virt/interrupt.cpp` and `timer.cpp`: the GICv2 and the core's virtual
+    timer, 1 ms per tick ([ADR 0018](../decisions/0018-timer.md)). Addresses, registers and
+    sources are in `docs/research/qemu-virt.md`.
+  - The self-test polls 100 ticks without taking an interrupt.
+  - Check: 4576 checks pass, release and debug. 14 deliberate faults in scratch copies were
+    caught. By the PC's clock, 5000 ticks took 5.002 seconds. With pauses of 3 ms added to
+    the test, no tick was lost.
+  - Checked once in a scratch copy: with interrupts on, the timer's interrupt reaches the
+    core and is reported as unexpected (task 2.2).
+  - Not covered: interrupts of devices. CI builds the self-test but does not run it.
+  - Next: task 2.4.
 - 2026-12-29 — Task 2.2, exceptions say what went wrong.
   - `nkern/aarch64/vectors.S` saves every register and calls `ExcFault`. The board prints
     the reason, the address and the registers, and `run.py` adds the function and line

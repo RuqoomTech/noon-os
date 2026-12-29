@@ -57,8 +57,9 @@ groups are those of the function tables below.
 - `noon/baseport/virt/`: `HwInit0`, `KernelMain`, `NKFault`, `ExcFault`, `KDebugNum` and `KCrazySchedulerEnabled`.
 
 **Not started.** Nothing names these yet, so the image links without them. Phase 2 writes
-them: the interrupt entry, its stack and `SetIrqHandler` (group 5), the interrupt controller
-and the timer (board). Until then an interrupt is reported as an exception.
+them: the interrupt entry, its stack and `SetIrqHandler` (group 5). Until then an interrupt is
+reported as an exception. The board's code for the interrupt controller and the timer exists
+(`noon/baseport/virt/interrupt.cpp`, `timer.cpp`, task 2.3), but only the self-test uses it.
 
 The image stops at `NKern::Init0`, the first call in `KernelMain`. In a trial with `Init0`
 left out, it got through Symbian's timer setup to `NThread::Create`.

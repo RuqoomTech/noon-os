@@ -18,8 +18,6 @@ Hardware facts for the board Noon OS runs on until Phase 7. Task 1.1, 2026-12-25
 QEMU promises only the start of RAM and of flash. The rest may move between machine
 versions, so dump the device tree again when the machine version changes.
 
-The interrupt controller is listed for Phase 2. No code uses it yet.
-
 ## Serial port registers
 
 Arm PL011 manual [2]. Offsets are from Table 3-1, page 3-3.
@@ -30,6 +28,38 @@ Arm PL011 manual [2]. Offsets are from Table 3-1, page 3-3.
 | UARTFR | `0x018` | 3 BUSY, 5 TXFF (transmit FIFO full) |
 | UARTLCR_H | `0x02C` | 4 FEN (FIFO on), 6:5 WLEN (`11` = 8 bits) |
 | UARTCR | `0x030` | 0 UARTEN, 8 TXE (transmit on) |
+
+## Interrupt controller
+
+Arm's GICv2 specification [6]. Offsets are from tables 4-1 and 4-2.
+
+| Register | Offset | Use |
+| --- | --- | --- |
+| GICD_CTLR | `0x000` | Bit 0: pass on group 0 interrupts (table 4-5) |
+| GICD_ISENABLER0, GICD_ICENABLER0 | `0x100`, `0x180` | One bit per interrupt, 0 to 31: switch on, switch off |
+| GICC_CTLR | `0x000` | Bit 0: signal group 0 interrupts to the core (table 4-31) |
+| GICC_PMR | `0x004` | Only a priority number below this one gets through (section 4.4.2) |
+| GICC_IAR | `0x00C` | Bits 9:0: number of the interrupt taken; 1023 is none (section 4.4.4) |
+| GICC_EOIR | `0x010` | Give that number back (section 4.4.5) |
+
+Numbers 0 to 15 are software interrupts, 16 to 31 belong to one core, and devices start
+at 32. In the device tree, `<1 n ...>` is number 16 + n and `<0 n ...>` is 32 + n.
+
+## Timer
+
+Arm's timer guide [7]. The core has a counter and several timers that compare with it.
+
+| What | Value | Source |
+| --- | --- | --- |
+| Interrupt of the virtual timer | 27 | Device tree, `timer`: third entry, `<1 0x0b 0x104>`; [7], section 4.5 |
+| CNTFRQ_EL0 | Counts per second. QEMU sets it: 62.5 MHz here | [7], section 4; read in QEMU |
+| CNTVCT_EL0 | The counter | [7] |
+| CNTV_CVAL_EL0 | The timer fires when the counter reaches this | [7], section 4 |
+| CNTV_CTL_EL0 | Bit 0 on, bit 1 no interrupt, bit 2 has fired | [7], section 4.5; bits from the mirror [8] |
+| ISR_EL1 | Bit 7: an IRQ is waiting, even when the core has IRQs switched off | Mirror [8]; seen in QEMU |
+
+The timer keeps asking until its compare value is moved or it is switched off. That must
+happen before GICC_EOIR, or the same interrupt comes again ([7], section 4.5).
 
 ## Power off
 
@@ -88,3 +118,10 @@ C:\msys64\ucrt64\bin\dtc.exe -q -I dtb -O dts -o virt.dts virt.dtb
    <https://documentation-service.arm.com/static/63a065c41d698c4dc521cb1c>
 5. Arm DDI 0601, A-profile Architecture Registers, "ESR_EL1". Mirror:
    <https://arm.jonpalmisc.com/latest_sysreg/AArch64-esr_el1>
+6. Arm IHI 0048B.b, Generic Interrupt Controller Architecture Specification, version 2.0:
+   <https://documentation-service.arm.com/static/5f8ff196f86e16515cdbf969>
+7. Arm 102379, version 1.3, Learn the architecture - Generic Timer:
+   <https://documentation-service.arm.com/static/65fac6957bcc0c1c661b36c0>
+8. Arm DDI 0601, "CNTV_CTL_EL0" and "ISR_EL1". Mirror:
+   <https://arm.jonpalmisc.com/latest_sysreg/AArch64-cntv_ctl_el0>,
+   <https://arm.jonpalmisc.com/latest_sysreg/AArch64-isr_el1>
