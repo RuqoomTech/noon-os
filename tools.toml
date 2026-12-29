@@ -76,6 +76,17 @@ match = "minor"
 profiles = ["local", "ci"]
 source = "LLVM"
 
+# Names the function and line in an exception report (noon/baseport/virt/run.py). CI runs no
+# QEMU, so it does not need this.
+[tools.llvm-symbolizer]
+command = "llvm-symbolizer"
+windows_path = 'D:\Work\noon-tools\llvm\LLVM\bin\llvm-symbolizer.exe'
+args = ["--version"]
+expect = "23.1.7"
+match = "minor"
+profiles = ["local"]
+source = "LLVM"
+
 [tools.clang-tidy]
 command = "clang-tidy"
 windows_path = 'D:\Work\noon-tools\llvm\LLVM\bin\clang-tidy.exe'

@@ -7,14 +7,14 @@ SPDX-License-Identifier: Apache-2.0
 
 Current phase: **2 — The proof**
 Gate: two Symbian threads take turns in QEMU.
-Next task: **2.2**
+Next task: **2.3**
 
 ## Phase 2 tasks
 
 | # | Task | Status | Notes |
 | --- | --- | --- | --- |
 | 2.1 | The small functions | Done | 12 stubs left; [ADR 0016](decisions/0016-atomics-before-the-mmu.md); [log/phase-2.md](log/phase-2.md) |
-| 2.2 | Exceptions say what went wrong | Not started | |
+| 2.2 | Exceptions say what went wrong | Done | [ADR 0017](decisions/0017-fatal-exceptions.md); [log/phase-2.md](log/phase-2.md) |
 | 2.3 | Interrupt controller and timer | Not started | |
 | 2.4 | Interrupts | Not started | |
 | 2.5 | Threads can be created | Not started | |

@@ -44,6 +44,21 @@ Seen in QEMU's monitor, and by the hello program:
 - `x0` is 0. QEMU passes no device tree pointer to an ELF file; the tree is at the start
   of RAM [1].
 
+## Exceptions
+
+| Fact | Source |
+| --- | --- |
+| Offsets of the 16 vectors, 32 instructions each | Arm's exception guide [4], section 5.1.3, table 5-4 |
+| Reason codes and fault codes in `ESR_EL1` | Arm's register reference [5], read through a mirror because Arm's page did not load |
+
+`run.py crash` causes these on purpose, and QEMU gives the codes that the reference lists:
+data abort (reading, writing, unaligned), instruction abort, unaligned jump, breakpoint and
+undefined instruction. The other names in `noon/baseport/virt/exception.cpp` have not been
+seen in practice.
+
+**A null pointer does not crash.** Address 0 is flash memory on this board, so reading it
+works while the MMU is off. Phase 3 can leave that page unmapped.
+
 ## Where a program can be loaded
 
 The device tree takes the first 1 MB of RAM. If the program overlaps it, QEMU leaves the
@@ -69,3 +84,7 @@ C:\msys64\ucrt64\bin\dtc.exe -q -I dtb -O dts -o virt.dts virt.dtb
    <https://developer.arm.com/documentation/ddi0183/latest>
 3. Arm DEN 0022D.b, Power State Coordination Interface:
    <https://developer.arm.com/documentation/den0022/latest>
+4. Arm 102412, version 1.3, Learn the architecture - AArch64 Exception Model:
+   <https://documentation-service.arm.com/static/63a065c41d698c4dc521cb1c>
+5. Arm DDI 0601, A-profile Architecture Registers, "ESR_EL1". Mirror:
+   <https://arm.jonpalmisc.com/latest_sysreg/AArch64-esr_el1>

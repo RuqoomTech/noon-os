@@ -9,6 +9,7 @@ void SerialInit();                      // call it before anything else here
 void PrintChar(char c);
 void Print(const char* text);
 void PrintNumber(unsigned number);      // in decimal
+void PrintHex(unsigned long number);    // 0x and all 16 digits
 
 // Sends what is still waiting and switches the machine off.
 [[noreturn]] void PowerOff();

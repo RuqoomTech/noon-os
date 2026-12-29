@@ -1,0 +1,20 @@
+// Crashes on purpose, to check the exception report (task 2.2).
+
+#define STANDALONE_NANOKERNEL
+macro			__STANDALONE_NANOKERNEL__
+
+#include <variant.mmh>
+
+target			VariantTarget(crash,elf)
+targettype		exe
+
+#include <nkern/nkern_ext.mmh>
+
+sourcepath		..
+source			start.S serial.cpp board.cpp exception.cpp
+sourcepath		.
+source			main.cpp
+
+userinclude		..
+
+staticlibrary	VariantTarget(nk_exe,lib) VariantTarget(nkern,lib)

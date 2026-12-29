@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -47,6 +48,18 @@ class OutputTest(unittest.TestCase):
     def test_hello_must_print_noon(self) -> None:
         self.assertIsNone(run.check_output("hello", "Noon\nException level: EL1\n", []))
         self.assertIsNotNone(run.check_output("hello", "Moon\n", []))
+
+
+class CrashTest(unittest.TestCase):
+    def test_the_program_and_the_script_agree_on_the_order(self) -> None:
+        code = (run.HERE / "crash/main.cpp").read_text(encoding="utf-8")
+        listed = re.search(r"cases\[\]\)\(\) = \{(.*?)\}", code, re.S)
+        assert listed
+        self.assertEqual(re.findall(r"\w+", listed[1]), [name for name, _, _ in run.CASES])
+        self.assertIn(f"kCaseAddress = {run.CASE_ADDRESS:#x};", code)
+
+    def test_text_without_a_report_has_no_places(self) -> None:
+        self.assertEqual(run.places(Path("none.elf"), "Noon nanokernel\npc 0x0000000000000010\n"), {})
 
 
 class StubTest(unittest.TestCase):

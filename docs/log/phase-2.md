@@ -2,6 +2,20 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 2.2, exceptions say what went wrong.
+  - `nkern/aarch64/vectors.S` saves every register and calls `ExcFault`. The board prints
+    the reason, the address and the registers, and `run.py` adds the function and line
+    ([ADR 0017](../decisions/0017-fatal-exceptions.md)).
+  - `run.py crash` is new: eight deliberate crashes, one per run. `--show` prints them.
+  - `tools.toml` pins `llvm-symbolizer`, which is part of our LLVM.
+  - Finding: reading a null pointer does not crash while the MMU is off, because address 0
+    is flash memory on this board.
+  - Check: all eight reports are right, release and debug, with a known value in each of
+    the 31 registers. Nine deliberate faults in a scratch copy were caught, among them a
+    crash inside the report.
+  - Not covered: interrupts, system errors and user mode, which nothing causes yet. CI
+    builds the crash program but does not run it.
+  - Next: task 2.3.
 - 2026-12-29 — Task 2.1, the small functions.
   - 16 of the 28 stubs are real: `memset`, `memclr`, `wordmove`, three atomic and three bit
     functions, interrupts off and on, and the kernel lock. They are C++, apart from the

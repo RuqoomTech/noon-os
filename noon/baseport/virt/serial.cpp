@@ -59,6 +59,13 @@ void PrintNumber(unsigned number) {
     PrintChar(static_cast<char>('0' + number % 10));
 }
 
+void PrintHex(unsigned long number) {
+    Print("0x");
+    for (int shift = 60; shift >= 0; shift -= 4) {
+        PrintChar("0123456789abcdef"[(number >> shift) & 0xF]);
+    }
+}
+
 void PowerOff() {
     while (UartRegister(kUartFlags) & kFlagBusy) {
     }

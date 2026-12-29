@@ -25,7 +25,7 @@ void HwInit0() {
     virt::Print("Noon nanokernel\n");
 }
 
-// --- Stopping ------------------------------------------------------------------------
+// --- Stopping. For exceptions, see exception.cpp -------------------------------------
 void NKStub(const char* aName) {
     virt::Print("Stub: ");
     virt::Print(aName);
@@ -39,12 +39,6 @@ EXPORT_C void NKFault(const char* aFile, TInt aLine) {
     virt::Print(", line ");
     virt::PrintNumber(static_cast<unsigned>(aLine));
     virt::PrintChar('\n');
-    virt::PowerOff();
-}
-
-// Nothing calls it until Phase 2 writes the exception vectors.
-void ExcFault(TAny* /*aExcInfo*/) {
-    virt::Print("Exception\n");
     virt::PowerOff();
 }
 

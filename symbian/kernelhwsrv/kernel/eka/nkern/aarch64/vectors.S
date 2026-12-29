@@ -1,0 +1,125 @@
+// Copyright (c) 2026 RuqoomTech.
+// All rights reserved.
+// This component and the accompanying materials are made available
+// under the terms of the License "Eclipse Public License v1.0"
+// which accompanies this distribution, and is available
+// at the URL "http://www.eclipse.org/legal/epl-v10.html".
+//
+// Description:
+// e32\nkern\aarch64\vectors.S
+// Noon OS file, not Symbian's: the exception vectors. For now every exception is fatal: the
+// registers are saved and ExcFault, in the kernel or the board, reports them. Interrupts and
+// system calls get their own entries later.
+//
+// Sources: Arm, "Learn the architecture - AArch64 Exception Model" (102412, version 1.3),
+// section 5.1.3: table 5-4 has the offsets, and each entry holds 32 instructions. The table
+// is aligned to 2 KB.
+//
+
+// Offsets in TAArch64ExcInfo. aarch64.h checks them against the class.
+#define	EXC_X(n)		((n) * 8)
+#define	EXC_SP			248
+#define	EXC_SP_EL0		256
+#define	EXC_PC			264
+#define	EXC_PSTATE		272
+#define	EXC_SYNDROME	280
+#define	EXC_ADDRESS		288
+#define	EXC_VECTOR		296
+#define	EXC_SIZE		304
+
+#define	EXC_STACK_SIZE	4096
+
+// One entry of the table. The stack that was in use may be what went wrong, so nothing here
+// uses it. TPIDR_EL1 is a register the processor leaves to software: it holds x0 for a
+// moment, and nothing else may use it.
+	.macro	VECTOR index
+	.balign	128
+	msr		tpidr_el1, x0
+	adrp	x0, ExcInfo						// x0 = where the registers are saved
+	add		x0, x0, :lo12:ExcInfo
+	str		x1, [x0, #EXC_X(1)]
+	mov		x1, #\index						// x1 = which entry this is
+	b		SaveAndReport
+	.endm
+
+	.text
+
+	.balign	2048
+	.globl	__AArch64Vectors
+	.type	__AArch64Vectors, %function
+__AArch64Vectors:
+// In each group of four: synchronous, IRQ, FIQ, SError
+	.irp	index, 0, 1, 2, 3				// from the kernel, on the stack pointer SP_EL0
+	VECTOR	\index
+	.endr
+	.irp	index, 4, 5, 6, 7				// from the kernel, on SP_EL1: the normal case
+	VECTOR	\index
+	.endr
+	.irp	index, 8, 9, 10, 11				// from user mode, 64-bit
+	VECTOR	\index
+	.endr
+	.irp	index, 12, 13, 14, 15			// from user mode, 32-bit
+	VECTOR	\index
+	.endr
+	.balign	128
+	.size	__AArch64Vectors, . - __AArch64Vectors
+
+// x0 = ExcInfo, x1 = number of the entry. x1 is already saved, x0 is in TPIDR_EL1. The
+// processor has switched interrupts off.
+	.type	SaveAndReport, %function
+SaveAndReport:
+	str		x1, [x0, #EXC_VECTOR]
+	mrs		x1, tpidr_el1					// the original x0
+	str		x1, [x0, #EXC_X(0)]
+	stp		x2, x3, [x0, #EXC_X(2)]
+	stp		x4, x5, [x0, #EXC_X(4)]
+	stp		x6, x7, [x0, #EXC_X(6)]
+	stp		x8, x9, [x0, #EXC_X(8)]
+	stp		x10, x11, [x0, #EXC_X(10)]
+	stp		x12, x13, [x0, #EXC_X(12)]
+	stp		x14, x15, [x0, #EXC_X(14)]
+	stp		x16, x17, [x0, #EXC_X(16)]
+	stp		x18, x19, [x0, #EXC_X(18)]
+	stp		x20, x21, [x0, #EXC_X(20)]
+	stp		x22, x23, [x0, #EXC_X(22)]
+	stp		x24, x25, [x0, #EXC_X(24)]
+	stp		x26, x27, [x0, #EXC_X(26)]
+	stp		x28, x29, [x0, #EXC_X(28)]
+	str		x30, [x0, #EXC_X(30)]
+	mov		x1, sp
+	mrs		x2, sp_el0
+	stp		x1, x2, [x0, #EXC_SP]			// both stack pointers
+	mrs		x1, elr_el1						// address of the instruction, or of the next one
+	mrs		x2, spsr_el1					// PSTATE at that moment
+	stp		x1, x2, [x0, #EXC_PC]
+	mrs		x1, esr_el1						// why it happened
+	mrs		x2, far_el1						// the address that could not be reached
+	stp		x1, x2, [x0, #EXC_SYNDROME]
+
+	adrp	x1, ExcStack					// a stack that nothing else uses
+	add		x1, x1, :lo12:ExcStack
+	add		sp, x1, #EXC_STACK_SIZE
+
+	adrp	x2, ExcCount					// how many exceptions so far?
+	ldr		w3, [x2, :lo12:ExcCount]
+	add		w4, w3, #1
+	str		w4, [x2, :lo12:ExcCount]
+	cbz		w3, 1f							// the first: report it
+	mov		x0, #0							// the report itself failed: say only that
+	cmp		w3, #1
+	b.ne	2f								// that failed too: give up
+1:	mov		x29, #0							// nobody to return to
+	mov		x30, #0
+	bl		ExcFault						// ExcFault(TAny* aExcInfo) should not return
+2:	wfe
+	b		2b
+	.size	SaveAndReport, . - SaveAndReport
+
+	.bss
+	.balign	16
+ExcInfo:	.space	EXC_SIZE
+	.balign	16
+ExcStack:	.space	EXC_STACK_SIZE
+ExcCount:	.space	4
+
+	.section .note.GNU-stack, "", %progbits	// this file needs no executable stack

@@ -49,16 +49,16 @@ groups are those of the function tables below.
 - `nkern/`: everything in the six shared files.
 - `nkern/aarch64/ncglob.cpp`: `TheScheduler` and `BTraceData`.
 - `nkern/aarch64/nk_entry.S`: `_E32Startup`.
+- `nkern/aarch64/vectors.S`: the exception vectors. Every exception is fatal for now, and
+  `run.py crash` checks the reports (task 2.2).
 - `common/aarch64/`: the memory, atomic and bit functions that the nanokernel calls, checked
   by `run.py selftest` (task 2.1).
 - `nkern/aarch64/ncsched.cpp`: interrupts off and on, and the kernel lock (task 2.1).
-- `noon/baseport/virt/board.cpp`, `nanokernel/main.cpp`: `HwInit0`, `KernelMain`, `NKFault`,
-  `ExcFault`, `KDebugNum` and `KCrazySchedulerEnabled`.
+- `noon/baseport/virt/`: `HwInit0`, `KernelMain`, `NKFault`, `ExcFault`, `KDebugNum` and `KCrazySchedulerEnabled`.
 
 **Not started.** Nothing names these yet, so the image links without them. Phase 2 writes
-them: the interrupt entry, its stack and `SetIrqHandler` (group 5), the exception vectors
-(group 6), the interrupt controller and the timer (board). Until then an exception hangs the
-machine, and `run.py` reports a timeout.
+them: the interrupt entry, its stack and `SetIrqHandler` (group 5), the interrupt controller
+and the timer (board). Until then an interrupt is reported as an exception.
 
 The image stops at `NKern::Init0`, the first call in `KernelMain`. In a trial with `Init0`
 left out, it got through Symbian's timer setup to `NThread::Create`.
@@ -78,7 +78,7 @@ Three libraries. The board's own `nktest.mmp` linked them, and it is not in the 
 | Part | Shared | ARM | x86 | win32 | AArch64 |
 | --- | --- | --- | --- | --- | --- |
 | `nk_exe` | none | `nk_entry.cia` | `nk_entry.cpp`, `nk_entry.cia` | `nk_entry.cpp`, which does not exist | `nk_entry.S` |
-| `nkern` | `nkern.cpp`, `nklib.cpp`, `nkerns.cpp`, `sched.cpp`, `dfcs.cpp`, `nk_timer.cpp` | `vectors.cia`, `ncsched.cpp`, `ncsched.cia`, `nctimer.cia`, `ncutilf.cia`, `nklib.cia`, `ncutils.cia`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `ncsched.cia`, `ncthrd.cia`, `ncutilf.cia`, `ncutils.cia`, `vectors.cia`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `vectors.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.cpp`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `ncsched.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` |
+| `nkern` | `nkern.cpp`, `nklib.cpp`, `nkerns.cpp`, `sched.cpp`, `dfcs.cpp`, `nk_timer.cpp` | `vectors.cia`, `ncsched.cpp`, `ncsched.cia`, `nctimer.cia`, `ncutilf.cia`, `nklib.cia`, `ncutils.cia`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `ncsched.cia`, `ncthrd.cia`, `ncutilf.cia`, `ncutils.cia`, `vectors.cia`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `vectors.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.cpp`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.S`, `ncsched.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` |
 | Atomics, in `nkern` | none | `common/arm/atomics.cia` | `common/x86/atomics.cia` (GCC), `common/win32/atomics.cpp` (Visual C++) | `common/win32/atomics.cpp` | `common/aarch64/atomics.cpp` |
 | Memory functions | none | `common/arm/cmem.cia`, in `nktest_lib` | `common/x86/cmem.cia`, in `nkern_sa.mmp` (GCC) and in `nktest_lib` | none | `common/aarch64/cmem.cpp`, in `nkern_sa.mmp` |
 | Compiler helpers, in `nktest_lib` | none | `common/arm/cgcchelp.cpp` and `cgcchelp.cia` (GCC), or `common/arm/armcchlp.cpp` and `armcchlp.cia` (RVCT) | none | none | none |

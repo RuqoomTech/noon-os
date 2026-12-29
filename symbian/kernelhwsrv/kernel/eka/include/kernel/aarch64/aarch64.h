@@ -21,6 +21,29 @@
 #include <nk_priv.h>
 
 /**
+The registers at an exception, as nkern/aarch64/vectors.S saves them. The counterpart of
+TArmExcInfo and TX86ExcInfo.
+*/
+class TAArch64ExcInfo
+	{
+public:
+	TUint64	iX[31];				// x0 to x30. x30 is the link register
+	TUint64	iSp;				// SP_EL1, the kernel's stack pointer
+	TUint64	iSpEl0;				// SP_EL0, the user's
+	TUint64	iPc;				// ELR_EL1
+	TUint64	iPstate;			// SPSR_EL1
+	TUint64	iSyndrome;			// ESR_EL1: the reason
+	TUint64	iFaultAddress;		// FAR_EL1
+	TUint64	iVector;			// entry of the vector table, 0 to 15
+	};
+
+__ASSERT_COMPILE(_FOFF(TAArch64ExcInfo,iSp) == 248);
+__ASSERT_COMPILE(_FOFF(TAArch64ExcInfo,iPc) == 264);
+__ASSERT_COMPILE(_FOFF(TAArch64ExcInfo,iSyndrome) == 280);
+__ASSERT_COMPILE(_FOFF(TAArch64ExcInfo,iVector) == 296);
+__ASSERT_COMPILE(sizeof(TAArch64ExcInfo) == 304);
+
+/**
 Prints the name of the stub that was called and stops. The board supplies it.
 */
 extern "C" void NKStub(const char* aName) __attribute__((noreturn));

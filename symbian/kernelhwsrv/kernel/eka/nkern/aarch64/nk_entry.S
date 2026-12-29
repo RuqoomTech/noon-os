@@ -25,6 +25,11 @@ _E32Startup:
 	adrp	x2, SuperPageAddress				// page that holds SuperPageAddress
 	str		x1, [x2, :lo12:SuperPageAddress]	// store aSuperPage there
 
+	adrp	x2, __AArch64Vectors				// from here on an exception is reported
+	add		x2, x2, :lo12:__AArch64Vectors
+	msr		vbar_el1, x2
+	isb											// before the next instruction runs
+
 	bl		HwInit0								// the board's first setup
 
 	adrp	x19, __init_array_start				// x19 = first global constructor. Calls keep

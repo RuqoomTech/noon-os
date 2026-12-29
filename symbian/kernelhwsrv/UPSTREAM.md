@@ -65,7 +65,7 @@ section.
 
 | File in `kernel/eka/` | Task | Change |
 | --- | --- | --- |
-| `nkern/nkern.mmp` | 1.3b, 1.5a | AArch64 branch: processor files come from `nkern/aarch64/` and `common/aarch64/` |
+| `nkern/nkern.mmp` | 1.3b, 1.5a, 2.2 | AArch64 branch: processor files come from `nkern/aarch64/` and `common/aarch64/` |
 | `nkern/nkern_sa.mmp` | 1.5a | AArch64 branch: adds `common/aarch64/cmem.cpp` |
 | `nkern/nk_exe.mmp` | 1.3b | AArch64 branch: the entry code is `nkern/aarch64/nk_entry.S` |
 | `nkern/nkern_int.mmh` | 1.3b | AArch64 branches: include folders `nkern/aarch64` and `kernel/aarch64` |
@@ -85,8 +85,9 @@ New files, by Noon OS:
 | File in `kernel/eka/` | Task | What it is |
 | --- | --- | --- |
 | `include/nkern/aarch64/nk_plat.h` | 1.4a | The AArch64 part of the nanokernel's headers |
-| `include/kernel/aarch64/aarch64.h` | 1.5a | Processor header; the stub macro (ADR 0014) |
+| `include/kernel/aarch64/aarch64.h` | 1.5a, 2.2 | Processor header; the stub macro (ADR 0014); saved registers |
 | `nkern/aarch64/nk_entry.S`, `ncglob.cpp` | 1.5a | Entry code and global data |
 | `nkern/aarch64/ncthrd.cpp`, `ncutils.cpp` | 1.5a | Stubs |
 | `nkern/aarch64/ncsched.cpp` | 1.5a, 2.1 | Interrupts off and on, kernel lock; the thread switch is a stub |
+| `nkern/aarch64/vectors.S` | 2.2 | Exception vectors (ADR 0017) |
 | `common/aarch64/atomics.cpp`, `cmem.cpp` | 1.5a, 2.1 | Atomic, bit and memory functions |

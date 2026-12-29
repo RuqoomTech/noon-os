@@ -7,6 +7,8 @@ Usage, from anywhere:
     py -3 noon/baseport/virt/run.py                  # the nanokernel
     py -3 noon/baseport/virt/run.py --debug          # its debug build
     py -3 noon/baseport/virt/run.py selftest         # checks of single functions
+    py -3 noon/baseport/virt/run.py crash            # crashes on purpose, checks the reports
+    py -3 noon/baseport/virt/run.py crash --show     # and prints them
     py -3 noon/baseport/virt/run.py hello
 Without QEMU, on an image that is already built:
     py -3 noon/baseport/virt/run.py --stubs          # list the functions not written yet
@@ -33,6 +35,23 @@ import generate  # noqa: E402
 QEMU_ARGS = ["-machine", "virt-11.1", "-cpu", "cortex-a55", "-smp", "1", "-m", "128M"]
 
 
+# The deliberate crashes: name, what the report must say, and whether pc lies in the function
+# that crashed (after a bad jump, lr does). The same order as in crash/main.cpp, which reads
+# its case number from CASE_ADDRESS.
+CASE_ADDRESS = 0x47000000
+CASES = [
+    ("CrashWrite", ["bad memory access, writing, nothing at that address", "address 0x0000000050000010"], "pc"),
+    ("CrashRead", ["bad memory access, reading, nothing at that address", "address 0x0000000050000020"], "pc"),
+    ("CrashUnaligned", ["bad memory access, reading, unaligned"], "pc"),
+    ("CrashJump", ["cannot run code there, nothing at that address", "pc 0x0000000050000000"], "lr"),
+    ("CrashJumpUnaligned", ["jump to an unaligned address", "pc 0x0000000050000002"], "lr"),
+    ("CrashStack", ["bad memory access, writing, nothing at that address", "sp 0x0000000050000100"], "pc"),
+    ("CrashBreakpoint", ["breakpoint instruction, number 255"], "pc"),
+    ("CrashRegisters", ["undefined instruction",
+                        *(f"x{n:<3}0x{f'{n:02x}' * 8}" for n in range(31))], "pc"),
+]
+
+
 def image(program: str, debug: bool) -> Path:
     return REPO / "out" / ("virt-debug" if debug else "virt") / f"_virt_{program}.elf"
 
@@ -45,7 +64,7 @@ def build(elf: Path, debug: bool) -> bool:
     return all(subprocess.run(command, cwd=REPO).returncode == 0 for command in commands)
 
 
-def run_qemu(elf: Path, timeout: float) -> tuple[str, str | None]:
+def run_qemu(elf: Path, timeout: float, case: int | None = None) -> tuple[str, str | None]:
     """Return the serial output and, if QEMU did not end cleanly, the reason."""
     qemu = generate.find_tools(["qemu-system-aarch64"])["qemu-system-aarch64"]
     # The serial port goes to a file, so its output survives a timeout. The name is
@@ -58,6 +77,8 @@ def run_qemu(elf: Path, timeout: float) -> tuple[str, str | None]:
         "-serial", f"file:{log.name}",
         "-kernel", elf.name,
     ]  # fmt: skip
+    if case is not None:  # QEMU writes the number into memory before the program starts
+        command += ["-device", f"loader,addr={CASE_ADDRESS:#x},data={case},data-len=4"]
     problem = None
     try:
         code = subprocess.run(command, cwd=elf.parent, stdin=subprocess.DEVNULL, timeout=timeout).returncode
@@ -67,6 +88,47 @@ def run_qemu(elf: Path, timeout: float) -> tuple[str, str | None]:
         problem = f"the program did not power off within {timeout:g} seconds"
     text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
     return text, problem
+
+
+# --- Exceptions ----------------------------------------------------------------------
+def places(elf: Path, text: str) -> dict[str, str]:
+    """For pc and lr in an exception report: the function, the file and the line."""
+    found = {}
+    for register, address in re.findall(r"^  (pc|lr) (0x[0-9a-f]{16})$", text, re.M):
+        # lr is where the call returns to, so the call itself is the instruction before.
+        where = int(address, 16) - (4 if register == "lr" else 0)
+        symbolizer = generate.find_tools(["llvm-symbolizer"])["llvm-symbolizer"]
+        run = subprocess.run([str(symbolizer), "--obj", str(elf), "--output-style=JSON", "--no-inlines",
+                              "--basenames", hex(max(where, 0))],
+                             capture_output=True, text=True, encoding="utf-8", check=True)
+        symbol = json.loads(run.stdout)[0].get("Symbol") or [{}]
+        if symbol[0].get("FunctionName"):
+            found[register] = "{FunctionName}, {FileName}:{Line}".format(**symbol[0])
+    return found
+
+
+def show(elf: Path, text: str) -> None:
+    where = places(elf, text)
+    for line in text.splitlines() or ["(nothing)"]:
+        note = where.get(line.split()[0]) if line.startswith("  ") else None
+        print(f"  {line}" + (f"  {note}" if note else ""))
+
+
+def run_crashes(elf: Path, timeout: float, show_all: bool) -> int:
+    failed = 0
+    for number, (name, expected, register) in enumerate(CASES):
+        text, problem = run_qemu(elf, timeout, number)
+        missing = [part for part in ["Exception: ", *expected] if part not in text]
+        where = places(elf, text).get(register, "")
+        if not problem and missing:
+            problem = f"the report does not say: {'; '.join(missing[:3])}"
+        if not problem and f"{name}(" not in where:
+            problem = f"{register} is not in {name}: {where or 'unknown'}"
+        print(f"{'FAIL' if problem else 'PASS'}  {name}" + (f": {problem}" if problem else f"  {where}"))
+        if problem or show_all:
+            show(elf, text)
+        failed += bool(problem)
+    return failed
 
 
 # --- Stubs (ADR 0014) ----------------------------------------------------------------
@@ -121,10 +183,11 @@ def check_output(program: str, text: str, stubs: list[str]) -> str | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("program", nargs="?", choices=["nanokernel", "selftest", "hello"], default="nanokernel")
+    parser.add_argument("program", nargs="?", choices=["nanokernel", "selftest", "crash", "hello"], default="nanokernel")
     parser.add_argument("--debug", action="store_true", help="the debug build")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
     parser.add_argument("--check-map", action="store_true", help="compare the stubs with the map")
+    parser.add_argument("--show", action="store_true", help="with crash: print every report")
     parser.add_argument("--timeout", type=float, default=10, help="seconds (default: 10)")
     args = parser.parse_args()
 
@@ -141,10 +204,11 @@ def main() -> int:
     else:
         if not build(elf, args.debug):
             sys.exit("FAIL: build failed")
+        if args.program == "crash":
+            return 1 if run_crashes(elf, args.timeout, args.show) else 0
         text, problem = run_qemu(elf, args.timeout)
         print("Serial output:")
-        for line in text.splitlines() or ["(nothing)"]:
-            print(f"  {line}")
+        show(elf, text)
         problem = problem or check_output(args.program, text, stubs_in(elf))
         if not problem:
             print("PASS")
