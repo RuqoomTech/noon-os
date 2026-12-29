@@ -2,6 +2,13 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Private folder downloaded on this PC.
+  - `D:\Work\noon-private\` holds the Symbian mirror (150 packages indexed, 43 in full)
+    and the 12 Noto fonts. SETUP.md section 4 says how to repeat it.
+  - ADR 0012: a Symbian package joins the repo when the phase that builds it starts.
+  - Check: all 43 packages are at the recorded commits, with every one of their 161,367
+    files on disk and `git status` clean. The four generated sections of the platform
+    inventory pass `--check` against the new copy.
 - 2026-12-26 — Task 1.2, map the nanokernel.
   - Finished `docs/research/nanokernel-map.md`: source files, headers, one row for each
     function and macro, what the board supplies, sizes, and 64-bit problems.
