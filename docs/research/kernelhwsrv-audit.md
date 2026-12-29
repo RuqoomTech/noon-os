@@ -178,7 +178,7 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9861 | resolves with matching letter case |
+| exact | 9862 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
@@ -293,7 +293,7 @@ All architectures. An `asm` statement is roughly one hand-written instruction (a
 | Construct | Occurrences | Files |
 | --- | --- | --- |
 | `__NAKED__` | 4158 | 186 |
-| `asm` / `__asm` statements | 36885 | 233 |
+| `asm` / `__asm` statements | 36890 | 234 |
 | `.cia` files | 159 | 159 |
 | `#pragma arm` / `thumb` | 1 | |
 | armcc keywords (`__value_in_regs`, `__packed`, `__swi`, ...) | 7 | |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3024 | 2450 | 6459 | 39 | 820 | 3306 |
+| generic | 3024 | 2450 | 6464 | 39 | 820 | 3306 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 118 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -325,7 +325,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kernel/eka/euser` | 9632 | 8 | 15 |
 | `kernel/eka/common` | 4971 | 15 | 6 |
 | `kernel/eka/nkernsmp` | 3918 | 18 | 70 |
-| `kernel/eka/nkern` | 2952 | 13 | 37 |
+| `kernel/eka/nkern` | 2957 | 13 | 37 |
 | `kernel/eka/kernel` | 2726 | 36 | 210 |
 | `kernel/eka/memmodel` | 1511 | 72 | 2239 |
 | `kernel/eka/include` | 1548 | 16 | 1101 |

@@ -38,7 +38,7 @@ If these disagree, ask Omar.
 | Memory model | Port the flexible memory model; drop moving and multiple models. |
 | Host | Native Windows 11, `D:\Work\NoonOs`. No WSL2, no Docker. CI builds on Windows and Linux. |
 | Repo | One public monorepo, RuqoomTech GitHub org. No outside pull requests yet. |
-| Pace | About 2.5 to 7.5 hours a week; the rest goes to PyramidOS, a separate project. |
+| Pace | No weekly hours. Do not plan in hours or ask about them (ADR 0015). |
 
 ## Repo layout
 

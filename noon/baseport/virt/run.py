@@ -6,6 +6,7 @@ The program must print what is expected and then power the machine off in time.
 Usage, from anywhere:
     py -3 noon/baseport/virt/run.py                  # the nanokernel
     py -3 noon/baseport/virt/run.py --debug          # its debug build
+    py -3 noon/baseport/virt/run.py selftest         # checks of single functions
     py -3 noon/baseport/virt/run.py hello
 Without QEMU, on an image that is already built:
     py -3 noon/baseport/virt/run.py --stubs          # list the functions not written yet
@@ -111,6 +112,8 @@ def check_output(program: str, text: str, stubs: list[str]) -> str | None:
         return None if "Noon" in lines else '"Noon" was not printed'
     if lines[:1] != ["Noon nanokernel"]:
         return '"Noon nanokernel" was not printed first'
+    if program == "selftest":
+        return None if re.fullmatch(r"Self-test: [1-9]\d* checks, 0 failed", lines[-1]) else "a check failed"
     if not lines[-1].startswith("Stub: ") or bare_name(lines[-1].removeprefix("Stub: ")) not in stubs:
         return "it did not stop at a stub"
     return None
@@ -118,7 +121,7 @@ def check_output(program: str, text: str, stubs: list[str]) -> str | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("program", nargs="?", choices=["nanokernel", "hello"], default="nanokernel")
+    parser.add_argument("program", nargs="?", choices=["nanokernel", "selftest", "hello"], default="nanokernel")
     parser.add_argument("--debug", action="store_true", help="the debug build")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
     parser.add_argument("--check-map", action="store_true", help="compare the stubs with the map")

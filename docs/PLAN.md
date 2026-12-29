@@ -32,15 +32,12 @@ The nanokernel is EKA2's smallest core: threads, scheduling, timers and interrup
 Symbian ships a standalone build of it (`kernel/eka/nkern/nk_exe.mmp`), which needs no
 processes, files or memory model. Phases 1 and 2 use that build.
 
-Tasks are in `TASKS.md`.
-
 ### Phase 2: the proof
 
 Replace the stubs with real AArch64 code, in this order: startup, exception vectors,
 interrupt controller and timer, context switch, scheduler. Then run two threads.
 
-**Review after Phase 1.** The size estimate is in `research/port-size.md`. Decide now
-whether the even split with PyramidOS still makes sense.
+Tasks are in `TASKS.md`. The size of Phases 2 and 3 is estimated in `research/port-size.md`.
 
 ### Phases 3 to 7
 

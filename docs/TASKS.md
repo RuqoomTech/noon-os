@@ -3,133 +3,66 @@ SPDX-FileCopyrightText: 2026 RuqoomTech
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# Noon OS — Tasks for Phase 1
+# Noon OS — Tasks for Phase 2
 
-How to use this file: open `D:\Work\NoonOs` in Claude Code and paste one task prompt per
-session, in order. After each task, review the changes and run the check yourself.
-`CLAUDE.md` and `PROGRESS.md` carry the context between sessions.
+How to use this file: open the repo in Claude Code and name the next task. `CLAUDE.md` and
+`PROGRESS.md` carry the context between sessions. When Phase 2 ends, this file is rewritten
+for Phase 3. The Phase 1 prompts are in the git history.
 
-When Phase 1 ends, this file is rewritten for Phase 2.
+**Gate:** two Symbian threads take turns in QEMU.
 
----
-
-## Task 1.1 — Print "Noon" in QEMU
-
-```
-Task 1.1: print "Noon" in QEMU. Follow CLAUDE.md, including "Plan, then build".
-
-Goal: prove the whole path from source to a running 64-bit program.
-
-Deliver:
-- noon/baseport/virt/hello/: a small freestanding AArch64 program (.S startup, a linker
-  script, one C++ file) that prints "Noon" and the current exception level on the serial
-  port, then stops.
-- Serial port and memory addresses taken from the device tree of the pinned QEMU
-  (-machine virt,dumpdtb=..., then dtc). Record them in docs/research/qemu-virt.md with
-  the QEMU version.
-- noon/baseport/virt/run.py: builds the program, runs it in QEMU with a time limit,
-  and fails unless "Noon" was printed.
-
-Check: py -3 noon/baseport/virt/run.py hello prints "Noon" and exits with success.
-```
+Every task replaces stubs with real code (ADR 0014), removes their rows from
+`docs/research/nanokernel-map.md`, adds checks to the self-test where the code can be tested
+alone, and passes with `run.py`, release and debug. "Group" means a group in the map. A task
+that grows too large is split into lettered parts.
 
 ---
 
-## Task 1.2 — Map the nanokernel
+## Task 2.1 — The small functions
 
-```
-Task 1.2: map the nanokernel. Follow CLAUDE.md. Change nothing under symbian/.
+Groups 2, 9 and 10: memory functions, atomic and bit functions, interrupts off and on, and
+the kernel lock.
 
-Goal: know exactly what must be written for AArch64 before writing any of it.
+Check: `run.py selftest` passes. The nanokernel now stops at `NKern::Init0`.
 
-Read symbian/kernelhwsrv/kernel/eka/nkern (nk_exe.mmp, nkern.mmp, nkern_sa.mmp and their
-.mmh files), kernel/eka/common and kernel/eka/include/nkern. Compare the arm, x86 and
-win32 versions: together they show what a new processor must supply.
+## Task 2.2 — Exceptions say what went wrong
 
-Deliver docs/research/nanokernel-map.md:
-- the shared files the standalone build compiles;
-- every function and macro the processor-specific files supply, one row each: what it
-  does, which ARM and x86 file has it, and whether it is needed to link, to run two
-  threads, or only later;
-- everything the standalone build expects from the board (variant.mmh and others);
-- a size estimate (S/M/L) for each group.
+Group 6 and the board's `ExcFault`: the vector table, saved registers, and a printout of the
+kind of exception, its address and the registers. No system calls yet.
 
-Then propose, as one ADR, and wait for my OK:
-- nkern or nkernsmp;
-- where the AArch64 files live.
+Check: a deliberate bad access and an undefined instruction each print a report and power
+off, where today they hang.
 
-Check: every file in nk_exe.mmp and what it includes appears in the map.
-```
+## Task 2.3 — Interrupt controller and timer
 
----
+Board code: the GIC and the timer, with addresses and interrupt numbers from
+`docs/research/qemu-virt.md` and Arm's manuals.
 
-## Task 1.3 — Build generator for one library
+Check: a program that polls, without taking an interrupt yet, sees the timer fire.
 
-```
-Task 1.3: build generator. Follow CLAUDE.md.
+## Task 2.4 — Interrupts
 
-Goal: turn the nanokernel's .mmp files into a Ninja build, and nothing more.
+Groups 4 and 5: `NKern::Init0`, the interrupt entry, its own stack, and the call to
+`NTimerQ::Tick`.
 
-Deliver:
-- noon/build/: a Python generator that reads the .mmp and .mmh files used by nkern.mmp
-  and nk_exe.mmp and writes a Ninja file for AArch64. Reuse the reading code in
-  noon/tools/audit/audit.py by moving the shared part into one module; do not copy it.
-- A board description for virt that supplies what variant.mmh supplied.
-- Unsupported .mmp keywords stop with a clear error. They are never ignored.
-- Unit tests, run by CI beside the audit tests.
+Check: the tick count rises while the main program runs, and no register is lost.
 
-Check: the tests pass, the kernelhwsrv audit --check still passes, and the Ninja file
-lists the same sources as docs/research/nanokernel-map.md. Compiling comes in task 1.4.
-```
+## Task 2.5 — Threads can be created
 
----
+Group 3: `NThread::Create`, the first stack frame, and thread exit.
 
-## Task 1.4a — Shared nanokernel code compiles
+Check: a new thread's stack holds what the thread switch expects.
 
-Done, 2026-12-29. Task 1.4 was split in two; see `docs/log/phase-1.md`.
+## Task 2.6 — The thread switch
 
----
+Group 1: `TScheduler::Reschedule` and `TScheduler::YieldTo`.
 
-## Task 1.4b — Notes on 64-bit problems
+Check: two threads pass a semaphore back and forth, and keep their registers.
 
-```
-Task 1.4b: write down the 64-bit problems. Follow CLAUDE.md. Change nothing under symbian/.
+## Task 2.7 — Two threads take turns
 
-Goal: know roughly how big Phase 3 is.
+Groups 7 and 8: idle and tracing, then the gate. Two threads of equal priority print in
+turn, once by semaphore and once because the timer interrupts them.
 
-Deliver docs/research/lp64-notes.md:
-- each kind of 64-bit problem found in task 1.4a, with an example and how it was fixed;
-- the kinds the compiler does not warn about, and how to search for them;
-- roughly how often each kind occurs in the shared code of kernel/, euser/ and common/.
-  Most of it does not parse for AArch64 yet. Use a scratch copy with the headers patched
-  far enough, and say which files could not be counted;
-- what must be redesigned rather than fixed, such as message arguments (TIpcArgs,
-  RMessage2) and RArray<TInt>.
-
-Check: every number can be produced again by a command given in the notes.
-```
-
----
-
-## Task 1.5a — Stub the rest and link
-
-Done, 2026-12-29. Task 1.5 was split in two; see `docs/log/phase-1.md`.
-
----
-
-## Task 1.5b — Close Phase 1
-
-```
-Task 1.5b: close Phase 1. Follow CLAUDE.md.
-
-Goal: decide how to go on, knowing the size of the work.
-
-Deliver:
-- gate review in docs/PROGRESS.md: does the nanokernel link for AArch64, and is every
-  stubbed function listed?
-- an honest size estimate for Phases 2 and 3, from docs/research/nanokernel-map.md and
-  docs/research/lp64-notes.md;
-- a question to me about the split of hours with PyramidOS.
-
-Check: every number in the estimate says where it comes from.
-```
+Check: the output shows both, in release and debug, with no stub left that the demo can
+reach. Write the gate review in `PROGRESS.md`.

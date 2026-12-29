@@ -11,40 +11,9 @@ top-level folder.
 | --- | --- | --- | --- |
 | New processor and board code, lines | 500 to 2,000 | 3,100 to 7,900 | 3,600 to 9,900 |
 | Tasks | 7 to 12, middle 9 | 39 to 75, middle 55 | 46 to 87, middle 64 |
-| Hours | 5 to 36, middle 14 | 26 to 225, middle 83 | 31 to 261, middle 96 |
 
 All of these are guesses built on counted numbers. Phase 3 has about six times the tasks of
 Phase 2, and its range is wide because nobody has yet run a line of it.
-
-Weeks for both phases together:
-
-| Hours a week for Noon OS | Low | Middle | High |
-| --- | --- | --- | --- |
-| 2.5 | 12 | 38 | 104 |
-| 5 | 6 | 19 | 52 |
-| 7.5 | 4 | 13 | 35 |
-| 10 | 3 | 10 | 26 |
-| 15 | 2 | 6 | 17 |
-
-## From tasks to hours
-
-Counted: the time between commits for the five tasks of Phase 1 that were built on one day,
-2026-12-29. It covers planning, Omar's reading and approval, the work, and waiting.
-
-| Task | Minutes |
-| --- | --- |
-| 1.3a | 40 |
-| 1.3b | 59 |
-| 1.4a | 40 |
-| 1.4b, with a pause in the middle | 91 |
-| 1.5a | 48 |
-
-    git log --reverse --since=2026-12-29 --date=format:%H:%M --format="%ad %s"
-
-Guess: a task in Phases 2 and 3 takes 40 minutes to 3 hours, with 1.5 hours as the middle.
-The low end is the fastest above. The high end is twice the slowest, because Phase 1 only
-had to compile and link. From here on the code must run, and finding out why a kernel hangs
-is slower and less even.
 
 ## Phase 2: two threads take turns
 
@@ -169,6 +138,7 @@ planned.
 
 ## What this leaves out
 
+- Time. Only size is estimated (ADR 0015).
 - Drivers. The 64-bit count did not read `drivers/`, and the gate needs only serial output.
 - Symbian's own kernel tests. Running them would add tasks, and find mistakes earlier.
 - SymOS, an EKA2-based system for the Raspberry Pi. If its source can be reused, both

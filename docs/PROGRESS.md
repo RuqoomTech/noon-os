@@ -5,9 +5,21 @@ SPDX-License-Identifier: Apache-2.0
 
 # Noon OS — Progress
 
-Phase 1 is done. Next phase: **2 — The proof**
+Current phase: **2 — The proof**
 Gate: two Symbian threads take turns in QEMU.
-Next step: Omar decides the hours, then `TASKS.md` gets the Phase 2 tasks.
+Next task: **2.2**
+
+## Phase 2 tasks
+
+| # | Task | Status | Notes |
+| --- | --- | --- | --- |
+| 2.1 | The small functions | Done | 12 stubs left; [ADR 0016](decisions/0016-atomics-before-the-mmu.md); [log/phase-2.md](log/phase-2.md) |
+| 2.2 | Exceptions say what went wrong | Not started | |
+| 2.3 | Interrupt controller and timer | Not started | |
+| 2.4 | Interrupts | Not started | |
+| 2.5 | Threads can be created | Not started | |
+| 2.6 | The thread switch | Not started | |
+| 2.7 | Two threads take turns | Not started | Phase 2 gate |
 
 ## Phase 1 gate review
 
@@ -19,7 +31,7 @@ Next step: Omar decides the hours, then `TASKS.md` gets the Phase 2 tasks.
 | Every stubbed function is listed | Yes, 28 | [nanokernel-map.md](research/nanokernel-map.md), "Stubs"; `run.py --check-map` compares the list with the image, also in CI |
 
 Not proven yet:
-- Nothing past the first stub, `memclr`, has run. Most of the shared code only compiles.
+- Nothing past the first stub, `memclr`, had run then. Most of the shared code only compiles.
 - The interrupt entry, exception vectors, interrupt controller and timer are not started.
   They are not stubs, because nothing names them yet; the map lists them.
 - CI does not run QEMU.
@@ -38,7 +50,7 @@ Phase 3 is 39 to 75, both guesses.
 | 1.4a | Shared nanokernel code compiles | Done | Release and debug; [ADR 0013](decisions/0013-lp64-types.md); [log/phase-1.md](log/phase-1.md) |
 | 1.4b | Notes on 64-bit problems, and how big Phase 3 is | Done | [lp64-notes.md](research/lp64-notes.md); [log/phase-1.md](log/phase-1.md) |
 | 1.5a | Stub the rest and link | Done | 28 stubs; [ADR 0014](decisions/0014-stubs-and-link.md); [log/phase-1.md](log/phase-1.md) |
-| 1.5b | Close Phase 1: gate review and size estimate | Done, except the question about hours | [port-size.md](research/port-size.md); [log/phase-1.md](log/phase-1.md) |
+| 1.5b | Close Phase 1: gate review and size estimate | Done | [port-size.md](research/port-size.md); [log/phase-1.md](log/phase-1.md) |
 
 ## Finished
 
@@ -49,11 +61,8 @@ Phase 3 is 39 to 75, both guesses.
 
 ## Open questions
 
-**Now**
-- How many hours a week go to Noon OS, and how many to PyramidOS? Today it is an even split
-  of 5 to 15 hours, so 2.5 to 7.5 each (ADR 0008). It was to be reviewed after Phase 1.
-
 **Phase 3**
+- Turn the MMU on before the first atomic function runs, for real processors (ADR 0016).
 - Move the loader to Phase 4? It is part of the file server, and the Phase 3 gate does not
   need it. Could `elf2e32` wait too? See [port-size.md](research/port-size.md).
 - Which heap alignment, 8 or 16 bytes, and are its block sizes 32-bit or 64-bit? Settle it

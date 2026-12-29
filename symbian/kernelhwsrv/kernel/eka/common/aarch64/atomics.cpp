@@ -8,30 +8,37 @@
 // Description:
 // e32\common\aarch64\atomics.cpp
 // Noon OS file, not Symbian's: atomic and bit functions. Only those that the nanokernel
-// calls so far. Stubs until Phase 2.
+// calls so far.
 //
 
 #include <aarch64.h>
 #include <e32atomics.h>
 
+// Clang turns each of these into one instruction (SWPALB, SWPAL, LDADDAL). "ord" is
+// sequentially consistent.
+//
+// They are for normal memory only, as e32atomics.h says. While the MMU is off, all memory
+// counts as device memory. QEMU does not mind; a real processor may (ADR 0016).
+
 extern "C" {
 
-__STUB EXPORT_C TUint8 __e32_atomic_swp_ord8(volatile TAny* /*a*/, TUint8 /*v*/)
-	{ __STUB_STOP(); }
+EXPORT_C TUint8 __e32_atomic_swp_ord8(volatile TAny* a, TUint8 v)
+	{ return __atomic_exchange_n((volatile TUint8*)a, v, __ATOMIC_SEQ_CST); }
 
-__STUB EXPORT_C TUint64 __e32_atomic_swp_ord64(volatile TAny* /*a*/, TUint64 /*v*/)
-	{ __STUB_STOP(); }
+EXPORT_C TUint64 __e32_atomic_swp_ord64(volatile TAny* a, TUint64 v)
+	{ return __atomic_exchange_n((volatile TUint64*)a, v, __ATOMIC_SEQ_CST); }
 
-__STUB EXPORT_C TUint32 __e32_atomic_add_ord32(volatile TAny* /*a*/, TUint32 /*v*/)
-	{ __STUB_STOP(); }
+EXPORT_C TUint32 __e32_atomic_add_ord32(volatile TAny* a, TUint32 v)
+	{ return __atomic_fetch_add((volatile TUint32*)a, v, __ATOMIC_SEQ_CST); }
 
-__STUB EXPORT_C TInt __e32_find_ms1_32(TUint32 /*v*/)
-	{ __STUB_STOP(); }
+// Bit numbers, or -1 for zero. The built-ins do not define a result for zero.
+EXPORT_C TInt __e32_find_ms1_32(TUint32 v)
+	{ return v ? 31 - __builtin_clz(v) : -1; }
 
-__STUB EXPORT_C TInt __e32_find_ls1_32(TUint32 /*v*/)
-	{ __STUB_STOP(); }
+EXPORT_C TInt __e32_find_ls1_32(TUint32 v)
+	{ return v ? __builtin_ctz(v) : -1; }
 
-__STUB EXPORT_C TInt __e32_find_ms1_64(TUint64 /*v*/)
-	{ __STUB_STOP(); }
+EXPORT_C TInt __e32_find_ms1_64(TUint64 v)
+	{ return v ? 63 - __builtin_clzll(v) : -1; }
 
 }

@@ -20,7 +20,7 @@ a bare file name in the ARM column is in `nkern/arm/`, and one in the x86 column
 - Two threads need eleven groups of code, plus new headers and board code. The thread
   switch and the interrupt entry are medium; the other nine are small.
 - The final link is not in the released source. Since task 1.5a our board does it, and the
-  image links with 28 stubs.
+  image links with every missing function as a stub.
 
 ## Stubs
 
@@ -31,15 +31,6 @@ groups are those of the function tables below.
 
 | Function | File | Group |
 | --- | --- | --- |
-| `memclr` | `common/aarch64/cmem.cpp` | 10 |
-| `memset` | `common/aarch64/cmem.cpp` | 10 |
-| `wordmove` | `common/aarch64/cmem.cpp` | 10 |
-| `__e32_atomic_swp_ord8` | `common/aarch64/atomics.cpp` | 9 |
-| `__e32_atomic_swp_ord64` | `common/aarch64/atomics.cpp` | 9 |
-| `__e32_atomic_add_ord32` | `common/aarch64/atomics.cpp` | 9 |
-| `__e32_find_ms1_32` | `common/aarch64/atomics.cpp` | 9 |
-| `__e32_find_ls1_32` | `common/aarch64/atomics.cpp` | 9 |
-| `__e32_find_ms1_64` | `common/aarch64/atomics.cpp` | 9 |
 | `__StartThread` | `nkern/aarch64/ncthrd.cpp` | 3 |
 | `NThread::Create` | `nkern/aarch64/ncthrd.cpp` | 3 |
 | `NThreadBase::OnKill` | `nkern/aarch64/ncthrd.cpp` | 3 |
@@ -47,25 +38,21 @@ groups are those of the function tables below.
 | `NThreadBase::ForceExit` | `nkern/aarch64/ncthrd.cpp` | 3 |
 | `TScheduler::Reschedule` | `nkern/aarch64/ncsched.cpp` | 1 |
 | `TScheduler::YieldTo` | `nkern/aarch64/ncsched.cpp` | 1 |
-| `NKern::DisableAllInterrupts` | `nkern/aarch64/ncsched.cpp` | 2 |
-| `NKern::EnableAllInterrupts` | `nkern/aarch64/ncsched.cpp` | 2 |
-| `NKern::RestoreInterrupts` | `nkern/aarch64/ncsched.cpp` | 2 |
-| `NKern::Lock` | `nkern/aarch64/ncsched.cpp` | 2 |
-| `NKern::LockC` | `nkern/aarch64/ncsched.cpp` | 2 |
-| `NKern::Unlock` | `nkern/aarch64/ncsched.cpp` | 2 |
-| `NKern::PreemptionPoint` | `nkern/aarch64/ncsched.cpp` | 2 |
 | `NKern::Init0` | `nkern/aarch64/ncutils.cpp` | 4 |
 | `NKIdle` | `nkern/aarch64/ncutils.cpp` | 7 |
 | `BTrace::Out` | `nkern/aarch64/ncutils.cpp` | 8 |
 | `BTrace::OutX` | `nkern/aarch64/ncutils.cpp` | 8 |
-| `KPrintf` | `noon/baseport/virt/nanokernel/main.cpp` | board |
+| `KPrintf` | `noon/baseport/virt/board.cpp` | board |
 
 **Real**
 
 - `nkern/`: everything in the six shared files.
 - `nkern/aarch64/ncglob.cpp`: `TheScheduler` and `BTraceData`.
 - `nkern/aarch64/nk_entry.S`: `_E32Startup`.
-- `noon/baseport/virt/nanokernel/main.cpp`: `HwInit0`, `KernelMain`, `NKFault`,
+- `common/aarch64/`: the memory, atomic and bit functions that the nanokernel calls, checked
+  by `run.py selftest` (task 2.1).
+- `nkern/aarch64/ncsched.cpp`: interrupts off and on, and the kernel lock (task 2.1).
+- `noon/baseport/virt/board.cpp`, `nanokernel/main.cpp`: `HwInit0`, `KernelMain`, `NKFault`,
   `ExcFault`, `KDebugNum` and `KCrazySchedulerEnabled`.
 
 **Not started.** Nothing names these yet, so the image links without them. Phase 2 writes
@@ -73,9 +60,8 @@ them: the interrupt entry, its stack and `SetIrqHandler` (group 5), the exceptio
 (group 6), the interrupt controller and the timer (board). Until then an exception hangs the
 machine, and `run.py` reports a timeout.
 
-The image stops at `memclr`, which the constructor of `TheScheduler` calls. In a trial with
-a real `memclr` it stopped next at `NKern::Init0`. With the atomic and bit functions real as
-well, and `Init0` left out, it got through Symbian's timer setup to `NThread::Create`.
+The image stops at `NKern::Init0`, the first call in `KernelMain`. In a trial with `Init0`
+left out, it got through Symbian's timer setup to `NThread::Create`.
 
 ## What the standalone build is made of
 

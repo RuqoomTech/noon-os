@@ -10,10 +10,9 @@ Newest first. One entry per finished task: date, task, what changed, what's next
   - Findings:
     - The loader is part of the file server, and the kernel starts its first program from
       the ROM without it. Moving it to Phase 4 is an open question.
-    - Five Phase 1 tasks took 40 to 91 minutes each between commits.
   - Check: the build, the stub list and every command in the estimate were run again.
-  - Next: Omar decides the hours. Then a short ADR, the pace row in `CLAUDE.md`, and the
-    Phase 2 tasks in `TASKS.md`.
+  - Omar dropped hours from the plan (ADR 0015). `TASKS.md` now holds the Phase 2 tasks.
+  - Next: Phase 2, task 2.1.
 - 2026-12-29 — Task 1.5a, the nanokernel links. Task 1.5 is split: 1.5b closes Phase 1.
   - The image `_virt_nanokernel.elf` holds the whole nanokernel, release and debug. 28
     functions are stubs, which print their name and stop. The map lists them. Method: ADR

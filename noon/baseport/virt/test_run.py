@@ -34,6 +34,16 @@ class OutputTest(unittest.TestCase):
         self.assertIn("did not stop", check("Noon nanokernel\nFault: a.cpp, line 1\n") or "")
         self.assertIn("did not stop", check("Noon nanokernel\nStub: void Other()\n") or "")
 
+    def test_no_check_of_the_self_test_may_fail(self) -> None:
+        def check(text: str) -> str | None:
+            return run.check_output("selftest", "Noon nanokernel\n" + text, STUBS)
+
+        self.assertIsNone(check("Self-test: 10 checks, 0 failed\n"))
+        for text in ("", "Self-test: 10 checks, 1 failed\n", "Self-test: 10 checks, 10 failed\n",
+                     "Self-test: 0 checks, 0 failed\n", "Fault: a.cpp, line 1\n"):
+            with self.subTest(text=text):
+                self.assertIsNotNone(check(text))
+
     def test_hello_must_print_noon(self) -> None:
         self.assertIsNone(run.check_output("hello", "Noon\nException level: EL1\n", []))
         self.assertIsNotNone(run.check_output("hello", "Moon\n", []))

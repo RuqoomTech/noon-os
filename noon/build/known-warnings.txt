@@ -16,3 +16,8 @@ src:*e32cmn.inl
 # temporary object. Phase 3.
 [return-stack-address]
 src:*e32cmn.inl
+
+# Symbian's string classes define how they are assigned but not how they are copied, which
+# newer C++ discourages. Only our own files (-Wextra) see this warning.
+[deprecated-copy-with-user-provided-copy]
+src:*e32des8.h
