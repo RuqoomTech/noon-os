@@ -21,5 +21,8 @@ bool WaitForTicks(unsigned ticks);
 // one of them changed. expected is MixRegisters(kRounds), found without interrupts.
 bool WorkDuringTicks(unsigned ticks, TUint64 expected);
 
+// mapping.cpp
+void TestMapping();
+
 // threads.cpp. Starts the scheduler, which stays on.
 void TestThreads();

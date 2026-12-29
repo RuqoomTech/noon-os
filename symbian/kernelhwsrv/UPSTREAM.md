@@ -93,4 +93,4 @@ New files, by Noon OS:
 | `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4 to 2.7 | First setup, `SetIrqHandler`, `BTrace::Out`, `BTrace::OutX`, idle |
 | `nkern/aarch64/ncsched.cpp`, `ncsched.S` | 1.5a, 2.1, 2.4, 2.6, 2.7 | Interrupts off and on, kernel lock, start and end of an interrupt, thread switch (ADR 0021) |
 | `nkern/aarch64/vectors.S` | 2.2, 2.4, 2.7 | Exception vectors (ADR 0017), interrupt entry (ADR 0019) |
-| `common/aarch64/atomics.cpp`, `cmem.cpp` | 1.5a, 2.1 | Atomic, bit and memory functions |
+| `common/aarch64/atomics.cpp`, `cmem.cpp` | 1.5a, 2.1, 3.2 | Atomic, bit and memory functions |

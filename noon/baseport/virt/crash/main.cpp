@@ -12,9 +12,12 @@
 namespace {
 
 constexpr TUintPtr kCaseAddress = 0x47000000;   // RAM that the program does not use
-constexpr TUintPtr kNowhere = 0x50000000;       // after the end of RAM (128 MB)
+constexpr TUintPtr kNowhere = 0x50000000;       // after the end of RAM (128 MB), not mapped
+constexpr TUintPtr kDeviceGap = 0x09100000;     // mapped with the serial port, but nothing is there
 
 TUint64 number = 0x1122334455667788;
+TUint32 instruction = 0xD65F03C0;               // ret, in memory for data
+extern const TUint32 constant = 1;              // extern, so that Clang assumes nothing
 
 [[gnu::noinline]] void CrashWrite() {
     *reinterpret_cast<volatile TUint32*>(kNowhere + 0x10) = 1;
@@ -24,7 +27,7 @@ TUint64 number = 0x1122334455667788;
     static_cast<void>(*reinterpret_cast<volatile TUint32*>(kNowhere + 0x20));
 }
 
-// The MMU is off, so an unaligned access is not allowed.
+// Alignment checking is on, as on Symbian (ADR 0024).
 [[gnu::noinline]] void CrashUnaligned() {
     TUint64 value;
     asm volatile("ldr %0, [%1]" : "=r"(value) : "r"(reinterpret_cast<TUintPtr>(&number) + 1));
@@ -74,8 +77,37 @@ TUint64 number = 0x1122334455667788;
         ".ltorg" : : : "x0", "x1", "x2", "x3");
 }
 
+[[gnu::noinline]] void CrashNull() {
+    TUintPtr null = 0;
+    asm("" : "+r"(null));                       // hide the 0 from Clang
+    static_cast<void>(*reinterpret_cast<volatile TUint32*>(null));
+}
+
+[[gnu::noinline]] void CrashWriteConstant() {
+    *const_cast<volatile TUint32*>(&constant) = 2;
+}
+
+[[gnu::noinline]] void CrashWriteCode() {
+    *reinterpret_cast<volatile TUint32*>(&CrashNull) = 0;
+}
+
+[[gnu::noinline]] void CrashRunData() {
+    asm volatile("blr %0" : : "r"(&instruction) : "x30");
+}
+
+// The top half has no tables yet.
+[[gnu::noinline]] void CrashTopHalf() {
+    static_cast<void>(*reinterpret_cast<volatile TUint32*>(0xFFFFFFFF80000000));
+}
+
+[[gnu::noinline]] void CrashNoDevice() {
+    static_cast<void>(*reinterpret_cast<volatile TUint32*>(kDeviceGap));
+}
+
 void (*const cases[])() = {CrashWrite, CrashRead, CrashUnaligned, CrashJump, CrashJumpUnaligned,
-                           CrashStack, CrashBreakpoint, CrashRegisters, CrashInterrupt};
+                           CrashStack, CrashBreakpoint, CrashRegisters, CrashInterrupt,
+                           CrashNull, CrashWriteConstant, CrashWriteCode, CrashRunData,
+                           CrashTopHalf, CrashNoDevice};
 
 }  // namespace
 

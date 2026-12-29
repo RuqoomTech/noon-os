@@ -5,8 +5,9 @@ Task 3.1, 2026-12-29. The header is
 decisions are in [ADR 0023](../decisions/0023-memory-map.md). This page gives every constant
 of Symbian's x86 and ARM headers an AArch64 value or a reason to go.
 
-Nothing here has run yet. The checks in `noon/baseport/virt/selftest/memorymap.cpp` are done
-by the compiler, and task 3.2 is the first to switch the MMU on.
+The checks in `noon/baseport/virt/selftest/memorymap.cpp` are done by the compiler. Task 3.2
+uses the table entries and the 2 GB halves in QEMU, but still with addresses that map to
+themselves. The addresses of the map itself have not run yet.
 
 ## The map
 
@@ -112,7 +113,7 @@ Where x86 and ARM differ, we follow ARM: x86 has `KUserLocalDataEnd` at `8000000
 | `KPdePtePresent`, `KPdePteWrite`, `KPdePteUser`, `KPdePteWriteThrough`, `KPdePteUncached`, `KPdePteAccessed`, `KPdePteDirty`, `KPdePteGlobal`, `KPdeLargePage`, `KPdePtePhysAddrMask`, `KPdeLargePagePhysAddrMask` | x86 | Entry bits: the `KA64Pde` and `KA64Pte` constants |
 | `KArmV6Pde*`, `KArmV6Pte*`, `KPdePresentMask`, `KPdeTypeMask`, `KPtePresentMask`, `KPteTypeMask`, `KPdeSectionAddrMask`, `KPdePageTableAddrMask`, `KPteSmallPageAddrMask` | ARM | The same. Only processor code uses them |
 | `KArmV6Perm*` | ARM | Permissions are two separate bits, `KA64PteUser` and `KA64PteRO` |
-| `KArmV6MemAtt*` | ARM | Memory types are in `MAIR_EL1`. Task 3.2 sets the ones it needs, and 3.23 the rest |
+| `KArmV6MemAtt*` | ARM | Memory types are in `MAIR_EL1`. Task 3.2 sets two of them, and 3.23 the rest |
 | `KLargePageShift`, `KLargePageSize`, `KLargePageMask`, `KLargeSmallPageRatio`, `KPteLargePageAddrMask` | ARM | 64 KB pages, an optional speed-up. AArch64 has a similar hint, the contiguous bit; add it only if measurements ask for it |
 | `KIPCAliasDomain`, `KNumArmDomains`, `KDefaultDomainAccess`, `KSupervisorInitialDomainAccess`, `PDE_IN_DOMAIN` | ARM | No domains on AArch64. `KA64PdeAPTableNoUser` keeps programs out of the alias area |
 | `KTTBRExtraBitsMask` | ARM | The table registers hold an ASID above the address instead |

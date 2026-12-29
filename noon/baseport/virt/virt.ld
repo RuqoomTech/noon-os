@@ -17,6 +17,7 @@ PHDRS
 SECTIONS
 {
     . = 0x40200000;
+    __image_start = .;                  /* mmu.cpp maps from here, page by page */
 
     .text :
     {
@@ -25,6 +26,8 @@ SECTIONS
         *(.text.stub)
         __stubs_end = .;
         *(.text*)
+        . = ALIGN(4096);
+        __text_end = .;                 /* code up to here, then constants */
     } :code
     .rodata : { *(.rodata*) } :code
 
@@ -37,6 +40,7 @@ SECTIONS
     } :code
 
     . = ALIGN(4096);
+    __rodata_end = .;                   /* read-only up to here, then data */
     .data : { *(.data*) } :data
 
     .bss : ALIGN(16)
@@ -53,6 +57,8 @@ SECTIONS
         . += 0x4000;                    /* 16 KB */
         __stack_top = .;
     } :data
+
+    ASSERT(__stack_top <= __image_start + 0x200000, "mmu.cpp gives the program 2 MB")
 
     /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.ARM.*) }
 }

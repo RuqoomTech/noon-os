@@ -8,7 +8,7 @@
 // Description:
 // e32\common\aarch64\cmem.cpp
 // Noon OS file, not Symbian's: memory functions. Only those that the nanokernel needs so
-// far. Every access is aligned, because unaligned ones fault while the MMU is off.
+// far. Every access is aligned, because unaligned ones fault (ADR 0024).
 //
 
 #include <aarch64.h>

@@ -20,7 +20,8 @@ _start:
     stp     xzr, xzr, [x0], #16         // write 16 zero bytes, then move on
     b       1b
 
-2:  bl      BoardMain                   // the program; should not return
+2:  bl      MmuOn                       // page tables, MMU and caches (mmu.cpp)
+    bl      BoardMain                   // the program; should not return
 
 3:  wfe                                 // it did: sleep, so that run.py reports a
     b       3b                          // timeout

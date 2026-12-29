@@ -6,13 +6,15 @@ SPDX-License-Identifier: Apache-2.0
 # Noon OS — Progress
 
 Current phase: **3 — The full kernel**. Gate: a user program starts and prints in QEMU.
-The 42 tasks are in [TASKS.md](TASKS.md). Next: task 3.2, MMU and caches on.
+The 42 tasks are in [TASKS.md](TASKS.md). Next: task 3.3, the nanokernel in the top
+half.
 
 ## Phase 3 tasks
 
 | # | Task | Status | Notes |
 | --- | --- | --- | --- |
 | 3.1 | The memory map | Done | [memory-map.md](research/memory-map.md); [ADR 0023](decisions/0023-memory-map.md); [log/phase-3.md](log/phase-3.md) |
+| 3.2 | MMU and caches on | Done | [ADR 0024](decisions/0024-mmu-on.md); [log/phase-3.md](log/phase-3.md) |
 
 ## Phase 2 gate review
 
@@ -89,7 +91,6 @@ Phase 3 is 39 to 75, both guesses.
 ## Open questions
 
 **Phase 3**
-- Turn the MMU on before the first atomic function runs, for real processors (ADR 0016).
 - Which heap alignment, 8 or 16 bytes, and are its block sizes 32-bit or 64-bit? Settle it
   before `euser` is built. See [lp64-notes.md](research/lp64-notes.md).
 

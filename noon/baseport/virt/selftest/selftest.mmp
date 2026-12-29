@@ -1,5 +1,5 @@
 // Checks of the nanokernel on QEMU's virt board (tasks 2.1, 2.3 to 2.6), and of the
-// memory map (task 3.1).
+// memory map (tasks 3.1, 3.2).
 
 #define STANDALONE_NANOKERNEL
 macro			__STANDALONE_NANOKERNEL__
@@ -12,9 +12,9 @@ targettype		exe
 #include <nkern/nkern_ext.mmh>
 
 sourcepath		..
-source			start.S serial.cpp board.cpp exception.cpp interrupt.cpp timer.cpp tick.cpp
+source			start.S mmu.cpp serial.cpp board.cpp exception.cpp interrupt.cpp timer.cpp tick.cpp
 sourcepath		.
-source			main.cpp memorymap.cpp threads.cpp registers.S
+source			main.cpp mapping.cpp memorymap.cpp threads.cpp registers.S
 
 userinclude		.. ../../../../symbian/kernelhwsrv/kernel/eka/include/memmodel/epoc/flexible
 

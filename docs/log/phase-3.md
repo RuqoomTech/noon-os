@@ -2,6 +2,21 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.2, MMU and caches on.
+  - `noon/baseport/virt/mmu.cpp` builds the tables and switches on. `start.S` calls it before
+    anything else ([ADR 0024](../decisions/0024-mmu-on.md)).
+  - A null pointer now crashes, and so do writing to code or constants and running data.
+  - The self-test asks the processor how every page of the program, all RAM and the devices
+    are mapped, and compares it with the tables. It also reads the control registers.
+  - Six new crash cases. Four old ones now say "not mapped": the address after the end of RAM
+    has no table entry any more.
+  - Check: 4944 checks pass in release and 4959 in debug, with the demo, hello and all 15
+    crash cases. Of 31 deliberate mistakes, 29 were caught, three of them only after a check
+    of TCR_EL1 was added. The other two, not clearing old translations and leaving out the
+    last barrier, make no difference in QEMU.
+  - Not covered: real caches. QEMU does not imitate them, so a missing cache operation would
+    not show.
+  - Next: task 3.3.
 - 2026-12-29 — Task 3.1, the memory map.
   - The AArch64 `mmboot.h`: Symbian's own ARM map, 2 GB for each program and 2 GB shared,
     with the shared addresses moved to the top of the 64-bit space

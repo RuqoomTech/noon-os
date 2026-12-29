@@ -40,16 +40,22 @@ QEMU_ARGS = ["-machine", "virt-11.1", "-cpu", "cortex-a55", "-smp", "1", "-m", "
 # its case number from CASE_ADDRESS.
 CASE_ADDRESS = 0x47000000
 CASES = [
-    ("CrashWrite", ["bad memory access, writing, nothing at that address", "address 0x0000000050000010"], "pc"),
-    ("CrashRead", ["bad memory access, reading, nothing at that address", "address 0x0000000050000020"], "pc"),
+    ("CrashWrite", ["bad memory access, writing, not mapped", "address 0x0000000050000010"], "pc"),
+    ("CrashRead", ["bad memory access, reading, not mapped", "address 0x0000000050000020"], "pc"),
     ("CrashUnaligned", ["bad memory access, reading, unaligned"], "pc"),
-    ("CrashJump", ["cannot run code there, nothing at that address", "pc 0x0000000050000000"], "lr"),
+    ("CrashJump", ["cannot run code there, not mapped", "pc 0x0000000050000000"], "lr"),
     ("CrashJumpUnaligned", ["jump to an unaligned address", "pc 0x0000000050000002"], "lr"),
-    ("CrashStack", ["bad memory access, writing, nothing at that address", "sp 0x0000000050000100"], "pc"),
+    ("CrashStack", ["bad memory access, writing, not mapped", "sp 0x0000000050000100"], "pc"),
     ("CrashBreakpoint", ["breakpoint instruction, number 255"], "pc"),
     ("CrashRegisters", ["undefined instruction",
                         *(f"x{n:<3}0x{f'{n:02x}' * 8}" for n in range(31))], "pc"),
     ("CrashInterrupt", ["unexpected interrupt (IRQ)", *(f"x{n}  0x{f'{n + 1:02x}' * 8}" for n in range(4))], "pc"),
+    ("CrashNull", ["bad memory access, reading, not mapped", "address 0x0000000000000000"], "pc"),
+    ("CrashWriteConstant", ["bad memory access, writing, not permitted"], "pc"),
+    ("CrashWriteCode", ["bad memory access, writing, not permitted"], "pc"),
+    ("CrashRunData", ["cannot run code there, not permitted"], "lr"),
+    ("CrashTopHalf", ["bad memory access, reading, not mapped", "address 0xffffffff80000000"], "pc"),
+    ("CrashNoDevice", ["bad memory access, reading, nothing at that address", "address 0x0000000009100000"], "pc"),
 ]
 
 

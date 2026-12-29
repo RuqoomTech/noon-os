@@ -48,7 +48,7 @@ COMMON_FLAGS = [
     "-ffreestanding",
     "-nostdlibinc",  # never pick up the PC's own headers
     "-mgeneral-regs-only",  # floating-point registers may trap in the kernel
-    "-mstrict-align",  # with the MMU off, unaligned accesses fault
+    "-mstrict-align",  # unaligned accesses fault (ADR 0024)
     "-O2",
     "-g",
     "-Wall",

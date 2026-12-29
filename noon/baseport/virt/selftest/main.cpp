@@ -458,6 +458,7 @@ void TracingInterrupt() {
 }  // namespace
 
 extern "C" void KernelMain() {
+    TestMapping();
     TestFill();
     TestWordMove();
     TestAtomics();

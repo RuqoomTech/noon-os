@@ -86,8 +86,28 @@ data abort (reading, writing, unaligned), instruction abort, unaligned jump, bre
 undefined instruction. The other names in `noon/baseport/virt/exception.cpp` have not been
 seen in practice.
 
-**A null pointer does not crash.** Address 0 is flash memory on this board, so reading it
-works while the MMU is off. Phase 3 can leave that page unmapped.
+**A null pointer crashes only with the MMU on.** Address 0 is flash memory on this board, so
+reading it works until then. `mmu.cpp` leaves it unmapped.
+
+## MMU and caches
+
+Set by `noon/baseport/virt/mmu.cpp` (ADR 0024). Table entries are in
+[memory-map.md](memory-map.md). Section numbers are of the Arm manual, DDI 0487 N.a [9].
+
+| Register | Value | Meaning |
+| --- | --- | --- |
+| MAIR_EL1, D24.2.128 | Type 0: `0x00`; type 3: `0xFF` | Strongly ordered (Device-nGnRnE); cached, write-back. The numbers are Symbian's `TMemoryType` |
+| TCR_EL1, D24.2.200 | T0SZ and T1SZ 33 | 2 GB for each half |
+| | TG0 `00`, TG1 `10` | 4 KB pages |
+| | IRGN0 `01`, ORGN0 `01`, SH0 `11` | Tables are read through the caches |
+| | EPD1 1 | The upper half has no tables yet |
+| | IPS 0, AS 0 | 32-bit physical addresses, 8-bit ASIDs |
+| SCTLR_EL1, D24.2.181 | Bits 0, 1, 2 and 12 | MMU, alignment check, data cache, instruction cache |
+
+`AT S1E1R` and `AT S1E1W` ask the processor to translate an address for reading or writing,
+and PAR_EL1 holds the answer. QEMU also gives the memory type there. The self-test uses this.
+
+A device address where no device is, such as `0x09100000`, gives "nothing at that address".
 
 ## Where a program can be loaded
 
@@ -125,3 +145,5 @@ C:\msys64\ucrt64\bin\dtc.exe -q -I dtb -O dts -o virt.dts virt.dtb
 8. Arm DDI 0601, "CNTV_CTL_EL0" and "ISR_EL1". Mirror:
    <https://arm.jonpalmisc.com/latest_sysreg/AArch64-cntv_ctl_el0>,
    <https://arm.jonpalmisc.com/latest_sysreg/AArch64-isr_el1>
+9. Arm DDI 0487, version N.a, Architecture Reference Manual for A-profile architecture:
+   <https://developer.arm.com/documentation/ddi0487/na>

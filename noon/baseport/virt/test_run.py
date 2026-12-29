@@ -86,6 +86,7 @@ class StubTest(unittest.TestCase):
                 "struct A { static void F(int); };\n"
                 "STUB void A::F(int) {}\n"
                 'extern "C" STUB void g() {}\n'
+                'extern "C" void MmuOn() {}\n'
                 'extern "C" void BoardMain() { A::F(1); g(); }\n')
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)

@@ -52,8 +52,8 @@ kernel in the top half of the address space and each program's own memory in the
 2 GB each ([ADR 0023](decisions/0023-memory-map.md)).
 Check: every constant in the x86 and ARM `mmboot.h` has an AArch64 value or a reason to go.
 
-**3.2 MMU and caches on.** `start.S` builds page tables where each address maps to itself,
-before the first atomic function runs (ADR 0016).
+**3.2 MMU and caches on.** Done: start-up builds page tables where each address maps to
+itself, before the first atomic function runs ([ADR 0024](decisions/0024-mmu-on.md)).
 Check: the demo, self-test and crash checks pass. A new crash case writes to read-only
 memory, and a null pointer now crashes.
 

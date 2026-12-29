@@ -1,7 +1,7 @@
 // What the nanokernel needs from QEMU's virt board. Shared by every program that contains
 // the nanokernel; each brings its own KernelMain.
 //
-// Start-up: start.S, BoardMain, _E32Startup (Symbian's entry point), HwInit0, the global
+// Start-up: start.S, MmuOn, BoardMain, _E32Startup (Symbian's entry point), HwInit0, the global
 // constructors, KernelMain.
 
 #include <aarch64.h>

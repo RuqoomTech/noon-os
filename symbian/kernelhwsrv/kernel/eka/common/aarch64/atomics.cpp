@@ -18,7 +18,7 @@
 // sequentially consistent.
 //
 // They are for normal memory only, as e32atomics.h says. While the MMU is off, all memory
-// counts as device memory. QEMU does not mind; a real processor may (ADR 0016).
+// counts as device memory, so the start-up code switches it on first (ADR 0016, ADR 0024).
 
 extern "C" {
 
