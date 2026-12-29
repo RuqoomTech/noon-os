@@ -7,9 +7,13 @@
 //
 // Description:
 // e32\nkern\aarch64\vectors.S
-// Noon OS file, not Symbian's: the exception vectors. For now every exception is fatal: the
-// registers are saved and ExcFault, in the kernel or the board, reports them. Interrupts and
-// system calls get their own entries later.
+// Noon OS file, not Symbian's: the exception vectors.
+//
+// An interrupt (IRQ) in the kernel goes to the board's handler. It follows __X86VectorIrq in
+// e32\nkern\x86\vectors.cia, by Nokia Corporation.
+//
+// For now everything else is fatal: the registers are saved and ExcFault, in the kernel or
+// the board, reports them. System calls, and interrupts in user mode, come in Phase 3.
 //
 // Sources: Arm, "Learn the architecture - AArch64 Exception Model" (102412, version 1.3),
 // section 5.1.3: table 5-4 has the offsets, and each entry holds 32 instructions. The table
@@ -29,6 +33,18 @@
 
 #define	EXC_STACK_SIZE	4096
 
+// Offsets in SAArch64InterruptInfo, also checked by aarch64.h
+#define	IRQ_HANDLER		0
+#define	IRQ_NEST_COUNT	8
+#define	IRQ_STACK_SIZE	4096
+
+// What an interrupt saves on the interrupted stack: x0 to x18, x30, and the two registers
+// that the next interrupt overwrites. A C++ function keeps the other registers.
+#define	FRAME_X(n)		((n) * 8)
+#define	FRAME_X30		152
+#define	FRAME_PC		160
+#define	FRAME_SIZE		176					// a multiple of 16, as sp must be
+
 // One entry of the table. The stack that was in use may be what went wrong, so nothing here
 // uses it. TPIDR_EL1 is a register the processor leaves to software: it holds x0 for a
 // moment, and nothing else may use it.
@@ -42,6 +58,40 @@
 	b		SaveAndReport
 	.endm
 
+	.macro	SAVE_FRAME
+	sub		sp, sp, #FRAME_SIZE
+	stp		x0, x1, [sp, #FRAME_X(0)]
+	stp		x2, x3, [sp, #FRAME_X(2)]
+	stp		x4, x5, [sp, #FRAME_X(4)]
+	stp		x6, x7, [sp, #FRAME_X(6)]
+	stp		x8, x9, [sp, #FRAME_X(8)]
+	stp		x10, x11, [sp, #FRAME_X(10)]
+	stp		x12, x13, [sp, #FRAME_X(12)]
+	stp		x14, x15, [sp, #FRAME_X(14)]
+	stp		x16, x17, [sp, #FRAME_X(16)]
+	stp		x18, x30, [sp, #FRAME_X(18)]
+	mrs		x0, elr_el1						// address of the interrupted instruction
+	mrs		x1, spsr_el1					// PSTATE at that moment
+	stp		x0, x1, [sp, #FRAME_PC]
+	.endm
+
+	.macro	RESTORE_FRAME
+	ldp		x0, x1, [sp, #FRAME_PC]
+	msr		elr_el1, x0
+	msr		spsr_el1, x1
+	ldp		x0, x1, [sp, #FRAME_X(0)]
+	ldp		x2, x3, [sp, #FRAME_X(2)]
+	ldp		x4, x5, [sp, #FRAME_X(4)]
+	ldp		x6, x7, [sp, #FRAME_X(6)]
+	ldp		x8, x9, [sp, #FRAME_X(8)]
+	ldp		x10, x11, [sp, #FRAME_X(10)]
+	ldp		x12, x13, [sp, #FRAME_X(12)]
+	ldp		x14, x15, [sp, #FRAME_X(14)]
+	ldp		x16, x17, [sp, #FRAME_X(16)]
+	ldp		x18, x30, [sp, #FRAME_X(18)]
+	add		sp, sp, #FRAME_SIZE
+	.endm
+
 	.text
 
 	.balign	2048
@@ -52,9 +102,11 @@ __AArch64Vectors:
 	.irp	index, 0, 1, 2, 3				// from the kernel, on the stack pointer SP_EL0
 	VECTOR	\index
 	.endr
-	.irp	index, 4, 5, 6, 7				// from the kernel, on SP_EL1: the normal case
-	VECTOR	\index
-	.endr
+	VECTOR	4								// from the kernel, on SP_EL1: the normal case
+	.balign	128
+	b		IrqEntry
+	VECTOR	6
+	VECTOR	7
 	.irp	index, 8, 9, 10, 11				// from user mode, 64-bit
 	VECTOR	\index
 	.endr
@@ -63,6 +115,42 @@ __AArch64Vectors:
 	.endr
 	.balign	128
 	.size	__AArch64Vectors, . - __AArch64Vectors
+
+// An interrupt in the kernel. The processor has switched interrupts off.
+	.type	IrqEntry, %function
+IrqEntry:
+	SAVE_FRAME
+	adrp	x0, AArch64InterruptInfo
+	add		x0, x0, :lo12:AArch64InterruptInfo
+	ldr		x2, [x0, #IRQ_HANDLER]
+	cbz		x2, 3f							// the board has none: report it
+	mov		x1, sp							// x1 = where the registers are
+
+	ldr		w3, [x0, #IRQ_NEST_COUNT]
+	add		w3, w3, #1
+	str		w3, [x0, #IRQ_NEST_COUNT]
+	cbnz	w3, 1f							// already on the interrupt stack: stay there
+	adrp	x3, AArch64_IrqStack
+	add		x3, x3, :lo12:AArch64_IrqStack
+	add		sp, x3, #IRQ_STACK_SIZE			// the stack grows down from here
+1:	str		x1, [sp, #-16]!
+	blr		x2								// the board's handler
+	ldr		x1, [sp]
+	mov		sp, x1							// back to the interrupted stack
+
+	adrp	x0, AArch64InterruptInfo
+	add		x0, x0, :lo12:AArch64InterruptInfo
+	ldr		w3, [x0, #IRQ_NEST_COUNT]
+	sub		w3, w3, #1
+	str		w3, [x0, #IRQ_NEST_COUNT]
+	tbz		w3, #31, 2f						// not negative: another one is not finished
+	bl		__AArch64IrqPostamble			// lets a waiting thread run
+2:	RESTORE_FRAME
+	eret									// back to the interrupted instruction
+
+3:	RESTORE_FRAME
+	VECTOR	5								// what the table would do without this entry
+	.size	IrqEntry, . - IrqEntry
 
 // x0 = ExcInfo, x1 = number of the entry. x1 is already saved, x0 is in TPIDR_EL1. The
 // processor has switched interrupts off.

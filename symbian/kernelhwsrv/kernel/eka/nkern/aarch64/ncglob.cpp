@@ -15,4 +15,9 @@
 
 TScheduler TheScheduler;
 
+// The interrupt handler, and a nesting count that is -1 outside interrupts
+SAArch64InterruptInfo AArch64InterruptInfo = { 0, -1 };
+
+TUint64 AArch64_IrqStack[IRQ_STACK_SIZE/8] __attribute__((aligned(16)));
+
 SBTraceData BTraceData = { {0}, 0, 0 };

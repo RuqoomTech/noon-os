@@ -5,7 +5,9 @@
 
 #include <aarch64.h>
 
+#include "interrupt.h"
 #include "serial.h"
+#include "timer.h"
 
 namespace {
 
@@ -57,8 +59,23 @@ TUint64 number = 0x1122334455667788;
         ".ltorg");
 }
 
+// The board has not given the nanokernel an interrupt handler. The entry looks for one, and
+// must put back the registers that it used.
+[[gnu::noinline]] void CrashInterrupt() {
+    virt::InterruptInit();
+    virt::InterruptEnable(virt::kInterruptTimer);
+    virt::TimerStart(virt::kTickMicroseconds);
+    asm volatile(
+        ".irp n, 0, 1, 2, 3\n"
+        "ldr x\\n, =((\\n + 1) * 0x0101010101010101)\n"
+        ".endr\n"
+        "msr daifclr, #2\n"
+        "1: b 1b\n"
+        ".ltorg" : : : "x0", "x1", "x2", "x3");
+}
+
 void (*const cases[])() = {CrashWrite, CrashRead, CrashUnaligned, CrashJump, CrashJumpUnaligned,
-                           CrashStack, CrashBreakpoint, CrashRegisters};
+                           CrashStack, CrashBreakpoint, CrashRegisters, CrashInterrupt};
 
 }  // namespace
 

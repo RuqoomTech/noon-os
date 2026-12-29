@@ -21,6 +21,28 @@
 #include <nk_priv.h>
 
 /**
+What the interrupt entry in nkern/aarch64/vectors.S needs. It uses the offsets below.
+*/
+struct SAArch64InterruptInfo
+	{
+	TLinAddr iIrqHandler;		// set by the board, 0 until then
+	TInt iIrqNestCount;			// -1 outside interrupts, 0 in one, 1 in one on top of that
+	};
+
+__ASSERT_COMPILE(_FOFF(SAArch64InterruptInfo,iIrqHandler) == 0);
+__ASSERT_COMPILE(_FOFF(SAArch64InterruptInfo,iIrqNestCount) == 8);
+
+extern "C" SAArch64InterruptInfo AArch64InterruptInfo;
+extern "C" TUint64 AArch64_IrqStack[IRQ_STACK_SIZE/8];
+__ASSERT_COMPILE(IRQ_STACK_SIZE == 4096);
+
+class AArch64
+	{
+public:
+	IMPORT_C static void SetIrqHandler(TLinAddr aHandler);
+	};
+
+/**
 The registers at an exception, as nkern/aarch64/vectors.S saves them. The counterpart of
 TArmExcInfo and TX86ExcInfo.
 */

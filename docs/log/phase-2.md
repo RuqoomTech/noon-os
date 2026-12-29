@@ -2,6 +2,22 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-29 — Task 2.4, interrupts.
+  - `nkern/aarch64/vectors.S` has an interrupt entry, modelled on Symbian's x86 one, with a
+    stack of its own ([ADR 0019](../decisions/0019-interrupt-entry.md)).
+  - `noon/baseport/virt/tick.cpp`: the timer interrupt calls `NTimerQ::Tick`.
+  - `NKern::Init0` is written, and has nothing to do yet. 11 stubs are left. The nanokernel
+    image now stops at `NThread::Create`.
+  - The self-test works with all 31 registers while 50 ticks come in, and 50 more with
+    interrupts on top of interrupts. The handler spoils every register it is allowed to.
+  - `run.py crash` has a ninth case: an interrupt without a handler.
+  - Check: all pass, release and debug. 21 deliberate faults in scratch copies were caught,
+    two of them only after the test for nested interrupts was made stricter.
+  - Checked once in a scratch copy: with a stand-in for `Reschedule`, 35 requests led to 35
+    calls, and no register was lost.
+  - Not covered: the real `Reschedule` (task 2.6), interrupts in user mode, and trace
+    records for interrupts (task 2.7). CI builds these programs but does not run them.
+  - Next: task 2.5.
 - 2026-12-29 — Task 2.3, interrupt controller and timer.
   - `noon/baseport/virt/interrupt.cpp` and `timer.cpp`: the GICv2 and the core's virtual
     timer, 1 ms per tick ([ADR 0018](../decisions/0018-timer.md)). Addresses, registers and

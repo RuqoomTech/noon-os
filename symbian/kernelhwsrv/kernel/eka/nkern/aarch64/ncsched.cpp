@@ -115,6 +115,19 @@ EXPORT_C void NKern::Unlock()
 		}
 	}
 
+/**	The end of an interrupt: lets a waiting thread or IDFC run
+Called by the interrupt entry in vectors.S, on the interrupted stack, with interrupts
+disabled, and only if no other interrupt is still being handled.
+*/
+extern "C" void __AArch64IrqPostamble()
+	{
+	if (KernCSLocked() != 0 || !ReschedulePending())
+		return;						// if locked, NKern::Unlock does it later
+	KernCSLocked() = 1;
+	NKern::EnableAllInterrupts();
+	TScheduler::Reschedule();		// returns with the kernel unlocked and interrupts off
+	}
+
 /**	Allows IDFCs and rescheduling if they are pending.
 If IDFCs or a reschedule are pending and iKernCSLocked is exactly equal to 1
 calls the scheduler to process the IDFCs and possibly reschedule.

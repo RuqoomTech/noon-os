@@ -12,8 +12,25 @@
 
 #include <aarch64.h>
 
-__STUB void NKern::Init0(TAny* /*aVariantData*/)
-	{ __STUB_STOP(); }
+// Nothing to do yet. ARM chooses here where to save the registers at a crash, and
+// vectors.S has a fixed place for them. x86 starts floating point, which is still off.
+void NKern::Init0(TAny* /*aVariantData*/)
+	{
+	}
+
+/** Register the global IRQ handler
+	Called by the base port at boot time. Should not be called at any other time.
+
+	The handler is a function without parameters. It is called with interrupts disabled, on
+	the interrupt stack, and must return with interrupts disabled. It may enable them for a
+	while, and then another interrupt can come on top of this one.
+
+	@param	aHandler The address of the top level IRQ dispatcher routine
+ */
+EXPORT_C void AArch64::SetIrqHandler(TLinAddr aHandler)
+	{
+	AArch64InterruptInfo.iIrqHandler=aHandler;
+	}
 
 extern "C" __STUB void NKIdle(TUint32 /*aStage*/)
 	{ __STUB_STOP(); }

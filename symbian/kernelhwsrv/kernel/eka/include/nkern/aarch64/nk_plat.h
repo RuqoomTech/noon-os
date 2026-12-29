@@ -33,6 +33,8 @@ __ASSERT_COMPILE(sizeof(T_Size)==sizeof(sizeof(TInt)));
 // TScheduler member data
 #define	i_ExcInfo			iExtras[15]		// pointer to exception info for crash debugger
 
+#define	IRQ_STACK_SIZE		4096
+
 class NThread : public NThreadBase
 	{
 public:

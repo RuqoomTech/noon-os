@@ -38,7 +38,6 @@ groups are those of the function tables below.
 | `NThreadBase::ForceExit` | `nkern/aarch64/ncthrd.cpp` | 3 |
 | `TScheduler::Reschedule` | `nkern/aarch64/ncsched.cpp` | 1 |
 | `TScheduler::YieldTo` | `nkern/aarch64/ncsched.cpp` | 1 |
-| `NKern::Init0` | `nkern/aarch64/ncutils.cpp` | 4 |
 | `NKIdle` | `nkern/aarch64/ncutils.cpp` | 7 |
 | `BTrace::Out` | `nkern/aarch64/ncutils.cpp` | 8 |
 | `BTrace::OutX` | `nkern/aarch64/ncutils.cpp` | 8 |
@@ -49,20 +48,24 @@ groups are those of the function tables below.
 - `nkern/`: everything in the six shared files.
 - `nkern/aarch64/ncglob.cpp`: `TheScheduler` and `BTraceData`.
 - `nkern/aarch64/nk_entry.S`: `_E32Startup`.
-- `nkern/aarch64/vectors.S`: the exception vectors. Every exception is fatal for now, and
-  `run.py crash` checks the reports (task 2.2).
+- `nkern/aarch64/vectors.S`: the exception vectors. An interrupt in the kernel goes to the
+  board's handler (task 2.4). Everything else is fatal for now, and `run.py crash` checks the
+  reports (task 2.2).
+- `NKern::Init0`, which has nothing to do yet, and `AArch64::SetIrqHandler` (task 2.4).
+- `noon/baseport/virt/interrupt.cpp`, `timer.cpp` and `tick.cpp`: the interrupt controller,
+  the timer, and the interrupt that calls `NTimerQ::Tick` (tasks 2.3, 2.4).
 - `common/aarch64/`: the memory, atomic and bit functions that the nanokernel calls, checked
   by `run.py selftest` (task 2.1).
 - `nkern/aarch64/ncsched.cpp`: interrupts off and on, and the kernel lock (task 2.1).
 - `noon/baseport/virt/`: `HwInit0`, `KernelMain`, `NKFault`, `ExcFault`, `KDebugNum` and `KCrazySchedulerEnabled`.
 
-**Not started.** Nothing names these yet, so the image links without them. Phase 2 writes
-them: the interrupt entry, its stack and `SetIrqHandler` (group 5). Until then an interrupt is
-reported as an exception. The board's code for the interrupt controller and the timer exists
-(`noon/baseport/virt/interrupt.cpp`, `timer.cpp`, task 2.3), but only the self-test uses it.
+**Missing from the interrupt entry.** Nothing reports it, because no stub is involved:
 
-The image stops at `NKern::Init0`, the first call in `KernelMain`. In a trial with `Init0`
-left out, it got through Symbian's timer setup to `NThread::Create`.
+- the trace records at the start and end of an interrupt (`BTRACE_CPU_USAGE`), with group 8;
+- interrupts in user mode, and the callbacks on the way back there: Phase 3.
+
+The image stops at `NThread::Create`, called from `NKern::Init`. The tick needs a current
+thread, so only the self-test starts it so far, with a fake one.
 
 ## What the standalone build is made of
 
@@ -236,8 +239,8 @@ counted here.
 | `__X86VectorIrq` | The same on x86 | none | `vectors.cia:297` | No: x86 form of the row above |
 | `Arm::SetIrqHandler` | The board registers its interrupt handler | `ncutils.cpp:63` | none | Threads |
 | `X86::SetIrqHandler` | The same on x86 | none | `vectors.cpp:58` | No: x86 form of the row above |
-| `Arm::Init1Interrupts` | Sets the processor mode, with interrupts off | `ncutils.cpp:103` | none | Threads |
-| `X86::Init1Interrupts` | Fills the x86 interrupt table | none | `vectors.cpp:95` | No: x86 only. AArch64 sets `VBAR_EL1` here |
+| `Arm::Init1Interrupts` | Sets the processor mode, with interrupts off | `ncutils.cpp:103` | none | No: AArch64 starts that way |
+| `X86::Init1Interrupts` | Fills the x86 interrupt table | none | `vectors.cpp:95` | No: x86 only. AArch64 sets `VBAR_EL1` in `nk_entry.S` |
 | `X86::IrqStackTop` | Address of the interrupt stack's top | none | `vectors.cpp:68` | Later |
 | `IrqReturnAddress` | Address of the stack slot that holds the interrupted address, for profiling | `ncutils.cpp:43` | none | Later |
 | `X86::IrqReturnAddress` | The same on x86 | none | `vectors.cia:578` | Later |

@@ -51,6 +51,9 @@ Check: the tick count rises while the main program runs, and no register is lost
 
 Group 3: `NThread::Create`, the first stack frame, and thread exit.
 
+The nanokernel program then has a current thread, so it can start the tick
+(`virt::TickStart`).
+
 Check: a new thread's stack holds what the thread switch expects.
 
 ## Task 2.6 — The thread switch

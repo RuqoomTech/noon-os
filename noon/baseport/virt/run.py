@@ -49,6 +49,7 @@ CASES = [
     ("CrashBreakpoint", ["breakpoint instruction, number 255"], "pc"),
     ("CrashRegisters", ["undefined instruction",
                         *(f"x{n:<3}0x{f'{n:02x}' * 8}" for n in range(31))], "pc"),
+    ("CrashInterrupt", ["unexpected interrupt (IRQ)", *(f"x{n}  0x{f'{n + 1:02x}' * 8}" for n in range(4))], "pc"),
 ]
 
 

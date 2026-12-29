@@ -8,6 +8,7 @@
 
 #include "interrupt.h"
 #include "serial.h"
+#include "tick.h"
 #include "timer.h"
 
 namespace {
@@ -269,6 +270,123 @@ void TestTimer() {
     NKern::RestoreInterrupts(interrupts);
 }
 
+// --- Interrupts and Symbian's tick ---------------------------------------------------
+extern "C" TUint64 MixRegisters(TUint64 rounds);        // registers.S
+extern "C" void RudeInterrupt();
+
+// Waits until the tick count has gone up by this much, but not for more than a second.
+bool WaitForTicks(unsigned ticks) {
+    const TUint32 start = NKern::TickCount();
+    const TUint64 end = virt::TimerCount() + virt::TimerFrequency();
+    while (NKern::TickCount() - start < ticks) {
+        if (virt::TimerCount() > end) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// What NestingInterrupt saw in the first interrupt, and in one that came on top of it.
+struct Seen {
+    TUintPtr stack;
+    TInt count;
+};
+Seen seen[2];
+unsigned depth;
+bool nestedTicks = true;
+
+// Lets another interrupt in while it is still handling the first.
+void NestingInterrupt() {
+    if (depth < 2) {
+        seen[depth] = {reinterpret_cast<TUintPtr>(__builtin_frame_address(0)),
+                       AArch64InterruptInfo.iIrqNestCount};
+    }
+    ++depth;
+    BoardInterrupt();
+    if (depth == 1) {
+        NKern::EnableAllInterrupts();
+        nestedTicks = WaitForTicks(2) && nestedTicks;
+        NKern::DisableAllInterrupts();
+    }
+    --depth;
+}
+
+// Works with every register until this many ticks have passed, or a second. Returns false if
+// an interrupt changed one of them.
+constexpr TUint64 kRounds = 5000;
+bool WorkDuringTicks(unsigned ticks, TUint64 expected) {
+    const TUint32 start = NKern::TickCount();
+    const TUint64 end = virt::TimerCount() + virt::TimerFrequency();
+    bool same = true;
+    while (NKern::TickCount() - start < ticks && virt::TimerCount() < end) {
+        same = MixRegisters(kRounds) == expected && same;
+    }
+    return same;
+}
+
+// Runs before there are threads. A fake one is enough: nothing may call the scheduler here.
+// If something does, its stub stops the program.
+void TestTicks() {
+    alignas(NThread) static char fakeThread[sizeof(NThread)];
+    constexpr unsigned kTicks = 50;
+    auto* const thread = reinterpret_cast<NThread*>(fakeThread);
+    auto& needed = *const_cast<volatile TUint8*>(&TheScheduler.iRescheduleNeededFlag);
+    volatile TInt& locked = TheScheduler.iKernCSLocked;
+    const TInt oldCount = locked;
+    NThreadBase* const oldThread = TheScheduler.iCurrentThread;
+    TheScheduler.iCurrentThread = thread;
+    locked = 0;
+
+    const TInt interrupts = NKern::DisableAllInterrupts();
+    NTimerQ::Init1(virt::kTickMicroseconds);
+    CHECK(NKern::TickPeriod() == static_cast<TInt>(virt::kTickMicroseconds));
+    const TUint64 expectedMix = MixRegisters(kRounds);
+
+    // The program works on while the ticks are counted.
+    const TUint32 start = NKern::TickCount();
+    const TUint64 startTime = virt::TimerCount();
+    const TUint64 period = virt::TimerFrequency() * virt::kTickMicroseconds / 1000000;
+    virt::TickStart();
+    AArch64::SetIrqHandler(reinterpret_cast<TLinAddr>(&RudeInterrupt));
+    NKern::EnableAllInterrupts();
+    CHECK(WorkDuringTicks(kTicks, expectedMix));        // no register was lost
+    const TUint32 ticks = NKern::TickCount() - start;
+    CHECK(ticks >= kTicks);
+    CHECK(ticks <= (virt::TimerCount() - startTime) / period);
+    CHECK((Daif() & 0xC0) == 0);                // interrupts are on again after each one
+    CHECK(!needed);
+
+    // The time slice ends: a reschedule is needed, but it must wait for the kernel lock.
+    locked = 1;
+    thread->iTime = 3;
+    CHECK(WaitForTicks(4));
+    CHECK(thread->iTime == 0);
+    CHECK(needed);
+    needed = 0;
+    locked = 0;
+
+    // One interrupt on top of another. The second overwrites the processor's note of where
+    // to go back to, so the program must again be busy with something that would notice.
+    AArch64::SetIrqHandler(reinterpret_cast<TLinAddr>(&NestingInterrupt));
+    CHECK(WorkDuringTicks(kTicks, expectedMix));
+    NKern::DisableAllInterrupts();
+    const auto stack = reinterpret_cast<TUintPtr>(AArch64_IrqStack);
+    CHECK(seen[0].stack > stack && seen[0].stack < stack + IRQ_STACK_SIZE);
+    CHECK(seen[1].stack > stack && seen[1].stack < seen[0].stack);
+    CHECK(seen[0].count == 0);
+    CHECK(seen[1].count == 1);
+    CHECK(AArch64InterruptInfo.iIrqNestCount == -1);
+    CHECK(depth == 0);
+    CHECK(nestedTicks);                         // the second ones did come
+
+    virt::TimerStop();
+    virt::InterruptDisable(virt::kInterruptTimer);
+    AArch64::SetIrqHandler(0);
+    TheScheduler.iCurrentThread = oldThread;
+    locked = oldCount;
+    NKern::RestoreInterrupts(interrupts);
+}
+
 }  // namespace
 
 extern "C" void KernelMain() {
@@ -279,6 +397,7 @@ extern "C" void KernelMain() {
     TestInterrupts();
     TestKernelLock();
     TestTimer();
+    TestTicks();
 
     virt::Print("Self-test: ");
     virt::PrintNumber(checks);
