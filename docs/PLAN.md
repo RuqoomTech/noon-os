@@ -18,7 +18,7 @@ One phase at a time. A phase starts only when the previous gate passes.
 | Phase | Work | Gate: what you can see |
 | --- | --- | --- |
 | 0 | Setup and audit | **Done.** Kernel audited, Avkon confirmed buildable |
-| 1 | Nanokernel compiles for 64-bit | A build of the standalone nanokernel links, with a written list of every stubbed function |
+| 1 | Nanokernel compiles for 64-bit | **Done.** A build of the standalone nanokernel links, with a written list of every stubbed function |
 | 2 | **The proof** | Two Symbian threads take turns in QEMU |
 | 3 | Full kernel | A user program starts and prints in QEMU |
 | 4 | Files and a text shell | You type a command in the shell and list a folder |
@@ -39,15 +39,16 @@ Tasks are in `TASKS.md`.
 Replace the stubs with real AArch64 code, in this order: startup, exception vectors,
 interrupt controller and timer, context switch, scheduler. Then run two threads.
 
-**Review after Phase 1.** By then the size of the work is known. Decide then whether the
-even split with PyramidOS still makes sense.
+**Review after Phase 1.** The size estimate is in `research/port-size.md`. Decide now
+whether the even split with PyramidOS still makes sense.
 
 ### Phases 3 to 7
 
 These are deliberately short here. Each gets its task list when the phase before it ends.
 
 - **Phase 3:** kernel proper, exec calls, the flexible memory model with 64-bit page
-  tables, `euser` and the loader. `elf2e32` and the ROM builder are rewritten here.
+  tables, `euser` and the loader. `elf2e32` and the ROM builder are rewritten here. The
+  loader may move to Phase 4: an open question in `PROGRESS.md`.
 - **Phase 4:** file server, storage on QEMU's virtual disk, text shell, keyboard input.
 - **Phase 5:** the 43-package chain found in the platform inventory, plus the ADR 0007
   replacements. Includes display, touch or mouse input, fonts, Arabic text and keyboard.
