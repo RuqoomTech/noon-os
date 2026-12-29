@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -155,6 +156,15 @@ class ReportTest(unittest.TestCase):
         found = lp64.parse_output(text, work)
         self.assertEqual(found.places, {("half-mask", "a.cpp", 3, 4), ("pointer-to-int-cast", "inc/b.h", 5, 6)})
         self.assertEqual(found.errors, ["a.cpp:7: 'x.h' file not found"])
+
+    def test_a_folder_may_have_a_short_and_a_full_name(self) -> None:
+        # Windows can call one folder both RUNNER~1 and runneradmin; the tools print either.
+        short, full = (Path(tempfile.gettempdir()).absolute() / name for name in ("RUNNER~1", "runneradmin"))
+        with mock.patch.object(Path, "resolve", return_value=full):
+            for folder in (short, full):
+                with self.subTest(folder=folder.name):
+                    found = lp64.parse_output(f'{folder / "a.cpp"}:3:4: note: "half-mask" binds here\n', short)
+                    self.assertEqual(found.places, {("half-mask", "a.cpp", 3, 4)})
 
     def test_the_sample_is_even_and_repeatable(self) -> None:
         places = [("k", "a", n, 1) for n in range(10)]

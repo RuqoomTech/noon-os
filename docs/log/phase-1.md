@@ -18,8 +18,10 @@ Newest first. One entry per finished task: date, task, what changed, what's next
     - The heap has its own 32-bit `size_t`, so it compiles without a word.
   - Check: two runs give the same output. Every table row in the notes matches the script,
     and every line reference was looked up. Each kind of problem is planted in a test and
-    found, and correct code is left alone. 79 tests pass. The kernelhwsrv audit is
+    found, and correct code is left alone. 80 tests pass. The kernelhwsrv audit is
     unchanged.
+  - Fixed after the first push: CI failed on Windows, because `lp64.py` did not recognise
+    the short name of GitHub's temporary folder (`RUNNER~1`). A test now covers it.
   - Not covered: five files are read only in part. The memory model was read with ARM's
     page-table headers. `drivers/` is not counted. CI runs the tests but not the count, and
     skips the tests that need `clang-query` where it is missing.

@@ -282,11 +282,14 @@ LINE = re.compile(r"^(.+?):(\d+):(\d+): (fatal error|error|warning|note): (.*)$"
 
 def parse_output(text: str, work: Path) -> Found:
     found = Found()
-    prefix = work.resolve().as_posix().lower() + "/"
+    # The tools may print the folder as given (on Windows perhaps a short name, RUNNER~1) or in full.
+    prefixes = {folder.as_posix().lower() + "/" for folder in (work.absolute(), work.resolve())}
     for path, line, column, level, message in LINE.findall(text):
         path = os.path.normpath(path).replace("\\", "/")
-        if path.lower().startswith(prefix):
-            path = path[len(prefix):]
+        for prefix in prefixes:
+            if path.lower().startswith(prefix):
+                path = path[len(prefix):]
+                break
         if "error" in level:
             found.errors.append(f"{path}:{line}: {message}")
         elif level == "warning" and (flag := re.search(r"\[-W([\w-]+)\]$", message)):
