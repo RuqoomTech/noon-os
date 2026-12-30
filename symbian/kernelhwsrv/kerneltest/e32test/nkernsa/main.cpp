@@ -40,16 +40,19 @@ void Main(TAny*)
 
 	TestFastSemaphore();
 
-#ifndef __CPU_AARCH64	// NOON: not ported yet, tasks 3.4c and 3.4d
+#ifndef __CPU_AARCH64	// NOON: not ported yet, task 3.4d
 	TestIPI();
+#endif	// NOON:
 
 	BasicThreadTests();
 
+#ifndef __CPU_AARCH64	// NOON: not ported yet, task 3.4d
 	TestDFCs();
 
 	TestTiedEvents();
 
 	TestRWSpinLock();
+#endif	// NOON:
 
 //	InitBTraceHandler();
 //	StartBTrace();
@@ -59,7 +62,6 @@ void Main(TAny*)
 	TestSuspendKillMigrate();
 
 //	DumpBTraceBuffer();
-#endif	// NOON:
 
 	TEST_PRINT("Tests Completed");
 	TEST_PRINT2("%d checks, %d failed", TestChecks, TestFailures);	// NOON:

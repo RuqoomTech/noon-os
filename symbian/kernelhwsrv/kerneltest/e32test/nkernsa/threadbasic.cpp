@@ -19,9 +19,42 @@
 
 #define SLEEP_TIME 1
 
+// NOON: with one core, a timeslice is counted in ticks, so tests that measure one start at a tick.
+void WaitForTick()	// NOON:
+	{	// NOON:
+#ifndef __SMP__	// NOON:
+	TUint32 tick = NKern::TickCount();	// NOON:
+	while (NKern::TickCount() == tick)	// NOON:
+		{}	// NOON:
+#endif	// NOON:
+	}	// NOON:
+
+// NOON: the same as NKern::Sleep(SLEEP_TIME), also for a thread that holds a fast mutex. Such a thread
+// must not sleep, and with one core the debug kernel stops if it does. Threads of higher priority
+// still run while this one spins.
+void Pause(TBool aHoldsMutex)	// NOON:
+	{	// NOON:
+#ifndef __SMP__	// NOON:
+	if (aHoldsMutex)	// NOON:
+		{	// NOON:
+		nfcfspin(__microseconds_to_norm_fast_counter(SLEEP_TIME * __timer_period()));	// NOON:
+		return;	// NOON:
+		}	// NOON:
+#endif	// NOON:
+	NKern::Sleep(SLEEP_TIME);	// NOON:
+	}	// NOON:
+
 #ifndef __SMP__
 #define iNThreadBaseSpare7 iSpare7
 #endif
+
+// NOON: with one core, the kernel runs the thread that holds a fast mutex in place of the one that
+// waits for it. The holder's own priority does not change.
+#ifdef __SMP__	// NOON:
+#define TEST_INHERITED_PRIORITY(t, p)	TEST_RESULT((t)->iPriority==(p), "Priority")	// NOON:
+#else	// NOON:
+#define TEST_INHERITED_PRIORITY(t, p)	// NOON:
+#endif	// NOON:
 
 struct SThreadInfo1
 	{
@@ -53,7 +86,7 @@ void BasicThread(TAny* a)
 
 	while (!info.iStop)
 		{
-		TInt r = info.iBuf->TryPut((TUint32)pC);
+		TInt r = info.iBuf->TryPut((TUint32)(T_UintPtr)pC);	// NOON: was (TUint32)pC
 		TEST_RESULT(r==KErrNone, "Buffer full");
 		TInt c = (TInt)__e32_atomic_add_ord32(&info.iRunCount, 1);
 		TInt m = (c+1)%info.iBlockEvery;
@@ -107,7 +140,7 @@ void BasicThread0(TAny*)
 				TUint32 x = buf->Get();
 				c = buf->Count();
 				TEST_RESULT1(c==0, "Unexpected count %d", c);
-				TEST_RESULT(x==(TUint32)info.iThread, "Wrong thread");
+				TEST_RESULT(x==(TUint32)(T_UintPtr)info.iThread, "Wrong thread");	// NOON: was (TUint32)info.iThread
 				}
 			else
 				{
@@ -126,7 +159,7 @@ void BasicThread0(TAny*)
 		SThreadInfo1& info = pI[ix];
 		TEST_RESULT(info.iRunCount==1, "Bad run count");
 		TUint32 x = buf->Get();
-		TEST_RESULT(x==(TUint32)info.iThread, "Wrong thread");
+		TEST_RESULT(x==(TUint32)(T_UintPtr)info.iThread, "Wrong thread");	// NOON: was (TUint32)info.iThread
 		}
 	for_each_cpu(cpu)
 		{
@@ -250,6 +283,7 @@ void TimesliceTest()
 			}
 		nfcfspin(__microseconds_to_norm_fast_counter(1000));
 		}
+	WaitForTick();	// NOON:
 	for (i=0; i<id; ++i)
 		{
 		NKern::FSWait(&exitSem);
@@ -376,6 +410,7 @@ void DoTimesliceTest2(TInt aCpu, TInt aSpin1, TInt aSpin2, TInt aSpin3, TBool aU
 	TEST_OOM(t1);
 	info.iThread2 = CreateUnresumedThreadSignalOnExit("Thread2", &TimesliceTest2Thread2, 10, &info, 0, timeslice, &exitSem, aCpu);
 	TEST_OOM(info.iThread2);
+	WaitForTick();	// NOON:
 	NKern::ThreadResume(t1);
 	TEST_RESULT(info.Add(norm_fast_counter(),0)==KErrNone, "Add failed");	// Point 0
 	NKern::FSWait(&exitSem);
@@ -386,6 +421,12 @@ void DoTimesliceTest2(TInt aCpu, TInt aSpin1, TInt aSpin2, TInt aSpin3, TBool aU
 	TInt n1=0, n2=0;
 	TUint32 delta = __microseconds_to_norm_fast_counter(100);
 	TUint32 ts = __microseconds_to_norm_fast_counter(5000);
+#ifdef __SMP__	// NOON:
+	TUint32 early = 0;	// NOON:
+#else	// NOON:
+	// NOON: a timeslice ends at a tick, but the first is measured from just after one
+	TUint32 early = __microseconds_to_norm_fast_counter(10);	// NOON:
+#endif	// NOON:
 	for (i=0; i<info.iCount; ++i)
 		{
 		if (i>0)
@@ -429,24 +470,26 @@ void DoTimesliceTest2(TInt aCpu, TInt aSpin1, TInt aSpin2, TInt aSpin3, TBool aU
 
 		TUint32 xpe = aSpin1 + aSpin2;
 		TUint32 xpd = xpe;
+		TUint32 early_e = 0, early_d = 0;	// NOON:
 		if (xpe < ts)
-			xpe = ts;
+			xpe = ts, early_e = early;	// NOON: added early_e
 		else
-			xpd += ts;
+			xpd += ts, early_d = early;	// NOON: added early_d
 
-		TEST_RESULT(RANGE_CHECK(xpe, pointE, xpe+delta), "pointE");
-		TEST_RESULT(RANGE_CHECK(xpd, pointD, xpd+delta), "pointD");
+		TEST_RESULT(RANGE_CHECK(xpe-early_e, pointE, xpe+delta), "pointE");	// NOON: added early_e
+		TEST_RESULT(RANGE_CHECK(xpd-early_d, pointD, xpd+delta), "pointD");	// NOON: added early_d
 		}
 	else
 		{
 		TUint32 xpb = aSpin1;
 		TUint32 xpe = aSpin1;
+		TUint32 early_b = 0, early_e = 0;	// NOON:
 		if (xpb >= ts)
-			xpb += ts;
+			xpb += ts, early_b = early;	// NOON: added early_b
 		else
-			xpe = ts;
-		TEST_RESULT(RANGE_CHECK(xpb, pointB, xpb+delta), "pointB");
-		TEST_RESULT(RANGE_CHECK(xpe, pointE, xpe+delta), "pointE");
+			xpe = ts, early_e = early;	// NOON: added early_e
+		TEST_RESULT(RANGE_CHECK(xpb-early_b, pointB, xpb+delta), "pointB");	// NOON: added early_b
+		TEST_RESULT(RANGE_CHECK(xpe-early_e, pointE, xpe+delta), "pointE");	// NOON: added early_e
 		}
 	}
 
@@ -562,8 +605,10 @@ void SThreadInfo3::ExitHandler(TAny* aP, NThread* aT, TInt aC)
 			TEST_RESULT(aT->iPriority == 63, "Priority change when dead");
 			TUint32 aff = NKern::ThreadSetCpuAffinity(aT, 0xffffffffu);
 			TEST_RESULT(aff==TUint32(info.iExitCpu), "CPU affinity when dead");
+#ifdef __SMP__	// NOON: with one core, a thread always belongs to core 0
 			aff = NKern::ThreadSetCpuAffinity(aT, info.iExitCpu);
 			TEST_RESULT(aff==0xffffffffu, "CPU affinity when dead");
+#endif	// NOON:
 			break;
 			}
 		case EAfterFree:
@@ -586,6 +631,23 @@ NThread* SThreadInfo3::CreateThread(const char* aName, NFastSemaphore* aExitSem)
 
 #define CHECK_NOT_RUNNING(info, same_cpu)	\
 do {if (!same_cpu) NKern::Sleep(SLEEP_TIME); TInt c1 = (info).iCount; NKern::Sleep(SLEEP_TIME); TEST_RESULT((info).iCount==c1, "Running"); } while(0)
+
+// NOON: a thread must not wait while it holds a fast mutex (see Pause), so with one core the mutex is
+// released before the wait for the killed thread's exit semaphore. The killed thread has a higher
+// priority, so it exits at the next reschedule. It must do that while the mutex is still held.
+void KilledWhileWaiting(SThreadInfo3& aInfo, NFastMutex* aMutex, TInt aCpu)	// NOON:
+	{	// NOON:
+#ifndef __SMP__	// NOON:
+	if (aMutex)	// NOON:
+		{	// NOON:
+		NKern::Lock();	// NOON:
+		RescheduleNeeded();	// NOON:
+		NKern::Unlock();	// NOON:
+		TEST_RESULT(aInfo.iExitCpu==aCpu, "Exit CPU");	// NOON:
+		NKern::FMSignal(aMutex);	// NOON:
+		}	// NOON:
+#endif	// NOON:
+	}	// NOON:
 
 void DoBasicThreadTest3SemMutex(TInt aCpu, TInt aCpu2, TBool aMutex)
 	{
@@ -614,7 +676,7 @@ void DoBasicThreadTest3SemMutex(TInt aCpu, TInt aCpu2, TBool aMutex)
 	if (aMutex)
 		NKern::FMWait(&m);
 	NKern::ThreadResume(t);			// resume thread - should wait on semaphore/mutex
-	NKern::Sleep(SLEEP_TIME);
+	Pause(aMutex);	// NOON: was NKern::Sleep(SLEEP_TIME)
 	if (!aMutex)
 		TEST_RESULT(s.iCount<0, "Sem count");
 	TEST_RESULT(info.iExitCpu==-1, "Exit CPU");
@@ -632,12 +694,12 @@ void DoBasicThreadTest3SemMutex(TInt aCpu, TInt aCpu2, TBool aMutex)
 	if (aMutex)
 		NKern::FMWait(&m);
 	NKern::ThreadResume(t);			// resume thread - should wait on semaphore/mutex
-	NKern::Sleep(SLEEP_TIME);
+	Pause(aMutex);	// NOON: was NKern::Sleep(SLEEP_TIME)
 	if (!aMutex)
 		TEST_RESULT(s.iCount<0, "Sem count");
 	TEST_RESULT(info.iExitCpu==-1, "Exit CPU");
 	NKern::ThreadSuspend(t, 1);		// suspend thread while waiting on semaphore/mutex
-	NKern::Sleep(SLEEP_TIME);
+	Pause(aMutex);	// NOON: was NKern::Sleep(SLEEP_TIME)
 	if (!aMutex)
 		TEST_RESULT(s.iCount<0, "Sem count");
 	TEST_RESULT(info.iExitCpu==-1, "Exit CPU");
@@ -659,17 +721,20 @@ void DoBasicThreadTest3SemMutex(TInt aCpu, TInt aCpu2, TBool aMutex)
 	if (aMutex)
 		NKern::FMWait(&m);
 	NKern::ThreadResume(t);			// resume thread - should wait on semaphore/mutex
-	NKern::Sleep(SLEEP_TIME);
+	Pause(aMutex);	// NOON: was NKern::Sleep(SLEEP_TIME)
 	if (!aMutex)
 		TEST_RESULT(s.iCount<0, "Sem count");
 	TEST_RESULT(info.iExitCpu==-1, "Exit CPU");
 	NKern::ThreadKill(t);			// kill thread while blocked on semaphore/mutex
+	KilledWhileWaiting(info, aMutex ? &m : 0, aCpu);	// NOON:
 	NKern::FSWait(&xs);
 	if (!aMutex)
 		TEST_RESULT(s.iCount==0, "Sem count");
 	TEST_RESULT(info.iExitCpu==aCpu, "Exit CPU");
+#ifdef __SMP__	// NOON: else KilledWhileWaiting has done it
 	if (aMutex)
 		NKern::FMSignal(&m);
+#endif	// NOON:
 
 	info.Set(type, obj, 63, aCpu);
 	t = info.CreateThread("Single5", &xs);
@@ -678,22 +743,25 @@ void DoBasicThreadTest3SemMutex(TInt aCpu, TInt aCpu2, TBool aMutex)
 	if (aMutex)
 		NKern::FMWait(&m);
 	NKern::ThreadResume(t);			// resume thread - should wait on semaphore/mutex
-	NKern::Sleep(SLEEP_TIME);
+	Pause(aMutex);	// NOON: was NKern::Sleep(SLEEP_TIME)
 	if (!aMutex)
 		TEST_RESULT(s.iCount<0, "Sem count");
 	TEST_RESULT(info.iExitCpu==-1, "Exit CPU");
 	NKern::ThreadSuspend(t, 1);		// suspend thread while waiting on semaphore/mutex
-	NKern::Sleep(SLEEP_TIME);
+	Pause(aMutex);	// NOON: was NKern::Sleep(SLEEP_TIME)
 	if (!aMutex)
 		TEST_RESULT(s.iCount<0, "Sem count");
 	TEST_RESULT(info.iExitCpu==-1, "Exit CPU");
 	NKern::ThreadKill(t);			// kill thread while blocked on semaphore/mutex and suspended
+	KilledWhileWaiting(info, aMutex ? &m : 0, aCpu);	// NOON:
 	NKern::FSWait(&xs);
 	if (!aMutex)
 		TEST_RESULT(s.iCount==0, "Sem count");
 	TEST_RESULT(info.iExitCpu==aCpu, "Exit CPU");
+#ifdef __SMP__	// NOON: else KilledWhileWaiting has done it
 	if (aMutex)
 		NKern::FMSignal(&m);
+#endif	// NOON:
 
 	if (aCpu2>=0)
 		{
@@ -874,7 +942,7 @@ void DoBasicThreadTest3MutexPri(TInt aCpu, TInt aCpu2, TBool aKill)
 	CHECK_RUNNING(info, aCpu);
 	CHECK_NOT_RUNNING(info3, same_cpu);
 	TEST_RESULT(info2.iExitCpu==-1, "Exit CPU");
-	TEST_RESULT(t->iPriority==12, "Priority");
+	TEST_INHERITED_PRIORITY(t, 12);	// NOON: was TEST_RESULT
 	NKern::ThreadSetPriority(t2, 9);	// lower t2's priority - should lower t1's as well so t1 stops running
 	CHECK_RUNNING(info3, aCpu);
 	CHECK_NOT_RUNNING(info, same_cpu);
@@ -882,7 +950,7 @@ void DoBasicThreadTest3MutexPri(TInt aCpu, TInt aCpu2, TBool aKill)
 	NKern::ThreadSetPriority(t2, 15);	// increase t2's priority - should increase t1's as well
 	CHECK_RUNNING(info, aCpu);
 	CHECK_NOT_RUNNING(info3, same_cpu);
-	TEST_RESULT(t->iPriority==15, "Priority");
+	TEST_INHERITED_PRIORITY(t, 15);	// NOON: was TEST_RESULT
 	NKern::ThreadSuspend(t2, 1);		// suspend t2 - t1 should now lose inherited priority
 	CHECK_RUNNING(info3, aCpu);
 	CHECK_NOT_RUNNING(info, same_cpu);
@@ -890,7 +958,7 @@ void DoBasicThreadTest3MutexPri(TInt aCpu, TInt aCpu2, TBool aKill)
 	NKern::ThreadResume(t2);			// resume t2 - t1 should now regain inherited priority
 	CHECK_RUNNING(info, aCpu);
 	CHECK_NOT_RUNNING(info3, same_cpu);
-	TEST_RESULT(t->iPriority==15, "Priority");
+	TEST_INHERITED_PRIORITY(t, 15);	// NOON: was TEST_RESULT
 	TEST_RESULT(info2.iExitCpu==-1, "Exit CPU");
 
 	NKern::ThreadSuspend(t2, 1);		// suspend t2 - t1 should now lose inherited priority
@@ -916,7 +984,7 @@ void DoBasicThreadTest3MutexPri(TInt aCpu, TInt aCpu2, TBool aKill)
 	NKern::ThreadSetPriority(t2, 15);	// increase t2's priority - should increase t1's as well
 	CHECK_RUNNING(info, aCpu);
 	CHECK_NOT_RUNNING(info3, same_cpu);
-	TEST_RESULT(t->iPriority==15, "Priority");
+	TEST_INHERITED_PRIORITY(t, 15);	// NOON: was TEST_RESULT
 	TEST_RESULT(info2.iExitCpu==-1, "Exit CPU");
 
 	if (aCpu2>=0)
@@ -1167,8 +1235,12 @@ void BasicThreadTest3()
 	{
 	TEST_PRINT("Testing miscellaneous thread operations");
 
+#ifdef __SMP__	// NOON:
 	DoBasicThreadTest3(0,1);
 	DoBasicThreadTest3(1,0);
+#else	// NOON:
+	DoBasicThreadTest3(0,-1);	// NOON: no second core
+#endif	// NOON:
 	}
 
 #ifdef __SMP__

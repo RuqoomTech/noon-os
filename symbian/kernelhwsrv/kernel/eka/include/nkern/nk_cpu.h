@@ -879,4 +879,8 @@ inline void _outpd(TUint16 port, TUint32 data)
 
 #endif // end of else __USER_MEMORY_GUARDS_ENABLED__
 
+#ifdef __CPU_AARCH64	// NOON: AArch64 port (ADR 0011)
+#define	__chill()	__asm__ __volatile__("yield ")	// NOON: tells the processor that this is a waiting loop
+#endif	// NOON:
+
 #endif // __NK_CPU_H__

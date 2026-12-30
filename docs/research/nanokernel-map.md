@@ -100,7 +100,8 @@ Three libraries. The board's own `nktest.mmp` linked them, and it is not in the 
 | Test program | `init.cpp`, `kprintf.cpp`, `tlsf.cpp`, `nkutils.cpp`, `diag.cpp`, `main.cpp`, `testutils.cpp`, `threadbasic.cpp`, `fastsem.cpp`, `fastmutex.cpp`, `debug.cpp`, `testipi.cpp`, `testdfc.cpp`, `fastbuf.cpp`, `benchmark.cpp`, `rwspinlock.cpp`, `tiedevents.cpp` | `arm/armutils.cpp`, `arm/armutils.cia` | `x86/x86utils.cpp`, `x86/x86utils.cia` | stops with "Not yet implemented" | `aarch64/aarch64utils.cpp` |
 
 On AArch64 the test program builds only `init.cpp`, `kprintf.cpp`, `tlsf.cpp`, `nkutils.cpp`,
-`main.cpp`, `testutils.cpp`, `fastsem.cpp` and `debug.cpp` so far. The rest are tasks 3.4c and 3.4d.
+`main.cpp`, `testutils.cpp`, `fastsem.cpp`,
+`threadbasic.cpp`, `fastmutex.cpp` and `debug.cpp` so far. The rest is task 3.4d.
 
 x86 `nctimer.cpp` and `ncutilf.cia`, and win32 `nctimer.cpp`, contain no code.
 

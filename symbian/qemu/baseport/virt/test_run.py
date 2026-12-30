@@ -59,12 +59,11 @@ class OutputTest(unittest.TestCase):
                 self.assertIsNotNone(check(text))
 
     def test_every_one_of_symbians_tests_must_run_and_pass(self) -> None:
-        good = "\n".join(["Noon nanokernel", "0:KernelMain()", "0:NKTEST: Testing Memory Allocator...",
-                          "0:NKTEST: Testing Fast Semaphores...",
-                          "0:NKTEST: Tests Completed", "0:NKTEST: 50 checks, 0 failed", ""])
+        good = "\n".join(["Noon nanokernel", "0:KernelMain()", *(f"0:NKTEST: {part}" for part in run.NKTEST_PARTS),
+                          "0:NKTEST: 50 checks, 0 failed", ""])
         self.assertIsNone(run.check_output("nktest", good))
-        for old, new in (("Noon nanokernel\n", ""), ("0:NKTEST: Testing Fast Semaphores...\n", ""),
-                         ("0:NKTEST: Tests Completed\n", ""), ("50 checks", "0 checks"),
+        for old, new in (("Noon nanokernel\n", ""), ("50 checks", "0 checks"),
+                         *((f"0:NKTEST: {part}\n", "") for part in run.NKTEST_PARTS),
                          ("0 failed", "1 failed"), ("0 failed", "10 failed"),
                          ("0:NKTEST: 50 checks, 0 failed\n", ""),
                          ("0 failed\n", "0 failed\nFault: a.cpp, line 1\n")):

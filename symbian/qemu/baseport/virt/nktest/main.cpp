@@ -2,7 +2,7 @@
 // in kerneltest/e32test/nkernsa.
 
 #include <aarch64.h>
-#include <nktest/utils.h>
+#include <nktest/nkutils.h>
 
 #include "serial.h"
 #include "tick.h"
@@ -39,6 +39,16 @@ TInt __initial_stack_size() {
 
 TInt __timer_period() {
     return virt::kTickMicroseconds;
+}
+
+// Timeslices are counted in ticks. Rounded up, because 0 would mean "for ever".
+TInt __microseconds_to_timeslice_ticks(TInt us) {
+    return (us + __timer_period() - 1) / __timer_period();
+}
+
+TInt __fast_counter_to_timeslice_ticks(TUint64 count) {
+    const TUint64 tick = virt::TimerFrequency() / (1000000 / __timer_period());
+    return static_cast<TInt>((count + tick - 1) / tick);
 }
 
 // KernelMain calls Hw_Init1 first, and Hw_Init3 when there are threads for the tick to serve.

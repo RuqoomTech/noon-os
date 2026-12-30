@@ -2,6 +2,27 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.4c, Symbian's thread and fast mutex tests.
+  - `threadbasic.cpp` and `fastmutex.cpp` are updated in place and run in `run.py nktest`.
+    No fault was found in the nanokernel.
+  - The tests run on a clock that counts instructions
+    ([ADR 0028](../decisions/0028-steady-clock-for-tests.md)). `run.py` prints a summary;
+    `--show` prints everything.
+  - Four faults in the tests, fixed for one core. One test waited for ever for a thread that
+    only a kernel for several cores has. The main thread slept and waited while it held a fast
+    mutex, which Symbian's kernel forbids and its debug build stops. Timeslices were measured
+    from the middle of a tick. The suspend and kill tests always interrupted the same places; a
+    random delay of up to one round now spreads them evenly.
+  - Left out on one core: 15 tests that move a thread to another core, the parts that need a
+    second core, one check of a dead thread's core, and four checks of an inherited priority
+    number. Symbian's single-core kernel runs the holder of a mutex without changing its number.
+  - Fewer rounds on one core, because each takes a tick or more: 1000 in each suspend and kill
+    test, not 100000, and shorter waits in the priority inheritance test.
+  - Check: 106780 checks pass in release and 121608 in debug. Of 20 deliberate mistakes in the
+    thread switch, timeslices, mutexes, suspend and kill, 16 were caught. One changed nothing.
+  - Not covered, for 3.4d: raising a thread's priority above the caller's; killing a thread and
+    releasing a mutex in one step; a new timeslice after a wait. All three are Symbian's own code.
+  - Next: task 3.4d.
 - 2026-12-30 — Task 3.4b, Symbian's own nanokernel tests run, semaphores first.
   - `py -3 symbian/qemu/baseport/virt/run.py nktest` runs them. The tests are Symbian's files in
     `kerneltest/e32test/nkernsa`, changed in place. New are an `aarch64` folder there, beside

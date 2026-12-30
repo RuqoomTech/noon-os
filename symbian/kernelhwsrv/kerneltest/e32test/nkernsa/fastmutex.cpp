@@ -17,7 +17,11 @@
 
 #include <nktest/nkutils.h>
 
+#ifdef __SMP__	// NOON:
 const TInt KReadCount = 100000;
+#else	// NOON:
+const TInt KReadCount = 1000;	// NOON: with one core, each read takes a tick or more
+#endif	// NOON:
 //const TInt KReadCount = 2000000;
 #ifdef __CPU_ARM
 const TUint32 KTickLimit = (KReadCount>100000) ? (((TUint32)KReadCount)/10*18) : 180000u;
@@ -56,7 +60,7 @@ void NFastMutexX::Create()
 NFastMutexX::~NFastMutexX()
 	{
 	TEST_RESULT2(iRefCount==0, "Bad mutex ref count %d %08x", iRefCount, this);
-	memset(this, 0xbf, sizeof(*this));
+	memset((TAny*)this, 0xbf, sizeof(*this));	// NOON: added (TAny*)
 	}
 
 TBool NFastMutexX::Open()
@@ -69,7 +73,7 @@ TBool NFastMutexX::Close()
 	TInt r = __e32_atomic_tas_ord32(&iRefCount, 1, -1, 0);
 	if (r==1)
 		{
-		memset(iMutex, 0xbf, sizeof(NFastMutex));
+		memset((TAny*)iMutex, 0xbf, sizeof(NFastMutex));	// NOON: added (TAny*)
 		delete iMutex;
 		iMutex = 0;
 		}
@@ -142,7 +146,7 @@ void FMTest1Thread(TAny* a)
 	{
 	SFMTest1Info& info = *(SFMTest1Info*)a;
 	NThread* pC = NKern::CurrentThread();
-	TUint32 seed[2] = {(TUint32)pC, 0};
+	TUint32 seed[2] = {(TUint32)(T_UintPtr)pC, 0};	// NOON: was (TUint32)pC
 	TBool wait = (pC->iPriority > info.iPriorityThreshold);
 	TBool thread0 = (pC==info.iThreads[0]);
 	TInt n = 0;
@@ -171,7 +175,7 @@ void FMTest1PInterfererThread(TAny* a)
 	SFMTest1Info& info = *(SFMTest1Info*)a;
 	NThread* pC = NKern::CurrentThread();
 	TEST_PRINT1("Thread %T start", pC);
-	TUint32 seed[2] = {(TUint32)pC, 0};
+	TUint32 seed[2] = {(TUint32)(T_UintPtr)pC, 0};	// NOON: was (TUint32)pC
 	NThread* t0 = info.iThreads[0];
 	TInt n = 0;
 	while (!__e32_atomic_load_acq32(&info.iStop))
@@ -317,7 +321,7 @@ void FMTest2Thread(TAny* a)
 	SFMTest2InfoT& t = *(SFMTest2InfoT*)a;
 	SFMTest2InfoC& c = *t.iCommon;
 	NThreadBase* pC = NKern::CurrentThread();
-	TUint32 seed[2] = {(TUint32)pC, 0};
+	TUint32 seed[2] = {(TUint32)(T_UintPtr)pC, 0};	// NOON: was (TUint32)pC
 	while (!c.iStop)
 		{
 		++t.iIterations;
@@ -411,7 +415,11 @@ void FMTest2()
 		}
 	FOREVER
 		{
+#ifdef __SMP__	// NOON:
 		NKern::Sleep(5000);
+#else	// NOON:
+		NKern::Sleep(500);	// NOON: with one core there are only three threads to wait for
+#endif	// NOON:
 		DebugPrint(".",1);	// only print one char since interrupts are disabled for entire time
 
 		TInt max_now = common.iMax;
@@ -602,6 +610,13 @@ void WriterThread(TAny* a)
 //	TEST_PRINT("<WR");
 	}
 
+// NOON: with one core, everything here starts at a tick, so the writer was always interrupted at the
+// same places. A delay of up to one round of the writer makes every place equally likely.
+void RandomDelay(TUint32* aSeed, SWriterInfo& aInfo)	// NOON:
+	{	// NOON:
+	fcfspin(random(aSeed) % aInfo.iFastCounterDelta);	// NOON:
+	}	// NOON:
+
 void ReaderThread(TAny* a)
 	{
 	SReaderInfo& info = *(SReaderInfo*)a;
@@ -638,6 +653,9 @@ void ReaderThread(TAny* a)
 			{
 			case SReaderInfo::ETimeslice:
 				NKern::ThreadSetTimeslice(info.iWriter, (random(seed) % modulus + offset) );
+#ifndef __SMP__	// NOON:
+				RandomDelay(seed, winfo);	// NOON:
+#endif	// NOON:
 				NKern::YieldTimeslice();
 				break;
 			case SReaderInfo::ESuspend:
@@ -723,6 +741,7 @@ void InterventionThread(TAny* a)
 		if (this_cpu == winfo.iCpu)
 			{
  			NKern::Sleep(1);
+			RandomDelay(seed, winfo);	// NOON:
 			}
 		else
 			{
@@ -1067,7 +1086,9 @@ void DoRWTest(TInt aTestType, TUint32 aReadLimit, TUint32 aInSeq, TUint32 aOutSe
 	NKern::ThreadRequestSignal(groupThrd);
 #endif
 	__e32_atomic_store_rel32(&gtinfo->iRun, 0);
+#ifdef __SMP__	// NOON: with one core there is no groupThrd, and this waited for ever
 	NKern::FSWait(&localExit);
+#endif	// NOON:
 
 #ifdef __SMP__
 	NKern::GroupDestroy(&group);
@@ -1122,6 +1143,7 @@ void TestSuspendKillMigrate()
 	DoRWTest(SReaderInfo::EKill,				KReadCount, 0x310, 0x310, 0, 1);
 	DoRWTest(SReaderInfo::EKill,				KReadCount, 0x340, 0x340, 0, 1);
 
+#ifdef __SMP__	// NOON: needs a second core
 	DoRWTest(SReaderInfo::EMigrate,				KReadCount, 0x000, 0x000, 0, 1);
 	DoRWTest(SReaderInfo::EMigrate,				KReadCount, 0x132, 0x231, 0, 1);
 	DoRWTest(SReaderInfo::EMigrate,				KReadCount, 0x432, 0x234, 0, 1);
@@ -1129,6 +1151,7 @@ void TestSuspendKillMigrate()
 	DoRWTest(SReaderInfo::EMigrate,				KReadCount, 0x010, 0x100, 0, 1);
 	DoRWTest(SReaderInfo::EMigrate,				KReadCount, 0x040, 0x400, 0, 1);
 	DoRWTest(SReaderInfo::EMigrate,				KReadCount, 0x030, 0x300, 0, 1);
+#endif	// NOON:
 
 	DoRWTest(SReaderInfo::EInterlockedSuspend,	KReadCount, 0x432, 0x234, 0, 1);
 	DoRWTest(SReaderInfo::EInterlockedSuspend,	KReadCount, 0x040, 0x400, 0, 1);
@@ -1144,6 +1167,7 @@ void TestSuspendKillMigrate()
 	DoRWTest(SReaderInfo::EInterlockedKill,		KReadCount, 0x132, 0x231, 0, 1);
 	DoRWTest(SReaderInfo::EInterlockedKill,		KReadCount, 0x310, 0x310, 0, 1);
 
+#ifdef __SMP__	// NOON: needs a second core
 	DoRWTest(SReaderInfo::EInterlockedMigrate,	KReadCount, 0x040, 0x400, 0, 1);
 	DoRWTest(SReaderInfo::EInterlockedMigrate,	KReadCount, 0x010, 0x100, 0, 1);
 	DoRWTest(SReaderInfo::EInterlockedMigrate,	KReadCount, 0x310, 0x310, 0, 1);
@@ -1152,6 +1176,7 @@ void TestSuspendKillMigrate()
 	DoRWTest(SReaderInfo::EInterlockedMigrate,	KReadCount, 0x432, 0x234, 0, 1);
 	DoRWTest(SReaderInfo::EInterlockedMigrate,	KReadCount, 0x120, 0x210, 0, 1);
 	DoRWTest(SReaderInfo::EInterlockedMigrate,	KReadCount, 0x420, 0x240, 0, 1);
+#endif	// NOON:
 
 #ifdef __SMP__
 	// Tests from above that involve freezing, except by joining a frozen group instead

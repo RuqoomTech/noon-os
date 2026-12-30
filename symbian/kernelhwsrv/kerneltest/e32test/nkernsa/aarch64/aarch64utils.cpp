@@ -70,6 +70,28 @@ void init_fast_counter()
 	DEBUGPRINT("nfcf=%d",nfcf);
 	}
 
+TInt __microseconds_to_fast_counter(TInt us)
+	{
+	return (TInt)((TUint64(TUint32(us)) * fast_counter_freq() + 500000) / 1000000);
+	}
+
+TInt __microseconds_to_norm_fast_counter(TInt us)
+	{
+	return (TInt)((TUint64(TUint32(us)) * nfcf + 500000) / 1000000);
+	}
+
+void fcfspin(TUint64 aTicks)
+	{
+	TUint64 start = fast_counter();
+	while (fast_counter() - start < aTicks)
+		{}
+	}
+
+void nfcfspin(TUint32 aTicks)
+	{
+	fcfspin(TUint64(aTicks) << nfcfs);
+	}
+
 // Which interrupts are off, and the exception level. ARM prints its CPSR.
 void CheckPoint()
 	{

@@ -34,6 +34,10 @@ import generate  # noqa: E402
 
 # ADR 0010: a versioned machine keeps the addresses fixed when QEMU is upgraded.
 QEMU_ARGS = ["-machine", "virt-11.1", "-cpu", "cortex-a55", "-smp", "1", "-m", "128M"]
+# Symbian's tests measure time. With the PC's clock, a busy PC makes them fail. Here QEMU counts
+# instructions instead, 2^4 ns for each, and skips the time when the core sleeps (ADR 0028).
+NKTEST_ARGS = ["-icount", "shift=4,sleep=off"]
+TIMEOUTS = {"nktest": 120.0}  # seconds; every other program gets 10
 
 
 # The deliberate crashes: name, what the report must say, and whether pc lies in the function
@@ -72,7 +76,7 @@ def build(elf: Path, debug: bool) -> bool:
     return all(subprocess.run(command, cwd=REPO).returncode == 0 for command in commands)
 
 
-def run_qemu(elf: Path, timeout: float, case: int | None = None) -> tuple[str, str | None]:
+def run_qemu(elf: Path, timeout: float, case: int | None = None, more: list[str] | None = None) -> tuple[str, str | None]:
     """Return the serial output and, if QEMU did not end cleanly, the reason."""
     qemu = generate.find_tools(["qemu-system-aarch64"])["qemu-system-aarch64"]
     # The serial port goes to a file, so its output survives a timeout. The name is
@@ -80,7 +84,7 @@ def run_qemu(elf: Path, timeout: float, case: int | None = None) -> tuple[str, s
     log = elf.with_suffix(".log")
     log.unlink(missing_ok=True)
     command = [
-        str(qemu), *QEMU_ARGS,
+        str(qemu), *QEMU_ARGS, *(more or []),
         "-display", "none", "-monitor", "none", "-nic", "none", "-no-reboot",
         "-serial", f"file:{log.name}",
         "-kernel", elf.name,
@@ -190,7 +194,19 @@ def check_output(program: str, text: str) -> str | None:
 
 
 # What Symbian's tests must say, in this order. "0:" is the number of the core.
-NKTEST_PARTS = ["Testing Memory Allocator...", "Testing Fast Semaphores...", "Tests Completed"]
+NKTEST_PARTS = [
+    "Testing Memory Allocator...",
+    "Testing Fast Semaphores...",
+    "Testing all thread priorities without timeslice",
+    "Kill an unresumed thread",
+    "Testing miscellaneous thread operations",
+    "Testing Fast Mutexes...",
+    "Testing non-contention case",
+    "Testing mutual exclusion",
+    "Testing priority inheritance",
+    "Testing Suspend/Kill/Migrate...",
+    "Tests Completed",
+]
 
 
 def check_nktest(lines: list[str]) -> str | None:
@@ -227,9 +243,10 @@ def main() -> int:
     parser.add_argument("--debug", action="store_true", help="the debug build")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
     parser.add_argument("--check-map", action="store_true", help="compare the stubs with the map")
-    parser.add_argument("--show", action="store_true", help="with crash: print every report")
-    parser.add_argument("--timeout", type=float, default=10, help="seconds (default: 10)")
+    parser.add_argument("--show", action="store_true", help="with crash and nktest: print everything")
+    parser.add_argument("--timeout", type=float, help="seconds (default: 10, nktest: 120)")
     args = parser.parse_args()
+    timeout = args.timeout or TIMEOUTS.get(args.program, 10)
 
     elf = image(args.program, args.debug)
     if args.stubs or args.check_map:
@@ -245,11 +262,14 @@ def main() -> int:
         if not build(elf, args.debug):
             sys.exit("FAIL: build failed")
         if args.program == "crash":
-            return 1 if run_crashes(elf, args.timeout, args.show) else 0
-        text, problem = run_qemu(elf, args.timeout)
-        print("Serial output:")
-        show(elf, text)
+            return 1 if run_crashes(elf, timeout, args.show) else 0
+        text, problem = run_qemu(elf, timeout, more=NKTEST_ARGS if args.program == "nktest" else None)
         problem = problem or check_output(args.program, text)
+        print("Serial output:")
+        if args.program == "nktest" and not problem and not args.show:
+            lines = [line.removeprefix("0:NKTEST: ") for line in text.splitlines()]
+            text = "\n".join([*(line for line in lines if line in NKTEST_PARTS), lines[-1]])
+        show(elf, text)
         if not problem:
             print("PASS")
     if problem:
