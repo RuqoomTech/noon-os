@@ -1,5 +1,5 @@
 /*
- * Memory layout of every program for QEMU's virt board. noon/build/generate.py links with it.
+ * Memory layout of every program for QEMU's virt board. symbian/buildtools/sbsv3/generate.py links with it.
  *
  * RAM starts at 0x40000000 and QEMU puts the 1 MB device tree there, so the program
  * starts 2 MB in (ADR 0010). Sources: docs/research/qemu-virt.md.

@@ -67,26 +67,26 @@ jobs:
         run: python scripts/env-check.py --profile ci
 
       - name: Build tool tests
-        run: python -m unittest discover -s noon/build -v
+        run: python -m unittest discover -s symbian/buildtools/sbsv3 -v
 
       # Every program for the virt board, release and debug. A missing function
       # stops the link. Then compare the stubs in the image with the map (ADR 0014).
       - name: Build the nanokernel
         run: |
-          python noon/build/generate.py
-          python noon/build/generate.py --debug
+          python symbian/buildtools/sbsv3/generate.py
+          python symbian/buildtools/sbsv3/generate.py --debug
           ninja -f out/virt/build.ninja
           ninja -f out/virt-debug/build.ninja
-          python noon/baseport/virt/run.py --check-map
-          python noon/baseport/virt/run.py --check-map --debug
+          python symbian/qemu/baseport/virt/run.py --check-map
+          python symbian/qemu/baseport/virt/run.py --check-map --debug
 
       - name: Run script tests
-        run: python -m unittest discover -s noon/baseport/virt -v
+        run: python -m unittest discover -s symbian/qemu/baseport/virt -v
 
       - name: Audit tool tests
-        run: python -m unittest discover -s noon/tools/audit -v
+        run: python -m unittest discover -s symbian/buildtools/audit -v
 
       # Reruns the kernelhwsrv audit and fails if the committed report is stale. Running it
       # on both runners also shows the results do not depend on file-system letter case.
       - name: kernelhwsrv audit is current
-        run: python noon/tools/audit/audit.py symbian/kernelhwsrv --check docs/research/kernelhwsrv-audit.md
+        run: python symbian/buildtools/audit/audit.py symbian/kernelhwsrv --check docs/research/kernelhwsrv-audit.md

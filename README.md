@@ -40,8 +40,9 @@ nanokernel. Phase 3, the full kernel, has started. See [docs/PROGRESS.md](docs/P
 
 ## Licensing
 
-Code under `symbian/` comes from the Symbian Foundation release, under the Eclipse Public
-License 1.0. New Noon OS code is under the Apache License 2.0. The texts are in
+The packages imported from the Symbian Foundation release, now `symbian/kernelhwsrv/`, are
+under the Eclipse Public License 1.0. New Noon OS code, such as `symbian/qemu/` and
+`symbian/buildtools/`, is under the Apache License 2.0. The texts are in
 [LICENSES/](LICENSES/). The Noon OS name and logo are trademarks; see
 [TRADEMARKS.md](TRADEMARKS.md).
 

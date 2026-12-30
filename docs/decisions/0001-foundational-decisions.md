@@ -7,8 +7,8 @@ SPDX-License-Identifier: Apache-2.0
 
 Date: 2026-11-20
 Status: Accepted. Partly superseded by ADR 0002 (Host, Old apps, Licenses for Symbian
-files) and ADR 0003 (UI layout). The rows below are kept as written; the later ADRs win
-where they differ.
+files), ADR 0003 (UI layout) and ADR 0027 (the `noon/` folder). The rows below are kept as
+written; the later ADRs win where they differ.
 
 ## Context
 

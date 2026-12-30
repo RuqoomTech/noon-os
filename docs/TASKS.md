@@ -119,7 +119,7 @@ Check: CI compares the list with the image, as it does for the nanokernel.
 ## Stage D — The ROM
 
 **3.17 ROM builder: one program.** Python reads the linked kernel and writes a ROM image with
-its header.
+its header. Decide first whether to update Symbian's own `romkiteka2` instead (ADR 0027).
 Check: tests on the PC read every field back.
 
 **3.18 Build DLLs.** The generator links kernel extensions and DLLs, with exported functions.

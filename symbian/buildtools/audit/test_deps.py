@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 RuqoomTech
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for deps.py. Run: py -3 -m unittest discover -s noon/tools/audit -v"""
+"""Tests for deps.py. Run: py -3 -m unittest discover -s symbian/buildtools/audit -v"""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "build"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sbsv3"))
 
 import deps  # noqa: E402
 import symbuild  # noqa: E402

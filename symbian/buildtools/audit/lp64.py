@@ -19,9 +19,9 @@ Phase 2 will bring, so the memory model's numbers are the least certain.
 Needs Perl, for genexec.pl only; Git for Windows has it. The build does not use it.
 
 Usage, from anywhere:
-    py -3 noon/tools/audit/lp64.py                         # the tables in lp64-notes.md
-    py -3 noon/tools/audit/lp64.py --list half-mask        # every place of one kind
-    py -3 noon/tools/audit/lp64.py --sample 40             # evenly spaced warnings to read
+    py -3 symbian/buildtools/audit/lp64.py                         # the tables in lp64-notes.md
+    py -3 symbian/buildtools/audit/lp64.py --list half-mask        # every place of one kind
+    py -3 symbian/buildtools/audit/lp64.py --sample 40             # evenly spaced warnings to read
 """
 
 from __future__ import annotations
@@ -37,14 +37,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "build"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sbsv3"))
 
 import generate  # noqa: E402
 from symbuild import BuildFileError  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 EKA = generate.KERNEL
-BOARD = "noon/baseport/virt"
+BOARD = "symbian/qemu/baseport/virt"
 WORK = "out/lp64"  # rebuilt on every run
 EPOC = "epoc32/include"
 

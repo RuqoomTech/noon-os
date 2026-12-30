@@ -2,6 +2,15 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — One source tree. Not a numbered task; Omar asked for it.
+  - The `noon/` folder is gone: the QEMU board is in `symbian/qemu/baseport/virt/`, the build in
+    `symbian/buildtools/sbsv3/` and the audit scripts in `symbian/buildtools/audit/`.
+  - New rule: change Symbian's own file when there is one, and add a file only when there is none
+    ([ADR 0027](../decisions/0027-one-source-tree.md)).
+  - Check: all 8 programs, release and debug, are the same as before, except for one file name
+    inside the debug self-test. The demo, self-test, hello, crash cases, script tests and audits
+    pass from the new places.
+  - Next: task 3.5.
 - 2026-12-30 — Task 3.4, arrays and handle tables.
   - `RArray<TInt>` and `RArray<TUint>` have 4-byte entries again. `RPointerArray` and the handle
     table keep whole addresses ([ADR 0026](../decisions/0026-arrays-and-handle-tables.md)).

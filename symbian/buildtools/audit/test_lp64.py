@@ -1,7 +1,7 @@
 """Tests for lp64.py: each kind of problem is planted once and must be found.
 
 Run from the repo root:
-    py -3 -m unittest discover -s noon/tools/audit -v
+    py -3 -m unittest discover -s symbian/buildtools/audit -v
 """
 
 from __future__ import annotations

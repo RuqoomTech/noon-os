@@ -4,7 +4,7 @@ What breaks when Symbian's 32-bit code is compiled for 64-bit, and how often. Ta
 2026-12-29. Nothing under `symbian/` was changed.
 
 The type rules are in ADR 0013. Paths are relative to `symbian/kernelhwsrv/kernel/eka/`,
-except those that start with `noon/`. The number after a colon is the line.
+except those that start with `symbian/`. The number after a colon is the line.
 
 ## Summary
 
@@ -32,9 +32,9 @@ sorted or searched in address order ([ADR 0026](../decisions/0026-arrays-and-han
 
 ## Making the numbers again
 
-    py -3 noon/tools/audit/lp64.py                    # every table on this page
-    py -3 noon/tools/audit/lp64.py --list half-mask   # every place of one kind
-    py -3 noon/tools/audit/lp64.py --sample 40        # the sample
+    py -3 symbian/buildtools/audit/lp64.py                    # every table on this page
+    py -3 symbian/buildtools/audit/lp64.py --list half-mask   # every place of one kind
+    py -3 symbian/buildtools/audit/lp64.py --sample 40        # the sample
 
 It takes about half a minute. It copies the kernel to `out/lp64/`, changes that copy until
 it parses, and reads each shared `.cpp` file as a debug and a release build. Clang gives the
@@ -137,7 +137,7 @@ code; none was tested by running it.
 - **`file-layout`: address fields in the ROM format.** See the ROM header below.
 
 How to search new code: add its folder to `PARTS` in the script, then use `--list` for each
-kind. Every kind has a planted example in `noon/tools/audit/test_lp64.py`.
+kind. Every kind has a planted example in `symbian/buildtools/audit/test_lp64.py`.
 
 The search cannot see everything. It misses a mask or cast reached through a variable of
 another type, and assembly. Code that copies a structure by a fixed number of words is

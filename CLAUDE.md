@@ -43,11 +43,10 @@ If these disagree, ask Omar.
 ## Repo layout
 
 ```
-symbian/          upstream Symbian^3 packages, plus the changes the port needs
-noon/             new code
-  baseport/       board support: virt/ now, a21s/ in Phase 7
-  build/          .mmp-to-Ninja generator
-  tools/          audit tools; later elf2e32 and the ROM builder
+symbian/          the system: Symbian^3 packages, updated in place (ADR 0027)
+  kernelhwsrv/    imported: the kernel, user library, file server
+  qemu/           ours: board support for QEMU, baseport/virt/
+  buildtools/     ours: sbsv3/, the .mmp-to-Ninja build, and audit/
 docs/
   PLAN.md         philosophy, phases, gates
   PROGRESS.md     status and open questions
@@ -69,8 +68,9 @@ assets/           logos and artwork
    Omar's OK, then implement.
 3. **No phone work before Phase 7.** Do not flash, unlock, reset or write to the phone.
    The full phone rules are in `docs/later/a21s.md` and apply from Phase 7.
-4. **Mark upstream changes.** Mark every change to an original Symbian file with a
-   `// NOON:` comment, so the port is easy to follow and compare.
+4. **Update the original first.** Change Symbian's own file when there is one; add a file
+   only when there is none. Mark every change to an original file with a `// NOON:`
+   comment, so the port is easy to follow and compare.
 5. **Provenance.** Every imported Symbian package records its upstream repo and commit
    in `symbian/<package>/UPSTREAM.md`.
 6. **No guessing hardware facts.** Cite the source of every register or address (for
@@ -97,6 +97,7 @@ assets/           logos and artwork
 ## Style
 
 - Short, direct writing in docs. No emojis.
-- C/C++: match the surrounding Symbian style inside `symbian/`; modern C++17 in `noon/`.
+- C/C++: match the surrounding style in Symbian's packages; modern C++17 in
+  `symbian/qemu/`.
 - Assembly: GNU syntax `.S` files, comments on every non-obvious line.
 - Python: 3.11+, type hints, no external dependencies unless agreed.

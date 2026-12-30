@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Read Symbian build files: bld.inf, .mmp and the .mmh files they include.
 
-Shared by the audit tools in noon/tools/audit and the Ninja generator, generate.py.
+Shared by the audit tools in symbian/buildtools/audit and the Ninja generator, generate.py.
 There are two ways to read an .mmp:
   * parse_mmp, for the audit tools: every #if branch counts, unless Conditions switches it
     off, and unknown keywords are skipped;

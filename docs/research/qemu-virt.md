@@ -83,7 +83,7 @@ Seen in QEMU's monitor, and by the hello program:
 
 `run.py crash` causes these on purpose, and QEMU gives the codes that the reference lists:
 data abort (reading, writing, unaligned), instruction abort, unaligned jump, breakpoint and
-undefined instruction. The other names in `noon/baseport/virt/exception.cpp` have not been
+undefined instruction. The other names in `symbian/qemu/baseport/virt/exception.cpp` have not been
 seen in practice.
 
 **A null pointer crashes only with the MMU on.** Address 0 is flash memory on this board, so
@@ -91,7 +91,7 @@ reading it works until then. `mmu.cpp` leaves it unmapped.
 
 ## MMU and caches
 
-Set by `noon/baseport/virt/mmu.cpp` (ADR 0024, ADR 0025). Table entries are in
+Set by `symbian/qemu/baseport/virt/mmu.cpp` (ADR 0024, ADR 0025). Table entries are in
 [memory-map.md](memory-map.md). Section numbers are of the Arm manual, DDI 0487 N.a [9].
 
 | Register | Value | Meaning |

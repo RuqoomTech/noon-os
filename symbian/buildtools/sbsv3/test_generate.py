@@ -1,4 +1,4 @@
-"""Tests for generate.py. Run: py -3 -m unittest discover -s noon/build -v
+"""Tests for generate.py. Run: py -3 -m unittest discover -s symbian/buildtools/sbsv3 -v
 
 The tests on the real nanokernel compare what is read with docs/research/nanokernel-map.md.
 """
@@ -19,7 +19,7 @@ import generate  # noqa: E402
 import symbuild  # noqa: E402
 
 REPO = generate.REPO
-BOARD = "noon/baseport/virt"
+BOARD = "symbian/qemu/baseport/virt"
 TOOLS = {"python": sys.executable, "clang": "clang", "llvm-ar": "llvm-ar", "ld-lld": "ld.lld"}
 
 
@@ -101,7 +101,7 @@ class NanokernelTest(unittest.TestCase):
         rules = re.findall(r"^build \S+\.o: cxx (\S+) .*\n  flags = (.*)$", text, re.M)
         self.assertGreater(len(rules), 10)
         for source, flags in rules:
-            self.assertEqual("-std=gnu++17" in flags, source.startswith("noon/"), source)
+            self.assertEqual("-std=gnu++17" in flags, source.startswith("symbian/qemu/"), source)
 
 
 class WarningTest(unittest.TestCase):
@@ -180,7 +180,7 @@ class SmallTreeTest(unittest.TestCase):
         self.assertEqual((plan.missing_sources, plan.missing_folders), ([], []))
         self.assertEqual(plan.exports, {"epoc32/include/platform/sub/a.h": "kern/inc/a.h"})
         text = generate.ninja_text(plan, TOOLS)
-        self.assertIn("build out/b/obj/x/kern/a.cpp.o: cxx kern/a.cpp | noon/build/known-warnings.txt || headers\n", text)
+        self.assertIn("build out/b/obj/x/kern/a.cpp.o: cxx kern/a.cpp | symbian/buildtools/sbsv3/known-warnings.txt || headers\n", text)
         self.assertIn("build out/b/obj/x/kern/b.S.o: as kern/b.S || headers\n", text)
         self.assertIn("-Iout/b/epoc32/include/platform/sub", text)
         self.assertIn(" -DNDEBUG ", text)

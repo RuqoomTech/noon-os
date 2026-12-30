@@ -40,7 +40,7 @@ A likely split, as a guess:
 | Two threads take turns; gate review | 1 |
 
 Risks: the thread switch and the interrupt entry are where a mistake shows up somewhere
-else. The MMU and caches are off today (`noon/baseport/virt/start.S`). Before writing the
+else. The MMU and caches are off today (`symbian/qemu/baseport/virt/start.S`). Before writing the
 atomic functions, check in Arm's manual what they need from memory in that state.
 
 ## Phase 3: a user program starts and prints

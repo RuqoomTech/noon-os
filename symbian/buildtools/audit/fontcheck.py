@@ -16,8 +16,8 @@ Ranges are counted as code points present out of the range size, so the result d
 not depend on the Unicode database of the Python that runs it.
 
 Usage:
-    py -3 noon/tools/audit/fontcheck.py --markdown out.md
-    py -3 noon/tools/audit/fontcheck.py --check docs/research/platform-inventory.md
+    py -3 symbian/buildtools/audit/fontcheck.py --markdown out.md
+    py -3 symbian/buildtools/audit/fontcheck.py --check docs/research/platform-inventory.md
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ PRIVATE = Path(__file__).resolve().parents[3].parent / "noon-private"
 DEFAULT_FONTS = PRIVATE / "fonts"
 DEFAULT_SHAPE_TABLE = (PRIVATE / "upstream" / "oss.FCL.sf.os.textandloc" / "fontservices" / "textbase"
                        / "sgdi" / "FontArabic.cpp")
-GENERATED_HEADING = deps.GENERATED_PREFIX + "noon/tools/audit/fontcheck.py"
+GENERATED_HEADING = deps.GENERATED_PREFIX + "symbian/buildtools/audit/fontcheck.py"
 
 RANGES = {
     "Basic Latin": (0x0020, 0x007E),

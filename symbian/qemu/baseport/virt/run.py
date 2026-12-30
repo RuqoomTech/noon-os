@@ -4,15 +4,15 @@
 The program must print what is expected and then power the machine off in time.
 
 Usage, from anywhere:
-    py -3 noon/baseport/virt/run.py                  # the demo: two threads take turns
-    py -3 noon/baseport/virt/run.py --debug          # its debug build
-    py -3 noon/baseport/virt/run.py selftest         # checks of single functions
-    py -3 noon/baseport/virt/run.py crash            # crashes on purpose, checks the reports
-    py -3 noon/baseport/virt/run.py crash --show     # and prints them
-    py -3 noon/baseport/virt/run.py hello
+    py -3 symbian/qemu/baseport/virt/run.py                  # the demo: two threads take turns
+    py -3 symbian/qemu/baseport/virt/run.py --debug          # its debug build
+    py -3 symbian/qemu/baseport/virt/run.py selftest         # checks of single functions
+    py -3 symbian/qemu/baseport/virt/run.py crash            # crashes on purpose, checks the reports
+    py -3 symbian/qemu/baseport/virt/run.py crash --show     # and prints them
+    py -3 symbian/qemu/baseport/virt/run.py hello
 Without QEMU, on an image that is already built:
-    py -3 noon/baseport/virt/run.py --stubs          # list the functions not written yet
-    py -3 noon/baseport/virt/run.py --check-map      # is the map's list of them right?
+    py -3 symbian/qemu/baseport/virt/run.py --stubs          # list the functions not written yet
+    py -3 symbian/qemu/baseport/virt/run.py --check-map      # is the map's list of them right?
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[2]
+REPO = HERE.parents[3]
 MAP = REPO / "docs/research/nanokernel-map.md"
-sys.path.insert(0, str(REPO / "noon/build"))
+sys.path.insert(0, str(REPO / "symbian/buildtools/sbsv3"))
 
 import generate  # noqa: E402
 
@@ -66,7 +66,7 @@ def image(program: str, debug: bool) -> Path:
 def build(elf: Path, debug: bool) -> bool:
     ninja = generate.find_tools(["ninja"])["ninja"]
     out = elf.parent.relative_to(REPO).as_posix()
-    commands = ([sys.executable, "noon/build/generate.py", *(["--debug"] if debug else [])],
+    commands = ([sys.executable, "symbian/buildtools/sbsv3/generate.py", *(["--debug"] if debug else [])],
                 [str(ninja), "--quiet", "-f", f"{out}/build.ninja", f"{out}/{elf.name}"])
     return all(subprocess.run(command, cwd=REPO).returncode == 0 for command in commands)
 

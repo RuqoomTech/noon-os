@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 RuqoomTech
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for symbuild.py. Run: py -3 -m unittest discover -s noon/build -v"""
+"""Tests for symbuild.py. Run: py -3 -m unittest discover -s symbian/buildtools/sbsv3 -v"""
 
 from __future__ import annotations
 

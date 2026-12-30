@@ -25,8 +25,8 @@ only build files checked out are counted from their .mmp files, without interfac
 UIDs. A call site that passes a variable is listed, not resolved.
 
 Usage:
-    py -3 noon/tools/audit/assets.py --start avkon.dll ... --stub ... --markdown out.md
-    py -3 noon/tools/audit/assets.py --start avkon.dll ... --check docs/research/platform-inventory.md
+    py -3 symbian/buildtools/audit/assets.py --start avkon.dll ... --stub ... --markdown out.md
+    py -3 symbian/buildtools/audit/assets.py --start avkon.dll ... --check docs/research/platform-inventory.md
 """
 
 from __future__ import annotations
@@ -40,12 +40,12 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "build"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sbsv3"))
 
 import deps  # noqa: E402
 import symbuild  # noqa: E402
 
-GENERATED_HEADING = deps.GENERATED_PREFIX + "noon/tools/audit/assets.py"
+GENERATED_HEADING = deps.GENERATED_PREFIX + "symbian/buildtools/audit/assets.py"
 
 SOURCE_EXTS = {".h", ".hrh", ".hpp", ".inl", ".c", ".cpp", ".rh", ".rss", ".pan"}
 FONT_EXTS = {".ttf", ".otf", ".ttc", ".gdr", ".bdf", ".fnt", ".pfr", ".fon"}

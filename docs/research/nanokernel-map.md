@@ -26,12 +26,12 @@ a bare file name in the ARM column is in `nkern/arm/`, and one in the x86 column
 
 What is real and what is a stub since task 1.5a ([ADR 0014](../decisions/0014-stubs-and-link.md)).
 A stub prints its own name and stops. CI compares this table with the linked image
-(`noon/baseport/virt/run.py --check-map`), so it must change when a stub becomes real. The
+(`symbian/qemu/baseport/virt/run.py --check-map`), so it must change when a stub becomes real. The
 groups are those of the function tables below.
 
 | Function | File | Group |
 | --- | --- | --- |
-| `KPrintf` | `noon/baseport/virt/board.cpp` | board |
+| `KPrintf` | `symbian/qemu/baseport/virt/board.cpp` | board |
 
 `KPrintf` prints debug messages. Nothing calls it as long as `KDebugNum` says that no kind
 of message is on, which is always the case for now. Symbian's own version is part of its test
@@ -52,13 +52,13 @@ Phase 3.
   `NThreadBase::SetEntry` is left out, because nothing calls it.
 - `BTrace::Out` and `BTrace::OutX`: threads and fast mutexes call them in the debug build
   (tasks 2.5, 2.6).
-- `noon/baseport/virt/interrupt.cpp`, `timer.cpp` and `tick.cpp`: the interrupt controller,
+- `symbian/qemu/baseport/virt/interrupt.cpp`, `timer.cpp` and `tick.cpp`: the interrupt controller,
   the timer, and the interrupt that calls `NTimerQ::Tick` (tasks 2.3, 2.4).
 - `common/aarch64/`: the memory, atomic and bit functions that the nanokernel calls, checked
   by `run.py selftest` (task 2.1).
 - `nkern/aarch64/ncsched.cpp` and `ncsched.S`: interrupts off and on, the kernel lock
   (task 2.1), the thread switch, and `NKern::CurrentContext` (task 2.6).
-- `noon/baseport/virt/`: `HwInit0`, `KernelMain`, `NKFault`, `ExcFault`, `KDebugNum` and `KCrazySchedulerEnabled`.
+- `symbian/qemu/baseport/virt/`: `HwInit0`, `KernelMain`, `NKFault`, `ExcFault`, `KDebugNum` and `KCrazySchedulerEnabled`.
 
 **Missing from the interrupt entry.** Nothing reports it, because no stub is involved:
 interrupts in user mode, and the callbacks on the way back there. Phase 3. The trace records
@@ -389,7 +389,7 @@ none of them. `armcchlp.*` does the same job for Arm's old compiler.
 
 ### Group 11: entry code — size S
 
-Written in task 1.5a. The board's own start-up, `noon/baseport/virt/start.S`, runs first.
+Written in task 1.5a. The board's own start-up, `symbian/qemu/baseport/virt/start.S`, runs first.
 
 | Function | What it does | ARM | x86 | Needed |
 | --- | --- | --- | --- | --- |
@@ -634,7 +634,7 @@ work without it.
 
 ## What the board supplies
 
-`noon/baseport/virt/` must supply these.
+`symbian/qemu/baseport/virt/` must supply these.
 
 **Build settings, `variant.mmh`.** The release has only a template
 (`bsptemplate/asspandvariant/template_variant/variant.mmh`) and a test board's copy

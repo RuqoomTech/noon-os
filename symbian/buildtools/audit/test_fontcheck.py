@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 RuqoomTech
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for fontcheck.py. Run: py -3 -m unittest discover -s noon/tools/audit -v"""
+"""Tests for fontcheck.py. Run: py -3 -m unittest discover -s symbian/buildtools/audit -v"""
 
 from __future__ import annotations
 

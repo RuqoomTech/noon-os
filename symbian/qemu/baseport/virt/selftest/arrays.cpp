@@ -29,7 +29,7 @@ static void Panic(TCdtPanic reason) {
     heap::Stop("array panic", reason);
 }
 
-#include "../../../../symbian/kernelhwsrv/kernel/eka/common/array.cpp"
+#include "../../../../kernelhwsrv/kernel/eka/common/array.cpp"
 
 // --- The stand-in heap ---------------------------------------------------------------
 // Cells follow each other, and their room is used again only when all are free. A cell that

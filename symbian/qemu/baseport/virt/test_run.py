@@ -1,4 +1,4 @@
-"""Tests for run.py. Run: py -3 -m unittest discover -s noon/baseport/virt -v"""
+"""Tests for run.py. Run: py -3 -m unittest discover -s symbian/qemu/baseport/virt -v"""
 
 from __future__ import annotations
 

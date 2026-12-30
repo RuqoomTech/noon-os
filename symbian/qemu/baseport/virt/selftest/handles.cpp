@@ -44,7 +44,7 @@ static TAny* CopySlots(TAny* to, const TAny* from, TInt size) {
 #undef __ASSERT_CRITICAL
 #define __ASSERT_CRITICAL
 
-#include "../../../../symbian/kernelhwsrv/kernel/eka/kernel/objectix.cpp"
+#include "../../../../kernelhwsrv/kernel/eka/kernel/objectix.cpp"
 
 DMutex* RObjectIx::HandleMutex;
 

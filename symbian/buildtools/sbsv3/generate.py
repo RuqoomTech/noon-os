@@ -9,9 +9,9 @@ TARGETTYPE klib makes a library. TARGETTYPE exe makes a program, linked with the
 shows (ADR 0014).
 
 Usage, from anywhere:
-    py -3 noon/build/generate.py                  # stops if a source is missing
-    py -3 noon/build/generate.py --allow-missing  # lists what is missing and goes on
-    py -3 noon/build/generate.py --debug          # Symbian's debug build, in out/virt-debug/
+    py -3 symbian/buildtools/sbsv3/generate.py                  # stops if a source is missing
+    py -3 symbian/buildtools/sbsv3/generate.py --allow-missing  # lists what is missing and goes on
+    py -3 symbian/buildtools/sbsv3/generate.py --debug          # Symbian's debug build, in out/virt-debug/
 Then, from the repo root:
     ninja -f out/virt/build.ninja                 # everything
     ninja -f out/virt/build.ninja ready           # only the sources that exist
@@ -35,12 +35,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import symbuild  # noqa: E402
 from symbuild import BuildFileError  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's headers
 
 DEFINES = ["AARCH64"]  # what the .mmp files test, as MARM and X86 were for ARM and x86
 
-KNOWN_WARNINGS = "noon/build/known-warnings.txt"
+KNOWN_WARNINGS = "symbian/buildtools/sbsv3/known-warnings.txt"
 
 COMMON_FLAGS = [
     "--target=aarch64-none-elf",
@@ -78,9 +78,9 @@ CXX_FLAGS = [
     "-Werror=int-to-pointer-cast",
     "-Werror=int-to-void-pointer-cast",
 ]
-# Our own C++ files. The later -std wins.
-NOON = "noon/"
-NOON_CXX_FLAGS = ["-std=gnu++17", "-Wextra", "-Werror"]
+# Where our own C++ files are: every folder of boards. The later -std wins.
+OWN_CODE = ("symbian/qemu/",)
+OWN_CXX_FLAGS = ["-std=gnu++17", "-Wextra", "-Werror"]
 PREINCLUDE = "epoc32/include/gcc.h"  # Symbian's header for GCC, included before every C++ file
 TARGET_TYPES = ("klib", "exe")
 RULES = {".cpp": "cxx", ".s": "as"}  # by lower-case extension
@@ -195,12 +195,12 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         return f"{out}/{folder}" if folder.startswith("epoc32/") else folder
 
     lines = [
-        "# Written by noon/build/generate.py. Do not edit; run it again. Run Ninja from the repo root.",
+        "# Written by symbian/buildtools/sbsv3/generate.py. Do not edit; run it again. Run Ninja from the repo root.",
         "ninja_required_version = 1.11",
         f"builddir = {esc(out)}",
         "",
         "rule export",
-        f"  command = {command(tools['python'], 'noon/build/generate.py', '--copy-exports')} $in",
+        f"  command = {command(tools['python'], 'symbian/buildtools/sbsv3/generate.py', '--copy-exports')} $in",
         "  description = EXPORT headers",
         "  restat = 1",
         "rule cxx",
@@ -244,7 +244,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
                 ready.append(esc(obj))
             rule = RULES[PurePosixPath(source).suffix.lower()]
             needs = f" | {KNOWN_WARNINGS}" if rule == "cxx" else ""
-            own = f" {' '.join(NOON_CXX_FLAGS)}" if rule == "cxx" and source.startswith(NOON) else ""
+            own = f" {' '.join(OWN_CXX_FLAGS)}" if rule == "cxx" and source.startswith(OWN_CODE) else ""
             lines += [f"build {esc(obj)}: {rule} {esc(source)}{needs} || headers", f"  flags = ${name}_flags" + own]
         target = esc(f"{out}/{lib.target}")
         if lib.targettype == "klib":
@@ -325,7 +325,7 @@ def find_tools(names: list[str]) -> dict[str, str | Path]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--board", default="noon/baseport/virt", help="folder with bld.inf and variant.mmh")
+    parser.add_argument("--board", default="symbian/qemu/baseport/virt", help="folder with bld.inf and variant.mmh")
     parser.add_argument("--allow-missing", action="store_true",
                         help="go on when sources or include folders are missing")
     parser.add_argument("--debug", action="store_true", help="write the debug build")

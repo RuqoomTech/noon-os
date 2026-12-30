@@ -7,6 +7,8 @@ SPDX-License-Identifier: Apache-2.0
 
 Current phase: **3 — The full kernel**. Gate: a user program starts and prints in QEMU.
 The 42 tasks are in [TASKS.md](TASKS.md). Stage A, the MMU, is done.
+All code is now under `symbian/`, and originals are updated in place
+([ADR 0027](decisions/0027-one-source-tree.md)).
 Next: task 3.5, message arguments.
 
 ## Phase 3 tasks
@@ -24,7 +26,7 @@ Next: task 3.5, message arguments.
 
 | Condition | Result | Evidence |
 | --- | --- | --- |
-| Two threads of equal priority take turns by semaphore | Yes, release and debug | `py -3 noon/baseport/virt/run.py` prints it and checks it |
+| Two threads of equal priority take turns by semaphore | Yes, release and debug | `py -3 symbian/qemu/baseport/virt/run.py` prints it and checks it |
 | They take turns because the timer interrupts them | Yes, every 20 ms, though neither gives way | The same |
 | No stub that the demo can reach | Yes. 1 stub of 28 is left, `KPrintf` | `run.py --check-map`; [nanokernel-map.md](research/nanokernel-map.md) says why nothing reaches it |
 | The parts work alone | Yes: 4761 checks in release, 4774 in debug | `run.py selftest`, and `run.py crash` for nine kinds of crash |
@@ -57,7 +59,7 @@ Phase 2 took 7 tasks, at the low end of the guess of 7 to 12. For Phase 3 the gu
 
 | Condition | Result | Evidence |
 | --- | --- | --- |
-| The standalone nanokernel links for AArch64 | Yes, release and debug | `py -3 noon/baseport/virt/run.py`, and CI on Windows and Linux |
+| The standalone nanokernel links for AArch64 | Yes, release and debug | `py -3 symbian/qemu/baseport/virt/run.py`, and CI on Windows and Linux |
 | Every stubbed function is listed | Yes, 28 | [nanokernel-map.md](research/nanokernel-map.md), "Stubs"; `run.py --check-map` compares the list with the image, also in CI |
 
 Not proven yet:
@@ -75,8 +77,8 @@ Phase 3 is 39 to 75, both guesses.
 | --- | --- | --- | --- |
 | 1.1 | Print "Noon" in QEMU | Done | EL1; ADR 0010; [log/phase-1.md](log/phase-1.md) |
 | 1.2 | Map the nanokernel | Done | [nanokernel-map.md](research/nanokernel-map.md). Start from `nkern`: [ADR 0011](decisions/0011-aarch64-nanokernel.md) |
-| 1.3a | Share the `.mmp` reader | Done | `noon/build/symbuild.py`; [log/phase-1.md](log/phase-1.md) |
-| 1.3b | Build generator for one library | Done | `noon/build/generate.py`; [log/phase-1.md](log/phase-1.md) |
+| 1.3a | Share the `.mmp` reader | Done | `symbian/buildtools/sbsv3/symbuild.py`; [log/phase-1.md](log/phase-1.md) |
+| 1.3b | Build generator for one library | Done | `symbian/buildtools/sbsv3/generate.py`; [log/phase-1.md](log/phase-1.md) |
 | 1.4a | Shared nanokernel code compiles | Done | Release and debug; [ADR 0013](decisions/0013-lp64-types.md); [log/phase-1.md](log/phase-1.md) |
 | 1.4b | Notes on 64-bit problems, and how big Phase 3 is | Done | [lp64-notes.md](research/lp64-notes.md); [log/phase-1.md](log/phase-1.md) |
 | 1.5a | Stub the rest and link | Done | 28 stubs; [ADR 0014](decisions/0014-stubs-and-link.md); [log/phase-1.md](log/phase-1.md) |
