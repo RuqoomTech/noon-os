@@ -4,8 +4,6 @@
 
 #define EXC_TRAP_CTX_SZ 1                       // a saved exception's size: task 3.29
 #include <e32def.h>
-#undef __ASSERT_COMPILE
-#define __ASSERT_COMPILE(condition)             // TRomHeader outgrew its size: task 3.8
 #pragma clang diagnostic push                   // pointers in 32 bits: tasks 3.11 to 3.13
 #pragma clang diagnostic ignored "-Wpointer-to-int-cast"
 #pragma clang diagnostic ignored "-Wvoid-pointer-to-int-cast"

@@ -146,7 +146,7 @@ public:
 	virtual TInt DoCreate(TCodeSegCreateInfo& aInfo, DProcess* aProcess);
 	virtual TInt Loaded(TCodeSegCreateInfo& aInfo);
 	virtual void InitData();
-	virtual void ReadExportDir(TUint32* aDest);
+	virtual void ReadExportDir(TLinAddr* aDest);	// NOON: was TUint32* (ADR 0033)
 	virtual TBool FindCheck(DProcess* aProcess);
 	virtual TBool OpenCheck(DProcess* aProcess);
 	virtual void Info(TCodeSegCreateInfo& aInfo);

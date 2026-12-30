@@ -2,6 +2,20 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Tasks 3.8 and 3.9, the ROM format and the system call list.
+  - Every address in the ROM's structures is 64-bit, and the header keeps its 512 bytes
+    ([ADR 0033](../decisions/0033-rom-format-and-system-calls.md)). `TCodeSegCreateInfo`, which
+    describes a program to the kernel, and `ReadExportDir` follow.
+  - `symbian/buildtools/rom/romformat.py` describes the same structures for the ROM builder. Its
+    `--check` compares 9 structures and 91 fields with the compiler, also in CI.
+  - `genexec.py` replaces `genexec.pl`. The build runs it. All three files it writes are the same,
+    byte for byte, as those of the Perl script: 44 fast calls and 271 slow ones.
+  - `u32exec.h` and `execs.h` have the AArch64 instruction and tables. All 281 stubs that programs
+    call compile, each to one `SVC` and a return.
+  - Check: everything else passes as before.
+  - Not covered: nothing answers a system call yet (stage H). The tables compile with the kernel
+    in 3.13.
+  - Next: task 3.10.
 - 2026-12-30 — Task 3.7a, the kernel's heap.
   - Cells are aligned to 16 bytes and block sizes keep 32 bits
     ([ADR 0032](../decisions/0032-the-heap.md)). The changes are in Symbian's own `heap_hybrid.cpp`,

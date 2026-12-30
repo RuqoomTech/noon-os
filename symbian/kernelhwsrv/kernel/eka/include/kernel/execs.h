@@ -145,6 +145,41 @@ class DShBuf;
 #define	DECLARE_SLOW_EXEC_INVALID						DECLARE_FLAGS_FUNC(0, InvalidExecHandler)
 
 
+#elif defined(__CPU_AARCH64)	// NOON: (ADR 0033)
+
+// NOON: Executive call tables for AArch64. Every entry is 8 bytes, so that they match
+// SFastExecTable and SSlowExecTable, where padding follows each count and each flags word.
+
+#define	FAST_EXEC_BEGIN	\
+	GLDEF_D const TLinAddr EpocFastExecTable[] =		\
+		{
+
+#define FAST_EXEC_END	\
+		0				\
+		};
+
+#define DECLARE_WORD(n)				(n),
+#define	DECLARE_FUNC(f)				TLinAddr(&f),
+#define	DECLARE_FAST_EXEC_INVALID	DECLARE_FUNC(InvalidFastExec)
+
+#define	SLOW_EXEC_BEGIN	\
+	GLDEF_D const TLinAddr EpocSlowExecTable[] =		\
+		{
+
+#define SLOW_EXEC_END	\
+		0				\
+		};
+
+#define DECLARE_INVALID_EXEC_HANDLER		DECLARE_FUNC(InvalidExecHandler)
+#define	DECLARE_EXEC_PREPROCESS_HANDLER		DECLARE_FUNC(PreprocessHandler)
+
+#define	DECLARE_FLAGS_FUNC(flags, func)					(flags), DECLARE_FUNC(func)
+#define	DECLARE_FLAGS_ASMFUNC(flags, asmfunc, cppfunc)	(flags), DECLARE_FUNC(cppfunc)
+#define	DECLARE_SLOW_EXEC_INVALID			0, DECLARE_FUNC(InvalidExecHandler)
+
+__ASSERT_COMPILE(_FOFF(SFastExecTable,iFunction)==8 && _FOFF(SSlowExecTable,iInvalidExecHandler)==8);
+__ASSERT_COMPILE(_FOFF(SSlowExecTable,iEntries)==24 && _FOFF(SSlowExecEntry,iFunction)==8 && sizeof(SSlowExecEntry)==16);
+
 #else
 #error Unknown CPU
 #endif

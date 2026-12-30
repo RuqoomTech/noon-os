@@ -194,7 +194,32 @@
 
 #elif defined(__CPU_AARCH64)	// NOON:
 
-// NOON: no system calls yet. The macros, and the two lists below, come with task 3.9.
+// NOON: Executive call macros for AArch64 (ADR 0033)
+// The processor hands the kernel the 16-bit number in SVC, so the kernel need not read the
+// instruction from memory, as it does on ARM. Arguments are in X0 to X3, the result in X0.
+// SVC also works from the kernel itself and leaves the return address in X30 alone.
+
+#define EXECUTIVE_FAST	0x8000
+#define EXECUTIVE_SLOW	0x0000
+
+#define __DISPATCH(n)				\
+	asm("svc %0 \n ret" : : "i" (n));
+
+#define	FAST_EXEC0(n)		__DISPATCH((n)|EXECUTIVE_FAST)
+#define	FAST_EXEC1(n)		__DISPATCH((n)|EXECUTIVE_FAST)
+#define	SLOW_EXEC0(n)		__DISPATCH((n)|EXECUTIVE_SLOW)
+#define	SLOW_EXEC1(n)		__DISPATCH((n)|EXECUTIVE_SLOW)
+#define	SLOW_EXEC2(n)		__DISPATCH((n)|EXECUTIVE_SLOW)
+#define SLOW_EXEC3(n)		__DISPATCH((n)|EXECUTIVE_SLOW)
+#define SLOW_EXEC4(n)		__DISPATCH((n)|EXECUTIVE_SLOW)
+
+#define	KFAST_EXEC0(n)		FAST_EXEC0(n)
+#define	KFAST_EXEC1(n)		FAST_EXEC1(n)
+#define	KSLOW_EXEC0(n)		SLOW_EXEC0(n)
+#define	KSLOW_EXEC1(n)		SLOW_EXEC1(n)
+#define	KSLOW_EXEC2(n)		SLOW_EXEC2(n)
+#define KSLOW_EXEC3(n)		SLOW_EXEC3(n)
+#define KSLOW_EXEC4(n)		SLOW_EXEC4(n)
 
 #else
 #error Unknown CPU
@@ -206,12 +231,8 @@
 class TTrap;
 #endif //__LEAVE_EQUALS_THROW__
 
-#ifndef __CPU_AARCH64	// NOON: made by the system call generator (task 3.9)
 #include <exec_enum.h>
-#endif	// NOON:
 #include <e32btrace.h>
-#ifndef __CPU_AARCH64	// NOON:
 #include <exec_user.h>
-#endif	// NOON:
 
 #endif

@@ -281,6 +281,22 @@ class SmallTreeTest(unittest.TestCase):
         self.assertFalse(a.exists())
         self.assertTrue(a.with_name("b.h").is_file())
 
+    def test_the_system_call_headers_are_made_and_kept(self) -> None:
+        self.assertNotIn(": genexec", generate.ninja_text(self.plan(), TOOLS))  # no list, no headers
+        self.write("kern/kernel/execs.txt", "slow {\n\tname = One\n}\n")
+        plan = self.plan()
+        text = generate.ninja_text(plan, TOOLS)
+        made = "epoc32/include/platform/"
+        self.assertIn(f"build out/b/{made}exec_enum.h out/b/{made}exec_user.h out/b/{made}kernel/exec_kernel.h: "
+                      "genexec kern/kernel/execs.txt | symbian/buildtools/sbsv3/genexec.py\n", text)
+        self.assertRegex(text, r"build headers: phony [^|]*exec_kernel\.h\n")
+        generate.write_plan(self.root, plan, TOOLS)
+        self.write(f"out/b/{made}exec_enum.h", "made")
+        self.write(f"out/b/{made}exec_old.h", "left over")
+        generate.copy_exports(self.root, self.root / "out/b/exports.txt")
+        self.assertTrue((self.root / f"out/b/{made}exec_enum.h").exists())
+        self.assertFalse((self.root / f"out/b/{made}exec_old.h").exists())
+
     def test_a_changed_build_drops_the_old_library(self) -> None:
         generate.write_plan(self.root, self.plan(), TOOLS)
         self.write("out/b/x.lib", "old")

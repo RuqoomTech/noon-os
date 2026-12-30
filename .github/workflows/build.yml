@@ -69,6 +69,9 @@ jobs:
       - name: Build tool tests
         run: python -m unittest discover -s symbian/buildtools/sbsv3 -v
 
+      - name: ROM tool tests
+        run: python -m unittest discover -s symbian/buildtools/rom -v
+
       # Every program for the virt board, release and debug. A missing function
       # stops the link. Then compare the stubs in the image with the map (ADR 0014).
       - name: Build the nanokernel
@@ -79,6 +82,7 @@ jobs:
           ninja -f out/virt-debug/build.ninja
           python symbian/qemu/baseport/virt/run.py --check-map
           python symbian/qemu/baseport/virt/run.py --check-map --debug
+          python symbian/buildtools/rom/romformat.py --check
 
       - name: Run script tests
         run: python -m unittest discover -s symbian/qemu/baseport/virt -v

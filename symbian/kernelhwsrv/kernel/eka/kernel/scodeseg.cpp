@@ -1857,7 +1857,7 @@ TAny* ExecHandler::ThreadProcessCodeSeg(DThread* aThread)
 	return h;
 	}
 
-void ExecHandler::CodeSegReadExportDir(TAny* aHandle, TUint32* aDest)
+void ExecHandler::CodeSegReadExportDir(TAny* aHandle, TLinAddr* aDest)	// NOON: was TUint32* (ADR 0033)
 	{
 	DCodeSeg* pS=DCodeSeg::VerifyCallerAndHandle(aHandle);
 	__KTRACE_OPT2(KEXEC,KDLL,Kern::Printf("Exec::CodeSegReadExportDir %C", pS));

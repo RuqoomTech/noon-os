@@ -417,7 +417,7 @@ TInt DMemModelCodeSeg::Loaded(TCodeSegCreateInfo& aInfo)
 	}
 
 
-void DMemModelCodeSeg::ReadExportDir(TUint32* aDest)
+void DMemModelCodeSeg::ReadExportDir(TLinAddr* aDest)	// NOON: was TUint32* (ADR 0033)
 	{
 	__KTRACE_OPT(KDLL,Kern::Printf("DMemModelCodeSeg::ReadExportDir %08x",aDest));
 	if (!iXIP)

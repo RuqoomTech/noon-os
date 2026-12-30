@@ -293,7 +293,7 @@ All architectures. An `asm` statement is roughly one hand-written instruction (a
 | Construct | Occurrences | Files |
 | --- | --- | --- |
 | `__NAKED__` | 4158 | 186 |
-| `asm` / `__asm` statements | 36899 | 237 |
+| `asm` / `__asm` statements | 36900 | 237 |
 | `.cia` files | 159 | 159 |
 | `#pragma arm` / `thumb` | 1 | |
 | armcc keywords (`__value_in_regs`, `__packed`, `__swi`, ...) | 7 | |
@@ -305,9 +305,9 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3028 | 2450 | 6473 | 39 | 800 | 3367 |
+| generic | 3028 | 2450 | 6474 | 39 | 800 | 3401 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
-| emulator | 72 | 192 | 2759 | 0 | 24 | 118 |
+| emulator | 72 | 192 | 2759 | 0 | 24 | 119 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
 | host | 13 | 0 | 0 | 0 | 0 | 0 |
 
@@ -315,7 +315,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
-| `TLinAddr` / `TPhysAddr` uses | 4993 | 426 |
+| `TLinAddr` / `TPhysAddr` uses | 5028 | 426 |
 | pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 906 | 168 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
@@ -326,9 +326,9 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kernel/eka/common` | 4972 | 0 | 6 |
 | `kernel/eka/nkernsmp` | 3918 | 18 | 70 |
 | `kernel/eka/nkern` | 2959 | 13 | 46 |
-| `kernel/eka/kernel` | 2726 | 35 | 210 |
-| `kernel/eka/memmodel` | 1511 | 72 | 2239 |
-| `kernel/eka/include` | 1549 | 13 | 1132 |
+| `kernel/eka/kernel` | 2726 | 35 | 211 |
+| `kernel/eka/memmodel` | 1511 | 72 | 2244 |
+| `kernel/eka/include` | 1550 | 13 | 1161 |
 | `kerneltest/e32test/mmu` | 1532 | 21 | 181 |
 | `kerneltest/e32test/defrag` | 1310 | 2 | 63 |
 | `kernel/eka/klib` | 1090 | 0 | 0 |

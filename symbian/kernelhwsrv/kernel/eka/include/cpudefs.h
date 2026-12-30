@@ -219,7 +219,7 @@
 
 
 #if defined(__AARCH64__)	// NOON: AArch64 port (ADR 0011)
-# define __NAKED__	// NOON: unused, as on X86 with GCC; assembly is in .S files
+# define __NAKED__ __attribute__((naked))	// NOON: for the system call stubs (ADR 0033)
 # define __MINIMUM_MACHINE_CODE__	// NOON: use the C++ versions
 # define __CPU_AARCH64	// NOON:
 #endif	// NOON:

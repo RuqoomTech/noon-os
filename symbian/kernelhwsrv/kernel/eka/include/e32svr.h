@@ -69,9 +69,9 @@ public:
 	IMPORT_C static TInt ResetMachine(TMachineStartupType aType);	/**< @internalAll */
 	IMPORT_C static void UnlockRamDrive();	/**< @internalAll */
 	IMPORT_C static void LockRamDrive();	/**< @internalAll */
-	IMPORT_C static TUint32 RomRootDirectoryAddress();	/**< @internalAll */
+	IMPORT_C static TLinAddr RomRootDirectoryAddress();	/**< @internalAll */	// NOON: was TUint32 (ADR 0033)
 	IMPORT_C static TInt ExecuteInSupervisorMode(TSupervisorFunction aFunction, TAny* aParameter);	/**< @internalAll */
-	IMPORT_C static TUint32 RomHeaderAddress();	/**< @internalAll */
+	IMPORT_C static TLinAddr RomHeaderAddress();	/**< @internalAll */	// NOON: was TUint32 (ADR 0033)
 	IMPORT_C static TUint32 DebugMask();	/**< @internalAll */ //Return the kernel debug mask 0
 	IMPORT_C static TUint32 DebugMask(TUint aIndex);	/**<@internalAll */	// Return the kernel debug mask
 	IMPORT_C static TInt HalFunction(TInt aGroup, TInt aFunction, TAny* a1, TAny* a2);	/**<@internalAll */

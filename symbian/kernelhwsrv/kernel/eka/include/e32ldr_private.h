@@ -164,16 +164,16 @@ public:
 	TInt iDataSize;
 	TInt iBssSize;
 	TInt iTotalDataSize;
-	TUint32 iEntryPtVeneer;		// address of first instruction to be called
-	TUint32 iFileEntryPoint;	// address of entry point within this code segment
+	TLinAddr iEntryPtVeneer;		// address of first instruction to be called  NOON: was TUint32
+	TLinAddr iFileEntryPoint;	// address of entry point within this code segment  NOON: was TUint32
 	TInt iDepCount;
-	TUint32 iExportDir;
+	TLinAddr iExportDir;	// NOON: was TUint32 (ADR 0033)
 	TInt iExportDirCount;
-	TUint32 iCodeLoadAddress;	// 0 for RAM loaded code, else pointer to TRomImageHeader
-	TUint32 iCodeRunAddress;
-	TUint32 iDataLoadAddress;
-	TUint32 iDataRunAddress;
-	TUint32 iExceptionDescriptor;
+	TLinAddr iCodeLoadAddress;	// 0 for RAM loaded code, else pointer to TRomImageHeader  NOON: was TUint32
+	TLinAddr iCodeRunAddress;	// NOON: was TUint32 (ADR 0033)
+	TLinAddr iDataLoadAddress;	// NOON: was TUint32 (ADR 0033)
+	TLinAddr iDataRunAddress;	// NOON: was TUint32 (ADR 0033)
+	TLinAddr iExceptionDescriptor;	// NOON: was TUint32 (ADR 0033)
 	TInt iRootNameOffset;
 	TInt iRootNameLength;
 	TInt iExtOffset;
@@ -190,9 +190,9 @@ public:
 	/** Size of import fixup table in bytes. */
 	TInt iImportFixupTableSize;
 	/** Offset to apply to each code address in the image when it is fixed up. */
-	TUint32 iCodeDelta;
+	TLinAddr iCodeDelta;	// NOON: was TUint32 (ADR 0033)
 	/** Offset to apply to each data address in the image when it is fixed up. */
-	TUint32 iDataDelta;
+	TLinAddr iDataDelta;	// NOON: was TUint32 (ADR 0033)
 	/**
 		Whether the code is paged.  If this is set, then
 		TCodeSegCreateInfo::iCodeRelocTable[Size] and
@@ -333,7 +333,7 @@ public:
 	IMPORT_C static TInt CheckClientState(TInt aClientHandle);
 	IMPORT_C static TInt DeviceLoad(TAny* aHandle, TInt aType);
 	IMPORT_C static TAny* ThreadProcessCodeSeg(TInt aHandle);
-	IMPORT_C static void ReadExportDir(TAny* aHandle, TUint32* aDest);
+	IMPORT_C static void ReadExportDir(TAny* aHandle, TLinAddr* aDest);	// NOON: was TUint32* (ADR 0033)
 	IMPORT_C static TInt LocaleExports(TAny* aHandle, TLibraryFunction* aExportsList);
 
 #ifdef __MARM__

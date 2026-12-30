@@ -297,7 +297,7 @@ TInt DEpocCodeSeg::DoCreate(TCodeSegCreateInfo& aInfo, DProcess* aProcess)
 		aInfo.iCodeRunAddress=ri.iCodeRunAddr;
 		aInfo.iDataLoadAddress=ri.iDataLoadAddr;
 		aInfo.iDataRunAddress=ri.iDataRunAddr;
-		TUint32 xd = aInfo.iExceptionDescriptor;
+		TLinAddr xd = aInfo.iExceptionDescriptor;	// NOON: was TUint32 (ADR 0033)
 		ri.iExceptionDescriptor = xd ? (xd + ri.iCodeRunAddr) : 0;
 		aInfo.iExceptionDescriptor = ri.iExceptionDescriptor;
 		iRunAddress = ri.iCodeRunAddr;

@@ -13,7 +13,7 @@ Symbian's own nanokernel tests run in QEMU, all that apply to one core.
 Messages between programs can carry 64-bit pointers. Symbian's text classes run as user code,
 and text formatting reads its arguments the 64-bit way.
 The kernel's heap works in 64-bit.
-Next: task 3.8, the ROM format, and then straight on until the kernel boots (3.28).
+Next: task 3.10, the full kernel's file list, and then straight on.
 
 ## Phase 3 tasks
 
@@ -31,6 +31,8 @@ Next: task 3.8, the ROM format, and then straight on until the kernel boots (3.2
 | 3.6a | Text classes compile as user code | Done | [ADR 0030](decisions/0030-user-code.md); [log/phase-3.md](log/phase-3.md) |
 | 3.6b | Text formatting | Done | [ADR 0031](decisions/0031-text-formatting.md); [log/phase-3.md](log/phase-3.md) |
 | 3.7a | The kernel's heap | Done | [ADR 0032](decisions/0032-the-heap.md); [log/phase-3.md](log/phase-3.md) |
+| 3.8 | The ROM format | Done | [ADR 0033](decisions/0033-rom-format-and-system-calls.md); `romformat.py --check`; [log/phase-3.md](log/phase-3.md) |
+| 3.9 | System call list | Done | `genexec.py`; [ADR 0033](decisions/0033-rom-format-and-system-calls.md); [log/phase-3.md](log/phase-3.md) |
 
 ## Phase 2 gate review
 

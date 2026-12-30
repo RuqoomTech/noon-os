@@ -123,7 +123,11 @@ public:
     The first 4 bytes of the binary image typically contains
     a branch instruction which jumps to code at offset 0x100.
     */
+#ifdef __AARCH64__	// NOON: the address after it is 8 bytes (ADR 0033)
+	TUint8 iJump[128];
+#else
 	TUint8 iJump[124]; 
+#endif
 	
 	                                     
     /**
@@ -411,12 +415,16 @@ public:
 	@internalTechnology
 	@prototype
 	*/
-	TUint32 iHcrFileAddress;
+	TLinAddr iHcrFileAddress;	// NOON: was TUint32 (ADR 0033)
 	
 	/**
 	@internalComponent
 	*/
+#ifdef __AARCH64__	// NOON: the addresses above took the rest (ADR 0033)
+	TUint32 iSpare[14];
+#else
 	TUint32 iSpare[36];   // spare : force size to be correct
+#endif
 
 	};
 
@@ -557,7 +565,7 @@ public:
 	
 	@see TRomDir
 	*/
-	TUint32 iAddressLin;
+	TLinAddr iAddressLin;	// NOON: was TUint32 (ADR 0033)
 
 
 	/**
@@ -587,7 +595,11 @@ public:
 
 The size of the fixed part of a TRomEntry structure.
 */
+#ifdef __AARCH64__	// NOON: the structure ends with padding (ADR 0033)
+const TInt KRomEntrySize=_FOFF(TRomEntry,iName);
+#else
 const TInt KRomEntrySize=(sizeof(TRomEntry)-2);
+#endif
 
 
 
@@ -638,6 +650,7 @@ public:
 	
 	Each entry is 4-byte aligned, and may have padding to ensure that the entry
 	is 4-bye aligned.
+	NOON: 8-byte aligned on AArch64, for the address in it (ADR 0033).
 	*/
 	TRomEntry iEntry;
 	};
@@ -1008,19 +1021,19 @@ public:
 	/**
 	The entrypoint of this executable, i.e. the offset within this file.
 	*/
-	TUint32 iEntryPoint;
+	TLinAddr iEntryPoint;	// NOON: was TUint32 (ADR 0033)
 	
 	
 	/**
 	This executables code address.
 	*/
-	TUint32 iCodeAddress;
+	TLinAddr iCodeAddress;	// NOON: was TUint32 (ADR 0033)
 
 
 	/**
 	This executables data address.
 	*/
-	TUint32 iDataAddress;
+	TLinAddr iDataAddress;	// NOON: was TUint32 (ADR 0033)
 
 	
 	/**
@@ -1087,7 +1100,7 @@ public:
 	The address of the export directory, which is a simple list of functions
 	that can be indexed by ordinal.
 	*/
-	TUint32 iExportDir;
+	TLinAddr iExportDir;	// NOON: was TUint32 (ADR 0033)
 	
 	
 	/**
@@ -1118,7 +1131,7 @@ public:
 	The virtual base address of the data and .bss, where the process expects
 	its data chunk to be when it runs.
 	*/
-	TUint32 iDataBssLinearBase;
+	TLinAddr iDataBssLinearBase;	// NOON: was TUint32 (ADR 0033)
 	
 	
 	/**

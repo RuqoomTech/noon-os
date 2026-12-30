@@ -103,13 +103,14 @@ of room but has 992; cells of 12 and 20 bytes go, because a pointer in one is no
 test, `t_heap2.cpp`.
 Check: self-test, as for the kernel's heap.
 
-**3.8 The ROM format (decide).** 64-bit addresses in `TRomHeader`, `TRomImageHeader` and the
-ROM's file list, and how a DLL's functions are numbered.
+**3.8 The ROM format (decide).** Done: 64-bit addresses in `TRomHeader`, `TRomImageHeader` and
+the ROM's file list, and how a DLL's functions are numbered
+([ADR 0033](decisions/0033-rom-format-and-system-calls.md)).
 Check: Python and C++ agree on every offset.
 
-**3.9 System call list.** Rewrite `genexec.pl` in Python: it turns `execs.txt`, 315 calls,
-into the kernel's tables and the user library's stubs. Arguments are 64-bit. The calls that
-send a message pass five 64-bit words (ADR 0029).
+**3.9 System call list.** Done: `genexec.py` turns `execs.txt`, 315 calls, into the kernel's
+tables and the user library's stubs. Arguments are 64-bit. The calls that send a message will
+pass five 64-bit words (ADR 0029).
 Check: the same calls, numbers and flags as `genexec.pl` gives.
 
 ## Stage C — The kernel links

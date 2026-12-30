@@ -1933,7 +1933,7 @@ public:
 	virtual TInt GetMemoryInfo(TModuleMemoryInfo& aInfo, DProcess* aProcess) =0;
 	virtual TInt DoCreate(TCodeSegCreateInfo& aInfo, DProcess* aProcess)=0;
 	virtual void InitData()=0;
-	virtual void ReadExportDir(TUint32* aDest)=0;
+	virtual void ReadExportDir(TLinAddr* aDest)=0;	// NOON: was TUint32* (ADR 0033)
 	virtual TBool FindCheck(DProcess* aProcess)=0;
 	virtual TBool OpenCheck(DProcess* aProcess)=0;
 public:

@@ -89,6 +89,11 @@ OWN_CODE = ("symbian/qemu/",)
 # Symbian has no operator delete that takes a size, which C++14 and later would call.
 OWN_CXX_FLAGS = ["-std=gnu++17", "-fno-sized-deallocation", "-Wextra", "-Werror"]
 PREINCLUDE = "epoc32/include/gcc.h"  # Symbian's header for GCC, included before every C++ file
+# Made by genexec.py from the kernel's list of system calls. Symbian's own build ran genexec.pl as
+# an "extension makefile", and put the headers here.
+EXEC_LIST = "kernel/execs.txt"
+EXEC_HEADERS = {"-e": "epoc32/include/platform/exec_enum.h", "-u": "epoc32/include/platform/exec_user.h",
+                "-k": "epoc32/include/platform/kernel/exec_kernel.h"}
 LIBRARY_TYPES = ("klib", "lib")
 TARGET_TYPES = (*LIBRARY_TYPES, "exe")
 RULES = {".cpp": "cxx", ".s": "as"}  # by lower-case extension
@@ -103,6 +108,7 @@ class Plan:
     script: str = ""  # the board's linker script
     libs: list[symbuild.ExactMmp] = field(default_factory=list)  # and programs
     exports: dict[str, str] = field(default_factory=dict)  # epoc32 path -> source file
+    execs: str = ""  # the list of system calls, if the kernel has one
     missing_sources: list[str] = field(default_factory=list)
     missing_folders: list[str] = field(default_factory=list)
 
@@ -149,6 +155,8 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
             if len(index.folded[path.lower()]) > 1:  # they would overwrite each other on Windows
                 raise BuildFileError(f"exports differ only in letter case: {index.folded[path.lower()]}")
             plan.exports[path] = source
+    if index.exact.get(f"{kernel}/{EXEC_LIST}"):
+        plan.execs = f"{kernel}/{EXEC_LIST}"
     exported_folders = {str(parent) for path in plan.exports for parent in PurePosixPath(path).parents}
 
     # The board's folder comes first, so <variant.mmh> is the board's own.
@@ -213,6 +221,11 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         f"  command = {command(tools['python'], 'symbian/buildtools/sbsv3/generate.py', '--copy-exports')} $in",
         "  description = EXPORT headers",
         "  restat = 1",
+        "rule genexec",
+        f"  command = {command(tools['python'], 'symbian/buildtools/sbsv3/genexec.py')} -i $in "
+        + " ".join(f"{option} {out}/{path}" for option, path in EXEC_HEADERS.items()),
+        "  description = GENEXEC $in",
+        "  restat = 1",
         "rule cxx",
         f"  command = {command(tools['clang'], *common, *CXX_FLAGS, '-include', f'{out}/{PREINCLUDE}')}"
         " $flags -MMD -MF $out.d -c $in -o $out",
@@ -236,8 +249,12 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         "build " + " $\n    ".join(esc(f"{out}/{path}") for path in plan.exports)
         + f": export {esc(out)}/exports.txt | $\n    "
         + " $\n    ".join(dict.fromkeys(esc(source) for source in plan.exports.values())),
-        "build headers: phony " + " $\n    ".join(esc(f"{out}/{path}") for path in plan.exports),
     ]
+    generated = [esc(f"{out}/{path}") for path in EXEC_HEADERS.values()] if plan.execs else []
+    if generated:
+        lines.append(f"build {' '.join(generated)}: genexec {esc(plan.execs)} | symbian/buildtools/sbsv3/genexec.py")
+    lines.append("build headers: phony "
+                 + " $\n    ".join([*(esc(f"{out}/{path}") for path in plan.exports), *generated]))
     ready: list[str] = []
     for lib in plan.libs:
         name = PurePosixPath(lib.path).stem
@@ -290,6 +307,8 @@ def write_if_changed(path: Path, text: str) -> bool:
 def write_plan(root: Path, plan: Plan, tools: dict[str, str | Path]) -> Path:
     out = root / plan.out
     exports = "".join(f"{source}\t{plan.out}/{path}\n" for path, source in plan.exports.items())
+    if plan.execs:  # nothing to copy, but epoc32/ may keep them
+        exports += "".join(f"\t{plan.out}/{path}\n" for path in EXEC_HEADERS.values())
     write_if_changed(out / "exports.txt", exports)
     if write_if_changed(out / "build.ninja", ninja_text(plan, tools)):
         # llvm-ar adds to an existing library, so one whose source list shrank would keep
@@ -309,6 +328,8 @@ def copy_exports(root: Path, listing: Path) -> None:
         if not path.is_relative_to(top):
             raise BuildFileError(f"{listing}: {target} is outside {top}")
         wanted.add(path)
+        if not source:
+            continue  # another rule makes it
         # An unchanged header keeps its time, so nothing that includes it is rebuilt.
         if not path.is_file() or path.read_bytes() != (root / source).read_bytes():
             path.parent.mkdir(parents=True, exist_ok=True)
