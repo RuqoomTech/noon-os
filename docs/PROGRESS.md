@@ -19,6 +19,7 @@ Next: task 3.5, message arguments.
 | 3.2 | MMU and caches on | Done | [ADR 0024](decisions/0024-mmu-on.md); [log/phase-3.md](log/phase-3.md) |
 | 3.3 | The nanokernel in the top half | Done | [ADR 0025](decisions/0025-programs-in-the-top-half.md); [log/phase-3.md](log/phase-3.md) |
 | 3.4 | Arrays and handle tables | Done | [ADR 0026](decisions/0026-arrays-and-handle-tables.md); [log/phase-3.md](log/phase-3.md) |
+| 3.4a | Memory functions merged into Symbian's file | Done | [ADR 0027](decisions/0027-one-source-tree.md); [log/phase-3.md](log/phase-3.md) |
 
 ## Phase 2 gate review
 

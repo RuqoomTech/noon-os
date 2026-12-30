@@ -54,8 +54,8 @@ Phase 3.
   (tasks 2.5, 2.6).
 - `symbian/qemu/baseport/virt/interrupt.cpp`, `timer.cpp` and `tick.cpp`: the interrupt controller,
   the timer, and the interrupt that calls `NTimerQ::Tick` (tasks 2.3, 2.4).
-- `common/aarch64/`: the memory, atomic and bit functions that the nanokernel calls, checked
-  by `run.py selftest` (task 2.1).
+- `common/aarch64/atomics.cpp`: the atomic and bit functions that the nanokernel calls, checked
+  by `run.py selftest` (task 2.1). The memory functions are Symbian's own, in `common/mem.cpp`.
 - `nkern/aarch64/ncsched.cpp` and `ncsched.S`: interrupts off and on, the kernel lock
   (task 2.1), the thread switch, and `NKern::CurrentContext` (task 2.6).
 - `symbian/qemu/baseport/virt/`: `HwInit0`, `KernelMain`, `NKFault`, `ExcFault`, `KDebugNum` and `KCrazySchedulerEnabled`.
@@ -93,7 +93,7 @@ Three libraries. The board's own `nktest.mmp` linked them, and it is not in the 
 | `nk_exe` | none | `nk_entry.cia` | `nk_entry.cpp`, `nk_entry.cia` | `nk_entry.cpp`, which does not exist | `nk_entry.S` |
 | `nkern` | `nkern.cpp`, `nklib.cpp`, `nkerns.cpp`, `sched.cpp`, `dfcs.cpp`, `nk_timer.cpp` | `vectors.cia`, `ncsched.cpp`, `ncsched.cia`, `nctimer.cia`, `ncutilf.cia`, `nklib.cia`, `ncutils.cia`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `ncsched.cia`, `ncthrd.cia`, `ncutilf.cia`, `ncutils.cia`, `vectors.cia`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `vectors.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.cpp`, `ncsched.cpp`, `nctimer.cpp`, `ncutilf.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` | `vectors.S`, `ncsched.S`, `ncthrd.S`, `ncsched.cpp`, `ncutils.cpp`, `ncthrd.cpp`, `ncglob.cpp` |
 | Atomics, in `nkern` | none | `common/arm/atomics.cia` | `common/x86/atomics.cia` (GCC), `common/win32/atomics.cpp` (Visual C++) | `common/win32/atomics.cpp` | `common/aarch64/atomics.cpp` |
-| Memory functions | none | `common/arm/cmem.cia`, in `nktest_lib` | `common/x86/cmem.cia`, in `nkern_sa.mmp` (GCC) and in `nktest_lib` | none | `common/aarch64/cmem.cpp`, in `nkern_sa.mmp` |
+| Memory functions | none | `common/arm/cmem.cia`, in `nktest_lib` | `common/x86/cmem.cia`, in `nkern_sa.mmp` (GCC) and in `nktest_lib` | none | `common/mem.cpp`, in `nkern_sa.mmp` |
 | Compiler helpers, in `nktest_lib` | none | `common/arm/cgcchelp.cpp` and `cgcchelp.cia` (GCC), or `common/arm/armcchlp.cpp` and `armcchlp.cia` (RVCT) | none | none | none |
 | Test program | `init.cpp`, `kprintf.cpp`, `tlsf.cpp`, `nkutils.cpp`, `diag.cpp`, `main.cpp`, `testutils.cpp`, `threadbasic.cpp`, `fastsem.cpp`, `fastmutex.cpp`, `debug.cpp`, `testipi.cpp`, `testdfc.cpp`, `fastbuf.cpp`, `benchmark.cpp`, `rwspinlock.cpp`, `tiedevents.cpp` | `arm/armutils.cpp`, `arm/armutils.cia` | `x86/x86utils.cpp`, `x86/x86utils.cia` | stops with "Not yet implemented" | none yet |
 
@@ -367,8 +367,8 @@ macros in `common/arm/atomic_ops.h` and in `common/x86/atomic_skeleton.h`.
 
 ### Group 10: memory functions and compiler helpers — size S
 
-Shared C++ versions exist in `common/mem.cpp`, but the standalone build does not compile
-that file. Clang may also call `memcpy` and `memset` by itself.
+Shared C++ versions exist in `common/mem.cpp`. ARM and x86 do not use them in the standalone
+build; AArch64 does. Clang may also call `memcpy` and `memset` by itself.
 
 | Function | What it does | ARM | x86 | Needed |
 | --- | --- | --- | --- | --- |

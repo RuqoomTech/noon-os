@@ -76,6 +76,36 @@ void TestFill() {
     }
 }
 
+void TestCopy() {
+    // Every pair of positions and every length, so the blocks overlap in both directions.
+    for (unsigned to = 0; to < 20; ++to) {
+        for (unsigned from = 0; from < 20; ++from) {
+            for (unsigned length = 0; length <= 40; ++length) {
+                Reset();
+                for (unsigned i = 0; i < length; ++i) {
+                    const_cast<volatile TUint8*>(expected)[to + i] = static_cast<TUint8>(from + i + 1);
+                }
+                bool right = memmove(buffer + to, buffer + from, length) == buffer + to && Same();
+                if (to + length <= from || from + length <= to) {
+                    Reset();
+                    for (unsigned i = 0; i < length; ++i) {
+                        const_cast<volatile TUint8*>(expected)[to + i] = static_cast<TUint8>(from + i + 1);
+                    }
+                    right = memcpy(buffer + to, buffer + from, length) == buffer + to && Same() && right;
+                }
+                CHECK(right);
+            }
+        }
+    }
+}
+
+void TestCompare() {
+    static const TUint8 kLeft[] = {1, 2, 200, 4}, kRight[] = {1, 2, 3, 4};
+    CHECK(memcompare(kLeft, 2, kRight, 2) == 0 && memcompare(kLeft, 0, kRight, 0) == 0);
+    CHECK(memcompare(kLeft, 4, kRight, 4) > 0 && memcompare(kRight, 4, kLeft, 4) < 0);
+    CHECK(memcompare(kLeft, 2, kRight, 4) < 0 && memcompare(kLeft, 2, kRight, 0) > 0);
+}
+
 void TestWordMove() {
     // Every pair of word positions, so the blocks overlap in both directions.
     for (unsigned to = 0; to < 32; to += 4) {
@@ -460,6 +490,8 @@ void TracingInterrupt() {
 extern "C" void KernelMain() {
     TestMapping();
     TestFill();
+    TestCopy();
+    TestCompare();
     TestWordMove();
     TestAtomics();
     TestBits();

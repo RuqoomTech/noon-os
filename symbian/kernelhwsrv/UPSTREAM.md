@@ -66,7 +66,8 @@ section.
 | File in `kernel/eka/` | Task | Change |
 | --- | --- | --- |
 | `nkern/nkern.mmp` | 1.3b, 1.5a, 2.2, 2.5, 2.6 | AArch64 branch: processor files come from `nkern/aarch64/` and `common/aarch64/` |
-| `nkern/nkern_sa.mmp` | 1.5a | AArch64 branch: adds `common/aarch64/cmem.cpp` |
+| `nkern/nkern_sa.mmp` | 1.5a, 3.4a | AArch64 branch: adds `common/mem.cpp` |
+| `common/mem.cpp` | 3.4a | Builds without the full kernel; alignment checks on whole addresses; `memset` fills 8 bytes at a time |
 | `nkern/nk_exe.mmp` | 1.3b | AArch64 branch: the entry code is `nkern/aarch64/nk_entry.S` |
 | `nkern/nkern_int.mmh` | 1.3b | AArch64 branches: include folders `nkern/aarch64` and `kernel/aarch64` |
 | `bld.inf` | 1.4a, 1.5a, 3.1 | Exports the new `nk_plat.h`, `aarch64.h` and `mmboot.h` |
@@ -97,4 +98,4 @@ New files, by Noon OS:
 | `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4 to 2.7 | First setup, `SetIrqHandler`, `BTrace::Out`, `BTrace::OutX`, idle |
 | `nkern/aarch64/ncsched.cpp`, `ncsched.S` | 1.5a, 2.1, 2.4, 2.6, 2.7 | Interrupts off and on, kernel lock, start and end of an interrupt, thread switch (ADR 0021) |
 | `nkern/aarch64/vectors.S` | 2.2, 2.4, 2.7 | Exception vectors (ADR 0017), interrupt entry (ADR 0019) |
-| `common/aarch64/atomics.cpp`, `cmem.cpp` | 1.5a, 2.1, 3.2, 3.4 | Atomic, bit and memory functions |
+| `common/aarch64/atomics.cpp` | 1.5a, 2.1, 3.2, 3.4 | Atomic and bit functions |

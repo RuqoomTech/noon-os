@@ -154,7 +154,7 @@ Do not edit this section by hand; rerun the tool.
 
 | Type | Count |
 | --- | --- |
-| `.cpp` | 1974 |
+| `.cpp` | 1973 |
 | `.mmp` | 1290 |
 | `.h` | 1115 |
 | `.def` | 503 |
@@ -170,7 +170,7 @@ Do not edit this section by hand; rerun the tool.
 | `.pl` | 37 |
 | `.mmh` | 33 |
 | `.iby` | 31 |
-| total | 5995 |
+| total | 5994 |
 
 ### Includes
 
@@ -178,11 +178,11 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9864 | resolves with matching letter case |
+| exact | 9865 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
-| unresolved | 828 | not in this package (another package, or the baseport) |
+| unresolved | 827 | not in this package (another package, or the baseport) |
 
 bld.inf exports parsed: 657; skipped: 0. .mmp files: 1290. Compiled files outside any .mmp: 105 (their includes are resolved against the exported headers only).
 
@@ -261,7 +261,6 @@ Most-included unresolved headers (top 40):
 | `stdafx.h` | 7 |
 | `cusbmassstoragecontroller.h` | 7 |
 | `bootloader_variantconfig.h` | 6 |
-| `aarch64.h` | 6 |
 | `platform.h` | 6 |
 | `windermere.h` | 6 |
 | `iomanip` | 6 |
@@ -269,6 +268,7 @@ Most-included unresolved headers (top 40):
 | `vector` | 6 |
 | `drivemanager.h` | 6 |
 | `testman.h` | 6 |
+| `aarch64.h` | 5 |
 | `pccd_ifc.h` | 5 |
 | `win32crt.h` | 5 |
 | `mmboot.h` | 5 |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3028 | 2450 | 6465 | 39 | 820 | 3345 |
+| generic | 3027 | 2450 | 6465 | 39 | 820 | 3345 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 118 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -372,7 +372,7 @@ Score = 3 x RVCT constructs + 2 x pointer casts + case-only/backslash includes.
 
 ### License headers
 
-EPL v1.0 header (first 40 lines): 5026 files. Source files with another copyright: 62. Source files with no header: 0.
+EPL v1.0 header (first 40 lines): 5025 files. Source files with another copyright: 62. Source files with no header: 0.
 
 Other copyright:
 

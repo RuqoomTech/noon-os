@@ -26,6 +26,7 @@ This page describes the code on the date above, except this section.
 | Task | Fixed | Left in the count |
 | --- | --- | --- |
 | 3.4 | The arrays and handle tables, items 2 and 3 under "What needs a new design"; all three `half-view` bugs; `operator new` in 5 of 39 places | 670 warnings on 596 lines; 273 silent places |
+| 3.4a | The memory functions in `common/mem.cpp` | 665 warnings on 592 lines; 273 silent places |
 
 One thing here was wrong: `RPointerArray` could not be left alone. It cut addresses when it
 sorted or searched in address order ([ADR 0026](../decisions/0026-arrays-and-handle-tables.md)).

@@ -2,6 +2,23 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.4a, the memory functions move into Symbian's own file.
+  - `common/aarch64/cmem.cpp` is gone. The nanokernel builds Symbian's `common/mem.cpp`, so it
+    also gets `memcpy`, `memmove` and `memcompare`, which we had not written
+    ([ADR 0027](../decisions/0027-one-source-tree.md)).
+  - Changes to `mem.cpp`: it builds without the full kernel, its alignment checks look at whole
+    addresses, and `memset` still fills 8 bytes at a time, as ours did.
+  - Without the full kernel there are no panics, so in the debug build a wrong call to `wordmove`
+    or `memcompare` stops the processor, much as Symbian's ARM version does.
+  - The other files in the `aarch64` folders stay. Symbian keeps one folder for each processor,
+    and there is no original that ours could go into.
+  - Check: 31292 checks pass in release and 31305 in debug, with the demo, hello and all 15
+    crash cases. New tests copy between every pair of positions, overlapping or not. All 13
+    deliberate mistakes were caught.
+  - Also fixed: `assets.py --check` failed now and then, because two plugins share a name and
+    came out in either order (noted in the Phase 1 log). The UID now decides.
+  - Not covered: `mem.cpp` in the full kernel and in `euser`, which do not build yet.
+  - Next: Symbian's own nanokernel tests, if Omar agrees, or task 3.5.
 - 2026-12-30 — One source tree. Not a numbered task; Omar asked for it.
   - The `noon/` folder is gone: the QEMU board is in `symbian/qemu/baseport/virt/`, the build in
     `symbian/buildtools/sbsv3/` and the audit scripts in `symbian/buildtools/audit/`.

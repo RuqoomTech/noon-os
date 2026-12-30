@@ -15,12 +15,21 @@
 // 
 //
 
+#ifdef __STANDALONE_NANOKERNEL__	// NOON: it has no heap and no panics, as in arm/cmem.cia
+#include <e32cmn.h>	// NOON:
+#include <cpudefs.h>	// NOON:
+#define Panic(aReason)	Crash()	// NOON:
+#ifdef _DEBUG	// NOON:
+static void Crash() { __crash(); }	// NOON:
+#endif	// NOON:
+#else	// NOON:
 #include "common.h"
 
 //This is used in heap.cpp and it is defined here, as a requirement for patchdata
 EXPORT_D extern const TInt KHeapMinCellSize = 0;
 EXPORT_D extern const TInt KHeapShrinkHysRatio = RHeap::EShrinkRatioDflt;
 //NOTE - if these values are changed then the WINS test case value must be updated
+#endif	// NOON: __STANDALONE_NANOKERNEL__
 
 #ifndef __MEM_MACHINE_CODED__
 
@@ -44,7 +53,7 @@ EXPORT_C TAny* memmove(TAny* aTrg, const TAny* aSrc, unsigned int aLength)
 	TInt aLen32=0;
 	TUint32* pT32=(TUint32*)aTrg;
 	const TUint32* pS32=(TUint32 *)aSrc;
-	if (((TInt)pT32&3)==0 && ((TInt)pS32&3)==0)
+	if (((TUintPtr)pT32&3)==0 && ((TUintPtr)pS32&3)==0)	// NOON: was TInt
 		aLen32=aLength>>2;
 	TInt aLen8=aLength-(aLen32<<2);
 	TUint32* pE32=pT32+aLen32;
@@ -89,20 +98,15 @@ EXPORT_C TAny* memclr(TAny* aTrg, unsigned int aLength)
 // See header file e32cmn.h for the in-source documentation.
 EXPORT_C TAny* memset(TAny* aTrg, TInt aValue, unsigned int aLength)
 	{
-	TInt aLen32=0;
-	TUint32 *pM32=(TUint32 *)aTrg;
-	if (((TInt)aTrg&3)==0)
-		{
-		aLen32=aLength>>2;
-		TUint32 *pE32=pM32+aLen32;
-		TUint c = aValue & 0xff;
-		TUint32 fillChar=c+(c<<8)+(c<<16)+(c<<24);
-		while (pM32<pE32)
-			*pM32++=fillChar;
-		}
-	TInt aLen8=aLength-(aLen32<<2);
-	TUint8 *pM=(TUint8 *)pM32;
-	TUint8 *pE=pM+aLen8;
+	// NOON: fills 8 bytes at a time from the first multiple of 8. It was 4, and single bytes if
+	// aTrg was not a multiple of 4.
+	TUint8 *pM=(TUint8 *)aTrg;
+	TUint8 *pE=pM+aLength;	// NOON:
+	while (pM<pE && ((TUintPtr)pM&7))	// NOON:
+		*pM++=TUint8(aValue);	// NOON:
+	const TUint64 fill=TUint8(aValue)*UI64LIT(0x0101010101010101);	// NOON:
+	for (; pE-pM>=8; pM+=8)	// NOON:
+		*(TUint64*)pM=fill;	// NOON:
 	while (pM<pE)
 		*pM++=TUint8(aValue);
 	return aTrg;
@@ -118,8 +122,8 @@ extern "C" {
 EXPORT_C TAny* wordmove(TAny* aTrg, const TAny* aSrc, unsigned int aLength)
 	{
 	__ASSERT_DEBUG((aLength&3)==0,Panic(EWordMoveLengthNotMultipleOf4));
-	__ASSERT_DEBUG((((TUint)aSrc)&3)==0,Panic(EWordMoveSourceNotAligned));
-	__ASSERT_DEBUG((((TUint)aTrg)&3)==0,Panic(EWordMoveTargetNotAligned));
+	__ASSERT_DEBUG((((TUintPtr)aSrc)&3)==0,Panic(EWordMoveSourceNotAligned));	// NOON: was TUint
+	__ASSERT_DEBUG((((TUintPtr)aTrg)&3)==0,Panic(EWordMoveTargetNotAligned));	// NOON: was TUint
 	if (aLength==0)
 		return((TUint8*)aTrg);
 	TInt len=aLength>>2;
