@@ -563,6 +563,8 @@ void TestUserCode() {
     asm volatile("mrs %0, cpacr_el1" : "=r"(cpacr));
     asm volatile("msr cpacr_el1, %0\n isb" : : "r"(cpacr | kFpen));
     TestText();
+    TestFormat();
+    TestKernelFormat();
     asm volatile("msr cpacr_el1, %0\n isb" : : "r"(cpacr));
 }
 

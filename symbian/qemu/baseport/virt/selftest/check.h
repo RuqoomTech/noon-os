@@ -50,5 +50,9 @@ extern bool full;                               // set it to make every request 
 void TestHandles();
 void TestMessages();
 
-// text.cpp: user code, so the floating-point registers must be on.
+// text.cpp and format.cpp: user code, so the floating-point registers must be on.
 void TestText();
+void TestFormat();
+
+// kernelformat.cpp. It uses the text classes that text.mmp builds as user code.
+void TestKernelFormat();

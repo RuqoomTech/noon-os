@@ -2,6 +2,25 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.6b, text formatting.
+  - `euser/us_des.cpp` reads its arguments with `VA_ARG`, on every processor, and no longer walks
+    through memory ([ADR 0031](../decisions/0031-text-formatting.md)). `include/gcc.h` has a new
+    macro, `VA_COPY`.
+  - `Kern::AppendFormat` in `kernel/sutils.cpp` prints 16 digits for `%M`, `%m`, `%T` and `%G`.
+  - `selftest/format.cpp` and `kernelformat.cpp` are new: every letter of both formatters, padding,
+    widths from the arguments, arguments out of order, up to 40 arguments, a text that is too
+    long, and wrong formats. What the user-code tests share is now in `text.h`.
+  - Found: Clang refuses to pass a `TRealX` to `Format` in Symbian's own C++98 files. Noted for
+    task 3.36.
+  - Check: the self-test passes 31715 checks in release and 31729 in debug; Symbian's nanokernel
+    tests pass as before. Of 63 deliberate mistakes the test caught 59. The other four change no
+    text: one only costs time, one reads a number in a wider slot, and two cut a pointer to 32
+    bits, which every address of our memory map survives.
+  - `lp64.py` counts 509 warnings, before 516.
+  - Not covered: `%G`, which only the kernel for several cores has; the ARM and x86 builds; and
+    real numbers as decimals (Phase 4 or 5). The kernel's test uses the text classes built as user code
+    until task 3.11.
+  - Next: task 3.7, the heap.
 - 2026-12-30 — Task 3.6a, Symbian's text classes as user code.
   - The build makes libraries of user code, `TARGETTYPE lib`
     ([ADR 0030](../decisions/0030-user-code.md)).

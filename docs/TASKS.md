@@ -81,9 +81,10 @@ that every program includes compile, and Symbian's descriptors and `TLex` run in
 ([ADR 0030](decisions/0030-user-code.md)).
 Check: self-test of the 8-bit and the 16-bit classes.
 
-**3.6b Text formatting.** The user library reads its arguments by hand (`euser/us_des.cpp`):
-use `va_arg`, as the kernel already does. Both print whole addresses. Turning a decimal number
-into text is 3.36; here the test checks that the right value arrives.
+**3.6b Text formatting.** Done: the user library reads its arguments with `va_arg`, as the
+kernel already did, and the kernel prints whole addresses
+([ADR 0031](decisions/0031-text-formatting.md)). Turning a real number into text comes with
+`TRealX`, in Phase 4 or 5; here the test checks that the right value arrives.
 Check: self-test for every format letter, with more arguments than fit in registers.
 
 **3.7 The heap (decide).** Alignment of 8 or 16 bytes, and block sizes of 32 or 64 bits.
@@ -108,7 +109,7 @@ Check: a count of files that compile, compared in CI.
 macros. The text classes (`des8.cpp`, `des16.cpp`) already compile as user code. Collation, the
 sorting of text by a country's rules, is still to do: `euser/unicode/collate.cpp` has 4 warnings.
 
-**3.12 `kernel/` compiles, first half.** 143 warnings in all, and the silent bugs in
+**3.12 `kernel/` compiles, first half.** 140 warnings in all, and the silent bugs in
 `skernel.cpp`. The kernel's copies of a descriptor's header, `TRawDesHeader` and `TDesHeader`,
 keep only 32 bits of an address: widen them, and read the 64-bit layout of `TPtr` and `TPtrC`.
 
@@ -206,9 +207,10 @@ Check: it dies with `KERN-EXEC 3`, and the kernel goes on.
 
 ## Stage G — The user library
 
-**3.35 `euser` compiles, first half.** 49,888 lines in all, with 75 warnings.
+**3.35 `euser` compiles, first half.** 49,888 lines in all, with 71 warnings.
 
 **3.36 `euser` compiles, second half.** `cbase`, `maths` and `unicode` with it.
+Clang refuses calls that pass a `TRealX` to `Format`: pass a `TReal` there (ADR 0031).
 Check for both: as for 3.11 to 3.15.
 
 **3.37 Leaves (decide).** `TRAP` and `User::Leave` for AArch64. Starting point: Symbian's

@@ -184,8 +184,6 @@ PATCHES = [
     Patch("kernel/sbtrace.cpp",
           r"(DummyBTraceHandler\((?:const TUint32,|TUint32,){5})const TUint32", r"\1const T_UintPtr", 1,
           "trace handler: a3 carries an address (ADR 0013)"),
-    Patch("euser/us_des.cpp", r"\*\(TInt\*\)aList", "*(TInt*)&aList", 2,
-          "text formatting reads the argument list as if it were a 32-bit pointer"),
     Patch("include/cpudefs.h", r"^#ifdef[ \t]+__CPU_AARCH64[^\n]*$",
           r"\g<0>\n#define EXC_TRAP_CTX_SZ 13", 1, "no AArch64 size for a saved exception state", False),
     Patch("include/u32exec.h", r"^#ifndef __CPU_AARCH64\b[^\n]*$", "#if 1", 2,

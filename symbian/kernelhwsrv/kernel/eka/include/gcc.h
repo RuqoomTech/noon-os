@@ -55,6 +55,7 @@ typedef __builtin_va_list va_list;
 #define VA_START(ap,pn) va_start(ap, pn)
 #define VA_ARG(ap,type) va_arg(ap,type)
 #define VA_END(ap)      va_end(ap)
+#define VA_COPY(to,from) __builtin_va_copy(to,from) // NOON: added for euser/us_des.cpp
 
 // Stdlib/OpenEnv support
 // This should prevent /stdlib/linc/stdarg.h from doing damage.

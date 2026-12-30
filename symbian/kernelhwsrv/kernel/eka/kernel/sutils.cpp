@@ -378,6 +378,14 @@ void AppendNumBuf(TDes8& aDes, const TDesC8& aNum, TInt width, char fill)
 	aDes.Append(aNum);
 	}
 
+// NOON: added. A whole address, with as many digits as this processor's addresses have.
+static void AppendAddress(TDes8& aDes, const TAny* aAddress)
+	{
+	TBuf8<24> num;
+	num.Num((Uint64)(T_UintPtr)aAddress,EHex);
+	AppendNumBuf(aDes,num,2*sizeof(TAny*),'0');
+	}
+
 
 
 
@@ -592,7 +600,7 @@ EXPORT_C void Kern::AppendFormat(TDes8& aDes, const char* aFmt, VA_LIST aList)
 					else if (pM==&K::TheMiscNotifierMgr.iLock)
 						aDes.Append(KLitMiscNtfMgrLock);
 					else
-						aDes.AppendNumFixedWidth((TUint)pM,EHex,8);
+						AppendAddress(aDes,pM);	// NOON: was 8 digits
 					break;
 					}
 				case 'm':		// fast semaphore
@@ -611,7 +619,7 @@ EXPORT_C void Kern::AppendFormat(TDes8& aDes, const char* aFmt, VA_LIST aList)
 						else if (pT2->iNThread.iHandlers==&EpocThreadHandlers)
 							pT2->TraceAppendFullName(aDes,ETrue);
 						else
-*/							aDes.AppendNumFixedWidth((TUint)pS,EHex,8);
+*/							AppendAddress(aDes,pS);	// NOON: was 8 digits
 						}
 					break;
 					}
@@ -626,7 +634,7 @@ EXPORT_C void Kern::AppendFormat(TDes8& aDes, const char* aFmt, VA_LIST aList)
 						pT->TraceAppendFullName(aDes,ETrue);
 						}
 					else
-						aDes.AppendNumFixedWidth((TUint)pN,EHex,8);
+						AppendAddress(aDes,pN);	// NOON: was 8 digits
 					break;
 					}
 				case 'C':
@@ -650,7 +658,7 @@ EXPORT_C void Kern::AppendFormat(TDes8& aDes, const char* aFmt, VA_LIST aList)
 //						pT->TraceAppendFullName(aDes,ETrue);
 //						}
 					else
-						aDes.AppendNumFixedWidth((TUint)pG,EHex,8);
+						AppendAddress(aDes,pG);	// NOON: was 8 digits
 					break;
 					}
 #endif

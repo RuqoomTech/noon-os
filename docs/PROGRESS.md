@@ -10,8 +10,9 @@ The 42 tasks are in [TASKS.md](TASKS.md). Stage A, the MMU, is done.
 All code is now under `symbian/`, and originals are updated in place
 ([ADR 0027](decisions/0027-one-source-tree.md)).
 Symbian's own nanokernel tests run in QEMU, all that apply to one core.
-Messages between programs can carry 64-bit pointers. Symbian's text classes run as user code.
-Next: task 3.6b, text formatting.
+Messages between programs can carry 64-bit pointers. Symbian's text classes run as user code,
+and text formatting reads its arguments the 64-bit way.
+Next: task 3.7, the heap, which starts with a decision.
 
 ## Phase 3 tasks
 
@@ -27,6 +28,7 @@ Next: task 3.6b, text formatting.
 | 3.4d | Symbian's DFC and pipe tests and benchmarks; our own tests that they cover are gone | Done | [log/phase-3.md](log/phase-3.md) |
 | 3.5 | Message arguments | Done | [ADR 0029](decisions/0029-message-arguments.md); [log/phase-3.md](log/phase-3.md) |
 | 3.6a | Text classes compile as user code | Done | [ADR 0030](decisions/0030-user-code.md); [log/phase-3.md](log/phase-3.md) |
+| 3.6b | Text formatting | Done | [ADR 0031](decisions/0031-text-formatting.md); [log/phase-3.md](log/phase-3.md) |
 
 ## Phase 2 gate review
 

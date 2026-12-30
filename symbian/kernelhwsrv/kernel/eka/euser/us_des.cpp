@@ -17,11 +17,6 @@
 
 #include "us_std.h"
 
-// Terrible hack. Surely we should use VA_START instead of the below?
-#if defined(__EABI__) || (defined(__X86__) && defined(__GCC32__))
-#define EABI_STYLE_VA_LISTS
-#endif
-
 const TInt KNoPrecision=-1;
 const TInt KDefaultPrecision=6;
 const TInt KMaxRealWidth=0x20;
@@ -66,79 +61,43 @@ public:
 	static inline void Panic_BadFormatParams() {Panic(ETDes16BadFormatParams);}
 	};
 
+// NOON: the arguments are read with VA_ARG. This code used to walk through them in memory, by
+// size and alignment, but on AArch64 most of them are in registers, with real numbers apart.
+// So each parameter's type is kept, not its size, and the list is copied, not addressed.
+enum TParameterType {EParameterWord, EParameterInt64, EParameterPointer, EParameterReal, EParameterRealX};
+
 // TFormatDirective
 
-class TFormatDirective // basically a sort of array of parameters where the size of each parameter is stored (no more than 4 parameters are possible per format-directive) - it also knows whether the format directive it represents has an explicit index, and if so, what that index is
+class TFormatDirective // basically a sort of array of parameters where the type of each parameter is stored (no more than 4 parameters are possible per format-directive) - it also knows whether the format directive it represents has an explicit index, and if so, what that index is
 	{
 public:
-	inline TFormatDirective() :iSizesOfParametersInBytes(0), iFormatDirectiveIndex(EImplicitFormatDirectiveIndex) {}
-	void AppendParameter(TInt aSizeOfParameterInBytes,TInt aParameterAlignment);
+	inline TFormatDirective() :iNumberOfParameters(0), iFormatDirectiveIndex(EImplicitFormatDirectiveIndex) {}
+	void AppendParameter(TParameterType aType);
 	inline void FormatDirectiveHasExplicitIndex(TInt aFormatDirectiveIndex) {iFormatDirectiveIndex=aFormatDirectiveIndex;}
 private:
 	friend class TParameterManager;
 private:
 	enum {EImplicitFormatDirectiveIndex=-1};
-	enum
-		{
-		EShiftToNumberOfParameters=28,
-		ENumberOfBitsPerParameter=5,
-		EMaskForSingleParameter=(1<<ENumberOfBitsPerParameter)-1,
-		EMaskForAlignmentShift=3,
-		EMaskForParameterSize=EMaskForSingleParameter&~EMaskForAlignmentShift,
-		EMaximumNumberOfParameters=EShiftToNumberOfParameters/ENumberOfBitsPerParameter
-		};
+	enum {EMaximumNumberOfParameters=4}; // fill character, width, precision and the value itself
 private: // these functions are used by the TParameterManager class
-	inline TInt NumberOfParameters() const {return iSizesOfParametersInBytes>>EShiftToNumberOfParameters;}
-	TInt SizeOfParameter(TInt aIndex) const;
-	TUint8* CalculateDataPointer(const TUint8* aDataPtr,TInt aIndex) const;
+	inline TInt NumberOfParameters() const {return iNumberOfParameters;}
+	TParameterType TypeOfParameter(TInt aIndex) const;
 private:
-	TUint iSizesOfParametersInBytes; // a compactly stored array
+	TUint8 iTypesOfParameters[EMaximumNumberOfParameters];
+	TInt iNumberOfParameters;
 	TInt iFormatDirectiveIndex;
 	};
 
-void TFormatDirective::AppendParameter(TInt aSizeOfParameterInBytes, TInt aParameterAlignment)
+void TFormatDirective::AppendParameter(TParameterType aType)
 	{
-	const TInt numberOfParameters=NumberOfParameters();
-	__ASSERT_DEBUG(numberOfParameters<EMaximumNumberOfParameters, Panic(ENumberOfParametersExceedsMaximum));
-	__ASSERT_DEBUG((aSizeOfParameterInBytes&EMaskForParameterSize)==aSizeOfParameterInBytes, Panic(ESizeOfParameterTooBig));
-	iSizesOfParametersInBytes+=(1<<EShiftToNumberOfParameters); // increment the count
-
-	switch(aParameterAlignment)
-		{
-	case 4:
-		// aSizeOfParameterInBytes |= 0;
-		break;
-	case 8:
-		aSizeOfParameterInBytes |= 1;
-		break;
-	default:
-		__ASSERT_DEBUG(0, Panic(EUnexpectedError3));
-		}
-
-	iSizesOfParametersInBytes|=(aSizeOfParameterInBytes<<(numberOfParameters*ENumberOfBitsPerParameter)); // store aSizeOfParameterInBytes
+	__ASSERT_DEBUG(iNumberOfParameters<EMaximumNumberOfParameters, Panic(ENumberOfParametersExceedsMaximum));
+	iTypesOfParameters[iNumberOfParameters++]=(TUint8)aType;
 	}
 
-TInt TFormatDirective::SizeOfParameter(TInt aIndex) const
+TParameterType TFormatDirective::TypeOfParameter(TInt aIndex) const
 	{
 	__ASSERT_DEBUG(aIndex<NumberOfParameters(), Panic(EParameterIndexOutOfRange1));
-	return (iSizesOfParametersInBytes>>(aIndex*ENumberOfBitsPerParameter))&EMaskForParameterSize;
-	}
-
-TUint8* TFormatDirective::CalculateDataPointer(const TUint8* aDataPtr,TInt aIndex) const
-	{
-	TInt numParams = NumberOfParameters();
-	__ASSERT_DEBUG(aIndex<=numParams, Panic(EParameterIndexOutOfRange1));
-	TInt paramInfo = iSizesOfParametersInBytes;
-	while(numParams--)
-		{
-		TInt alignMask = (4<<(paramInfo&EMaskForAlignmentShift))-1;
-		aDataPtr = (TUint8*)(((TInt)aDataPtr+alignMask)&~alignMask);
-		if(!aIndex--)
-			break;
-		aDataPtr += paramInfo&EMaskForParameterSize;
-		paramInfo >>= ENumberOfBitsPerParameter;
-		}
-	return const_cast<TUint8*>(aDataPtr);
+	return (TParameterType)iTypesOfParameters[aIndex];
 	}
 
 // TParameterManager
@@ -146,11 +105,12 @@ TUint8* TFormatDirective::CalculateDataPointer(const TUint8* aDataPtr,TInt aInde
 class TParameterManager
 	{
 public:
-	TParameterManager();
+	TParameterManager(VA_LIST aList);
+	inline ~TParameterManager() {VA_END(iFirstParameter); VA_END(iNextParameter);}
 	void AddFormatDirective(const TFormatDirective& aFormatDirective);
-	TInt PrepareToExtractNextParameter(VA_LIST aList); // returns either KErrNone or KErrNotReady
-	void PrepareToExtractParameters(VA_LIST aList);
-	TInt ExtractParameter(TAny* aTarget, TInt aSizeOfParameterInBytes, TInt aFormatDirectiveIndex, TInt aParameterIndexWithinFormatDirective, const TFormatDirective* aNextFormatDirective);
+	TInt PrepareToExtractNextParameter(); // returns either KErrNone or KErrNotReady
+	void PrepareToExtractParameters();
+	TInt ExtractParameter(TAny* aTarget, TParameterType aType, TInt aFormatDirectiveIndex, TInt aParameterIndexWithinFormatDirective, const TFormatDirective* aNextFormatDirective);
 private:
 	enum
 		{
@@ -160,25 +120,25 @@ private:
 private:
 	inline TBool FormatDirectiveIsSet(TInt aIndex) const {return iFormatDirectivesSet[aIndex/8]&(1<<(aIndex%8));}
 	inline void MarkFormatDirectiveAsSet(TInt aIndex) {iFormatDirectivesSet[aIndex/8]|=(1<<(aIndex%8)); __ASSERT_DEBUG(FormatDirectiveIsSet(aIndex), Panic(EFormatDirectiveAlreadySet1));}
+	static void ReadParameter(VA_LIST& aList, TParameterType aType, TAny* aTarget);
 private:
 	TInt iNumberOfFormatDirectives;
 	TFixedArray<TUint8, ENumberOfBytesInBitArray> iFormatDirectivesSet;
 	TFixedArray<TFormatDirective, EMaximumNumberOfFormatDirectives> iFormatDirectives;
-	TFixedArray<const TUint8*, EMaximumNumberOfFormatDirectives> iFormatDirectiveDataPointers;
+	VA_LIST iFirstParameter; // where the arguments start
+	VA_LIST iNextParameter; // during the first pass, for as long as the directives come in order: the first parameter that has not been extracted
+	TBool iInOrder;
 	};
 
-TParameterManager::TParameterManager()
-	:iNumberOfFormatDirectives(0)
+TParameterManager::TParameterManager(VA_LIST aList)
+	:iNumberOfFormatDirectives(0), iInOrder(ETrue)
 	{
-	TInt i;
-	for (i=0; i<ENumberOfBytesInBitArray; ++i)
+	for (TInt i=0; i<ENumberOfBytesInBitArray; ++i)
 		{
 		iFormatDirectivesSet[i]=0;
 		}
-	for (i=0; i<EMaximumNumberOfFormatDirectives; ++i)
-		{
-		iFormatDirectiveDataPointers[i]=NULL;
-		}
+	VA_COPY(iFirstParameter, aList);
+	VA_COPY(iNextParameter, aList);
 	}
 
 void TParameterManager::AddFormatDirective(const TFormatDirective& aFormatDirective)
@@ -191,98 +151,99 @@ void TParameterManager::AddFormatDirective(const TFormatDirective& aFormatDirect
 	++iNumberOfFormatDirectives;
 	}
 
-TInt TParameterManager::PrepareToExtractNextParameter(VA_LIST aList)
+void TParameterManager::ReadParameter(VA_LIST& aList, TParameterType aType, TAny* aTarget)
+// Reads the next argument from the list. With no target it only steps over it.
 	{
-	if (iNumberOfFormatDirectives==0)
+	switch (aType)
 		{
-#ifdef EABI_STYLE_VA_LISTS
-		// NB under the EABI we are passing va_list (a struct) by value. 
-		// We could extract the pointer using aList.__ap under RVCT, but I don't believe the EABI 
-		// extends to the name of the field. So I think the 'nasty' cast is likely to be more
-		// portable.
-		const TUint8 ** aL = (const TUint8**)&aList;
-		iFormatDirectiveDataPointers[iNumberOfFormatDirectives] = aL[0];
-#else
-		// The horrible cast is there because you can't assume aList is of 'array' type   
-		iFormatDirectiveDataPointers[iNumberOfFormatDirectives] = (const TUint8*)(*(TInt*)aList);
-#endif
+	case EParameterWord:
+		{
+		const TUint value=VA_ARG(aList, TUint);
+		if (aTarget!=NULL)
+			*(TUint*)aTarget=value;
 		}
-	else
+		break;
+	case EParameterInt64:
 		{
-		const TInt previousFormatDirective=iNumberOfFormatDirectives-1;
-		const TUint8* dataPointer=iFormatDirectiveDataPointers[previousFormatDirective];
-		if ((dataPointer==NULL) || !FormatDirectiveIsSet(previousFormatDirective))
-			{
-			return KErrNotReady;
-			}
-		const TFormatDirective& formatDirective=iFormatDirectives[previousFormatDirective];
-		dataPointer = formatDirective.CalculateDataPointer(dataPointer,formatDirective.NumberOfParameters());
-		iFormatDirectiveDataPointers[iNumberOfFormatDirectives]=dataPointer;
+		const TInt64 value=VA_ARG(aList, TInt64);
+		if (aTarget!=NULL)
+			*(TInt64*)aTarget=value;
 		}
-	return KErrNone;
-	}
-
-void TParameterManager::PrepareToExtractParameters(VA_LIST aList)
-	{
-#ifdef EABI_STYLE_VA_LISTS
-	// NB under the EABI we are passing va_list (a struct) by value. 
-	// We could extract the pointer using aList.__ap under RVCT, but I don't believe the EABI 
-	// extends to the name of the field. So I think the 'nasty' cast is likely to be more
-	// portable.
-	const TUint8 ** aL = (const TUint8**)&aList;
-	const TUint8* dataPointer = aL[0];
-#else
-	// The horrible cast is there because you can't assume aList is of 'array' type   
-	const TUint8* dataPointer = (const TUint8*)(*(TInt*)aList);
-#endif
-	if (iNumberOfFormatDirectives>0)
+		break;
+	case EParameterPointer:
 		{
-		for (TInt i=0; ; ++i)
-			{
-			__ASSERT_ALWAYS(FormatDirectiveIsSet(i), Panic(EFormatDirectiveNotYetSet));
-			__ASSERT_DEBUG((iFormatDirectiveDataPointers[i]==NULL) || (iFormatDirectiveDataPointers[i]==dataPointer), Panic(EBadFormatDirectiveDataPointer));
-			iFormatDirectiveDataPointers[i]=dataPointer;
-			if (i+1>=iNumberOfFormatDirectives)
-				{
-				break;
-				}
-			const TFormatDirective& formatDirective=iFormatDirectives[i];
-			dataPointer = formatDirective.CalculateDataPointer(dataPointer,formatDirective.NumberOfParameters());
-			}
+		const TAny* const value=VA_ARG(aList, const TAny*);
+		if (aTarget!=NULL)
+			*(const TAny**)aTarget=value;
+		}
+		break;
+	case EParameterReal:
+		{
+		const TReal value=VA_ARG(aList, TReal);
+		if (aTarget!=NULL)
+			*(TReal*)aTarget=value;
+		}
+		break;
+	case EParameterRealX:
+		{
+		struct TWords {TUint iWords[sizeof(TRealX)/sizeof(TUint)];}; // VA_ARG refuses a class with constructors
+		const TWords value=VA_ARG(aList, TWords);
+		if (aTarget!=NULL)
+			*(TWords*)aTarget=value;
+		}
+		break;
 		}
 	}
 
-TInt TParameterManager::ExtractParameter(TAny* aTarget, TInt aSizeOfParameterInBytes, TInt aFormatDirectiveIndex, TInt aParameterIndexWithinFormatDirective, const TFormatDirective* aNextFormatDirective)
+TInt TParameterManager::PrepareToExtractNextParameter()
+	{
+	if ((iNumberOfFormatDirectives>0) && !FormatDirectiveIsSet(iNumberOfFormatDirectives-1))
+		{
+		iInOrder=EFalse; // a later argument was asked for first, so the types of some before it are not known yet
+		}
+	return iInOrder? KErrNone: KErrNotReady;
+	}
+
+void TParameterManager::PrepareToExtractParameters()
+	{
+	for (TInt i=0; i<iNumberOfFormatDirectives; ++i)
+		{
+		__ASSERT_ALWAYS(FormatDirectiveIsSet(i), Panic(EFormatDirectiveNotYetSet));
+		}
+	}
+
+TInt TParameterManager::ExtractParameter(TAny* aTarget, TParameterType aType, TInt aFormatDirectiveIndex, TInt aParameterIndexWithinFormatDirective, const TFormatDirective* aNextFormatDirective)
 	{
 	__ASSERT_DEBUG(aFormatDirectiveIndex<EMaximumNumberOfFormatDirectives, Panic(EFormatDirectiveIndexOutOfRange));
-	const TFormatDirective* formatDirective=NULL;
-	if (aFormatDirectiveIndex<iNumberOfFormatDirectives)
+	if (aNextFormatDirective!=NULL) // if we're on the first pass...
 		{
-		if (!FormatDirectiveIsSet(aFormatDirectiveIndex))
+		if (!iInOrder || aFormatDirectiveIndex!=iNumberOfFormatDirectives)
 			{
 			return KErrNotReady;
 			}
-		formatDirective=&iFormatDirectives[aFormatDirectiveIndex];
+		ReadParameter(iNextParameter, aType, aTarget);
+		return KErrNone;
 		}
-	else
+	__ASSERT_DEBUG(aFormatDirectiveIndex<iNumberOfFormatDirectives, Panic(ENotOnFirstPassOfFormatDescriptor1));
+	const TFormatDirective& formatDirective=iFormatDirectives[aFormatDirectiveIndex];
+	__ASSERT_DEBUG(aParameterIndexWithinFormatDirective<formatDirective.NumberOfParameters(), Panic(EParameterIndexOutOfRange2));
+	__ASSERT_DEBUG(aType==formatDirective.TypeOfParameter(aParameterIndexWithinFormatDirective), Panic(EInconsistentSizeOfParameter));
+	VA_LIST list;
+	VA_COPY(list, iFirstParameter);
+	TInt i;
+	for (i=0; i<aFormatDirectiveIndex; ++i)
 		{
-		__ASSERT_DEBUG(aNextFormatDirective!=NULL, Panic(ENotOnFirstPassOfFormatDescriptor1)); // the above condition (aFormatDirectiveIndex>=iNumberOfFormatDirectives) can only be the case on a first pass of the format descriptor, so assert that we're on the first pass
-		if (aFormatDirectiveIndex>iNumberOfFormatDirectives)
+		for (TInt j=0; j<iFormatDirectives[i].NumberOfParameters(); ++j)
 			{
-			return KErrNotReady;
+			ReadParameter(list, iFormatDirectives[i].TypeOfParameter(j), NULL);
 			}
-		formatDirective=aNextFormatDirective;
 		}
-	__ASSERT_DEBUG(aSizeOfParameterInBytes==formatDirective->SizeOfParameter(aParameterIndexWithinFormatDirective), Panic(EInconsistentSizeOfParameter));
-	const TUint8* dataPointer=iFormatDirectiveDataPointers[aFormatDirectiveIndex];
-	if (dataPointer==NULL)
+	for (i=0; i<aParameterIndexWithinFormatDirective; ++i)
 		{
-		__ASSERT_DEBUG(aNextFormatDirective!=NULL, Panic(ENotOnFirstPassOfFormatDescriptor2)); // the above condition (dataPointer==NULL) can only be the case on a first pass of the format descriptor, so assert that we're on the first pass
-		return KErrNotReady;
+		ReadParameter(list, formatDirective.TypeOfParameter(i), NULL);
 		}
-	__ASSERT_DEBUG(aParameterIndexWithinFormatDirective<formatDirective->NumberOfParameters(), Panic(EParameterIndexOutOfRange2));
-	dataPointer = formatDirective->CalculateDataPointer(dataPointer,aParameterIndexWithinFormatDirective);
-	Mem::Copy(aTarget, dataPointer, aSizeOfParameterInBytes);
+	ReadParameter(list, aType, aTarget);
+	VA_END(list);
 	return KErrNone;
 	}
 
@@ -299,7 +260,7 @@ public:
 public:
 	inline TParameterHandler(TInt aImplicitFormatDirectiveIndex, TParameterManager& aParameterManager, TFormatDirective& aFormatDirective) :iFormatDirectiveIndex(aImplicitFormatDirectiveIndex), iParameterIndex(0), iFormatDirective(&aFormatDirective), iParameterManager(aParameterManager) {} // for the first pass
 	inline TParameterHandler(TInt aImplicitFormatDirectiveIndex, TParameterManager& aParameterManager) :iFormatDirectiveIndex(aImplicitFormatDirectiveIndex), iParameterIndex(0), iFormatDirective(NULL), iParameterManager(aParameterManager) {} // for the second pass
-	TAction HandleParameter(TAny* aTarget, TInt aSizeOfParameterInBytes, TInt aParameterAlignment=4);
+	TAction HandleParameter(TAny* aTarget, TParameterType aType); // NOON: was given a size and an alignment
 	void FormatDirectiveHasExplicitIndex(TInt aFormatDirectiveIndex);
 private:
 	TInt iFormatDirectiveIndex;
@@ -308,21 +269,16 @@ private:
 	TParameterManager& iParameterManager;
 	};
 
-TParameterHandler::TAction TParameterHandler::HandleParameter(TAny* aTarget, TInt aSizeOfParameterInBytes, TInt aParameterAlignment)
+TParameterHandler::TAction TParameterHandler::HandleParameter(TAny* aTarget, TParameterType aType)
 // Increments iParameterIndex each time it is called.
 // This is conceptually a sort of virtual function (i.e. it's behaviour depends on the way the object was constructed), although it is not implemented like that.
 	{
 	__ASSERT_DEBUG(aTarget!=NULL, Panic(ENullTargetPointer));
-	__ASSERT_DEBUG(aSizeOfParameterInBytes>=0, Panic(ENegativeSizeOfParameter));
-	const TUint machineWordAlignmentConstant=sizeof(TUint)-1;
-	aSizeOfParameterInBytes+=machineWordAlignmentConstant;
-	aSizeOfParameterInBytes&=~machineWordAlignmentConstant;
-
 	if (iFormatDirective!=NULL)
 		{
-		iFormatDirective->AppendParameter(aSizeOfParameterInBytes,aParameterAlignment);
+		iFormatDirective->AppendParameter(aType);
 		}
-	const TInt error=iParameterManager.ExtractParameter(aTarget, aSizeOfParameterInBytes, iFormatDirectiveIndex, iParameterIndex, iFormatDirective);
+	const TInt error=iParameterManager.ExtractParameter(aTarget, aType, iFormatDirectiveIndex, iParameterIndex, iFormatDirective);
 #if defined(_DEBUG)
 	if (iFormatDirective==NULL) // if we're on the second pass...
 		{
@@ -352,27 +308,6 @@ void HandleFormatDirective(TParameterHandler& aParameterHandler, XFormatedText& 
 // Handle a single format directive, i.e. sequence starting with a '%', (although the initial '%' will have been consumed by this point).
 //
 	{
-
-// Determine alignment of various types on the stack. The FOFF approach 
-// does not work for GCC 3.4.4 on X86 so we use hardcoded constants instead.
-#if defined(__GCC32__) && defined(__X86__) 
-	const TInt KAlignTReal = 4;
-	const TInt KAlignTRealX = 4;
-	const TInt KAlignTInt64 = 4;
-#else
-	struct TReal_align {char c; TReal a;};
-	const TInt KAlignTReal = _FOFF(TReal_align,a);
- #ifndef __VC32__ // MSVC generates an internal compiler error with the following code
-	struct TRealX_align {char c; TRealX a;};
-	const TInt KAlignTRealX = _FOFF(TRealX_align,a);
-
-	struct TInt64_align {char c; TInt64 a;};
-	const TInt KAlignTInt64 = _FOFF(TInt64_align,a);
- #else
-	const TInt KAlignTRealX = 4;	// Hard code value for MSVC
-	const TInt KAlignTInt64 = 4;	// Hard code value for MSVC
- #endif
-#endif
 
 	aFormatedText.iJustify=ERight; // Default is justify right
 	aFormatedText.iFill=KNoChar; // Default fill character is space
@@ -411,7 +346,7 @@ getFill:
 			{
 			aFormatedText.iFill=aFmt.Get(); // assigning aFormatedText.iFill to something other than KNoChar is necessary as the aParameterHandler.HandleParameter call a couple of lines below will not necessarily set its first parameter (i.e. aFormatedText.iFill) - aFormatedText.iFill is tested against KNoChar ten or so lines below
 			if (aFormatedText.iFill=='*') // If*  take it from the arguments
-				aParameterHandler.HandleParameter(&aFormatedText.iFill, sizeof(TUint));
+				aParameterHandler.HandleParameter(&aFormatedText.iFill, EParameterWord);
 			}
 		break;
 	default:
@@ -435,7 +370,7 @@ getFill:
 		}
 	if (aFmt.Peek()=='*' && aFormatedText.iWidth==KDefaultJustifyWidth) // If a * then get width from arguments
 		{
-		aParameterHandler.HandleParameter(&aFormatedText.iWidth, sizeof(TInt));
+		aParameterHandler.HandleParameter(&aFormatedText.iWidth, EParameterWord);
 		aFmt.Inc();
 		}
 	// Get precision setting if given
@@ -445,7 +380,7 @@ getFill:
 		aFmt.Inc();
 		if (aFmt.Peek()=='*')
 			{
-			aParameterHandler.HandleParameter(&precision, sizeof(TInt));
+			aParameterHandler.HandleParameter(&precision, EParameterWord);
 			aFmt.Inc();
 			}
 		else if (aFmt.Val(precision))
@@ -476,7 +411,7 @@ getFill:
 	case 'S': // String conversion
 		{
 		const XDesC* pB;
-		if (aParameterHandler.HandleParameter(&pB, sizeof(const TAny*))==TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&pB, EParameterPointer)==TParameterHandler::EParameterExtracted)
 			{
 			__ASSERT_DEBUG(pB!=0,XPanicker::Panic_BadFormatParams());
 			aFormatedText.iTextLength=pB->Length();
@@ -487,7 +422,7 @@ getFill:
 		}
 		break;
 	case 's':
-		if (aParameterHandler.HandleParameter(&aFormatedText.iText, sizeof(const TAny*))==TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&aFormatedText.iText, EParameterPointer)==TParameterHandler::EParameterExtracted)
 			{
 			__ASSERT_DEBUG(aFormatedText.iText!=0,XPanicker::Panic_BadFormatParams());
 			if (precision!=KNoPrecision)
@@ -514,7 +449,7 @@ lConv:
 		if (lng)
 			{
 			TInt64 uVal64 = 0;
-			if (aParameterHandler.HandleParameter(&uVal64, sizeof(TInt64), KAlignTInt64)==TParameterHandler::EParameterExtracted)
+			if (aParameterHandler.HandleParameter(&uVal64, EParameterInt64)==TParameterHandler::EParameterExtracted)
 				{
 				if (selector=='X')
 					aFormatedText.iBuffer.NumUC(uVal64,radix);
@@ -524,7 +459,7 @@ lConv:
 			}
 		else
 			{
-			if (aParameterHandler.HandleParameter(&uVal, sizeof(TUint))==TParameterHandler::EParameterExtracted)
+			if (aParameterHandler.HandleParameter(&uVal, EParameterWord)==TParameterHandler::EParameterExtracted)
 				{
 				if (selector=='X')
 					aFormatedText.iBuffer.NumUC(uVal,radix);
@@ -541,7 +476,7 @@ lConv:
 		if (lng)
 			{
 			TInt64 iVal64=0;
-			if (aParameterHandler.HandleParameter(&iVal64, sizeof(TInt64),KAlignTInt64)==TParameterHandler::EParameterExtracted)
+			if (aParameterHandler.HandleParameter(&iVal64, EParameterInt64)==TParameterHandler::EParameterExtracted)
 				{
 				aFormatedText.iBuffer.Num(iVal64);
 				}
@@ -549,7 +484,7 @@ lConv:
 		else
 			{
 			TInt iVal=0;
-			if (aParameterHandler.HandleParameter(&iVal, sizeof(TInt))==TParameterHandler::EParameterExtracted)
+			if (aParameterHandler.HandleParameter(&iVal, EParameterWord)==TParameterHandler::EParameterExtracted)
 				{
 				aFormatedText.iBuffer.Num(iVal);
 				}
@@ -562,14 +497,14 @@ lConv:
 		break;
 	case 'C':
 	case 'c': // Ascii character conversion
-		if (aParameterHandler.HandleParameter(&uVal, sizeof(TUint))==TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&uVal, EParameterWord)==TParameterHandler::EParameterExtracted)
 			{
 			aFormatedText.iBuffer.Append(uVal);
 			}
 		break;
 	case 'W': // SLONG binary lsb first conversion
 	case 'M': // SLONG binary msb first conversion
-		if (aParameterHandler.HandleParameter(&uVal, sizeof(TUint))!=TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&uVal, EParameterWord)!=TParameterHandler::EParameterExtracted)
 			{
 			break;
 			}
@@ -577,7 +512,7 @@ lConv:
 		goto doBinary;
 	case 'w': // SWORD binary lsb first conversion
 	case 'm': // SWORD binary msb first conversion
-		if (aParameterHandler.HandleParameter(&uVal, sizeof(TUint))!=TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&uVal, EParameterWord)!=TParameterHandler::EParameterExtracted)
 			{
 			break;
 			}
@@ -606,20 +541,20 @@ doBinary:
 		}
 		break;
 	case 'F': // TRealX conversion
-		if (aParameterHandler.HandleParameter(&rValX, sizeof(TRealX), KAlignTRealX)!=TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&rValX, EParameterRealX)!=TParameterHandler::EParameterExtracted)
 			{
 			break;
 			}
 		rVal=rValX;
 		goto doReal;
 	case 'f': // TReal conversion
-		if (aParameterHandler.HandleParameter(&rVal, sizeof(TReal), KAlignTReal)!=TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&rVal, EParameterReal)!=TParameterHandler::EParameterExtracted)
 			{
 			break;
 			}
 		goto doReal;
 	case 'E':
-		if (aParameterHandler.HandleParameter(&rValX, sizeof(TRealX), KAlignTRealX)!=TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&rValX, EParameterRealX)!=TParameterHandler::EParameterExtracted)
 			{
 			break;
 			}
@@ -627,7 +562,7 @@ doBinary:
 		realFormatType=KRealFormatExponent|KAllowThreeDigitExp; 	// AnnW - changed from EExponent
 		goto doReal;
 	case 'e':
-		if (aParameterHandler.HandleParameter(&rVal, sizeof(TReal), KAlignTReal)!=TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&rVal, EParameterReal)!=TParameterHandler::EParameterExtracted)
 			{
 			break;
 			}
@@ -652,14 +587,14 @@ doReal:
 		}
 		break;
 	case 'G':
-		if (aParameterHandler.HandleParameter(&rValX, sizeof(TRealX), KAlignTRealX)!=TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&rValX, EParameterRealX)!=TParameterHandler::EParameterExtracted)
 			{
 			break;
 			}
 		rVal=rValX;
 		goto doGReal;
 	case 'g':
-		if (aParameterHandler.HandleParameter(&rVal, sizeof(TReal), KAlignTReal)!=TParameterHandler::EParameterExtracted)
+		if (aParameterHandler.HandleParameter(&rVal, EParameterReal)!=TParameterHandler::EParameterExtracted)
 			{
 			break;
 			}
@@ -710,7 +645,7 @@ void DoAppendFormatList(XDes& aThis,const XDesC& aFormat,VA_LIST aList,XDesOverf
 	const TInt overflowLength=aOverflowHandler? aThis.MaxLength(): KMaxTInt;
 	const TInt originalLength=aThis.Length();
 	TBool needSecondPass=EFalse;
-	TParameterManager parameterManager;
+	TParameterManager parameterManager(aList); // NOON: the list was given to each function below
 	XLex format(aFormat);
 	TInt implicitFormatDirectiveIndex=0;
 	FOREVER
@@ -750,7 +685,7 @@ void DoAppendFormatList(XDes& aThis,const XDesC& aFormat,VA_LIST aList,XDesOverf
 			TFormatDirective formatDirective;
 			TParameterHandler parameterHandler(implicitFormatDirectiveIndex, parameterManager, formatDirective);
 			XFormatedText formatedText;
-			const TInt error=parameterManager.PrepareToExtractNextParameter(aList);
+			const TInt error=parameterManager.PrepareToExtractNextParameter();
 			if (error!=KErrNone)
 				{
 				__ASSERT_DEBUG(error==KErrNotReady, Panic(EUnexpectedError2));
@@ -773,7 +708,7 @@ void DoAppendFormatList(XDes& aThis,const XDesC& aFormat,VA_LIST aList,XDesOverf
 	if (needSecondPass)
 		{
 		aThis.SetLength(originalLength);
-		parameterManager.PrepareToExtractParameters(aList);
+		parameterManager.PrepareToExtractParameters();
 		format=aFormat;
 		implicitFormatDirectiveIndex=0;
 		FOREVER
