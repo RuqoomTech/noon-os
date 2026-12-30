@@ -9,6 +9,11 @@ Agreed with Omar on 2026-12-29. The Phase 2 prompts are in the git history.
 
 **Gate:** a user program starts and prints in QEMU.
 
+**Current goal** (Omar, 2026-12-30): the Symbian screen shows in QEMU, the end of Phase 5, with
+every task on the way done. Work straight through to it: no stop for a plan or an OK, take the
+recommended option for each decision and write it in an ADR, commit locally, do not push. The
+first milestone is 3.28, the kernel idling. Phases 4 and 5 get their task lists when reached.
+
 How to use this file: open the repo in Claude Code and name the next task. `CLAUDE.md` and
 `PROGRESS.md` carry the context between sessions.
 
@@ -113,8 +118,9 @@ Check: the same calls, numbers and flags as `genexec.pl` gives.
 `memmodel.mmp`, with the flexible memory model, and lists what does not compile.
 Check: a count of files that compile, compared in CI.
 
-**3.11 `common/` and `klib/` compile.** 12 warnings: 3.7a fixed the others. The text classes (`des8.cpp`, `des16.cpp`) already compile as user code. Collation, the
-sorting of text by a country's rules, is still to do: `euser/unicode/collate.cpp` has 4 warnings.
+**3.11 `common/` and `klib/` compile.** 12 warnings: 3.7a fixed the others. The text
+classes (`des8.cpp`, `des16.cpp`) already compile as user code. Collation, the sorting of text by
+a country's rules, is still to do: `euser/unicode/collate.cpp` has 4 warnings.
 
 **3.12 `kernel/` compiles, first half.** 140 warnings in all, and the silent bugs in
 `skernel.cpp`. The kernel's copies of a descriptor's header, `TRawDesHeader` and `TDesHeader`,
