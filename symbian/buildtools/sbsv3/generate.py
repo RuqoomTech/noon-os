@@ -169,6 +169,8 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     for mmp in plan.libs:
         if mmp.targettype == "klib" and mmp.libraries:
             raise BuildFileError(f"{mmp.path}: a library cannot have a STATICLIBRARY")
+        if mmp.targettype == "klib" and mmp.linker_options:
+            raise BuildFileError(f"{mmp.path}: a library cannot have a LINKEROPTION")
         for library in mmp.libraries:
             if library not in made:
                 raise BuildFileError(f"{mmp.path}: no .mmp makes {library}")
@@ -221,7 +223,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         "  description = AR $out",
         "rule ld",
         f"  command = {command(tools['ld-lld'], '--fatal-warnings', '-T', plan.script)}"
-        " -o $out $in --whole-archive $libs",
+        " $options -o $out $in --whole-archive $libs",
         "  description = LINK $out",
         "",
         "# Exported headers",
@@ -246,7 +248,8 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
                 ready.append(esc(obj))
             rule = RULES[PurePosixPath(source).suffix.lower()]
             needs = f" | {KNOWN_WARNINGS}" if rule == "cxx" else ""
-            own = f" {' '.join(OWN_CXX_FLAGS)}" if rule == "cxx" and source.startswith(OWN_CODE) else ""
+            extra = [*(OWN_CXX_FLAGS if source.startswith(OWN_CODE) else []), *lib.options] if rule == "cxx" else []
+            own = f" {command(*extra)}" if extra else ""
             lines += [f"build {esc(obj)}: {rule} {esc(source)}{needs} || headers", f"  flags = ${name}_flags" + own]
         target = esc(f"{out}/{lib.target}")
         if lib.targettype == "klib":
@@ -255,6 +258,8 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
             libraries = " ".join(esc(f"{out}/{library}") for library in lib.libraries)
             lines += [f"build {target}: ld " + " $\n    ".join(objects) + f" | {esc(plan.script)} {libraries}".rstrip(),
                       f"  libs = {libraries}"]
+            if lib.linker_options:
+                lines.append(f"  options = {command(*lib.linker_options)}")
     lines += [
         "",
         "# Every object whose source exists",

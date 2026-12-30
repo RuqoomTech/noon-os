@@ -855,7 +855,7 @@ private:
 		friend class DSession;
 		friend class ExecHandler;
 		friend class TServerMessage;
-		void ReadDesHeaders(const TInt aArgsPtr[KMaxMessageArguments+1]);
+		void ReadDesHeaders(const T_IntPtr aArgsPtr[KMaxMessageArguments+1]);	// NOON: was TInt
 		inline TInt ArgType(TInt aParam) const;
 		inline TUint IsDescriptor(TInt aParam) const;
 		inline TUint AllDescriptorFlags() const;
@@ -867,7 +867,7 @@ private:
 		inline TBool IsDesWritten(TInt aParam) const;
 
 		TUint		iArgFlags;						// describes which arguments are descriptors/handles etc.
-		TInt		iArgs[KMaxMessageArguments];	// the arguments themselves
+		T_IntPtr	iArgs[KMaxMessageArguments];	// the arguments themselves	// NOON: was TInt
 		TDesHeader	iDesInfo[KMaxMessageArguments];	// info for any descriptor args
 
 		// The iArgFlags words has a strange layout. The bottom 16 bits have to match those
@@ -917,7 +917,11 @@ public:
 		}			*iPinArray;			// Pointer to (heap-allocated) array of pointers to pin objects
 
 public:
+#ifdef __CPU_AARCH64	// NOON:
+	enum { KMessageSize = 256 };		// NOON: it has 184 bytes with 64-bit pointers and arguments
+#else	// NOON:
 	enum { KMessageSize = 128 };		// sizeof(RMessageK) rounded up to a power of 2
+#endif	// NOON:
 	};
 
 inline TInt RMessageK::TMsgArgs::ArgType(TInt aParam) const
@@ -952,11 +956,11 @@ inline void RMessageK::TMsgArgs::SetDesWritten(TInt aParam)
 
 inline TInt RMessageK::Arg(TInt aParam) const
 	{
-	return iMsgArgs.iArgs[aParam];
+	return (TInt)iMsgArgs.iArgs[aParam];	// NOON: was iMsgArgs.iArgs[aParam]
 	}
 inline TAny* RMessageK::Ptr(TInt aParam) const
 	{
-	return (TAny*)Arg(aParam);
+	return (TAny*)iMsgArgs.iArgs[aParam];	// NOON: was Arg(aParam)
 	}
 inline TInt RMessageK::ArgType(TInt aParam) const
 	{
@@ -1025,8 +1029,8 @@ inline void RMessageK::SetDelivered(SDblQue& aDeliveredQ)
 inline void RMessageK::SetAccepted(DProcess* aServerProcess)
 	{
 	__ASSERT_SYSTEM_LOCK;
-	iServerLink.iNext = (SDblQueLink*)~TUint32(this);
-	iServerLink.iPrev = (SDblQueLink*)~TUint32(aServerProcess);
+	iServerLink.iNext = (SDblQueLink*)~T_UintPtr(this);	// NOON: was TUint32
+	iServerLink.iPrev = (SDblQueLink*)~T_UintPtr(aServerProcess);	// NOON: was TUint32
 	}
 inline void RMessageK::SetCompleting()
 	{
@@ -1780,8 +1784,8 @@ public:
 public:
 	// Static methods called from exec handlers
 	static TInt New(DSession*& aS, TInt aMsgSlots, TInt aMode);
-	static TInt Send(TInt aHandle, TInt aFunction, const TInt* aPtr, TRequestStatus* aStatus);
-	static TInt SendSync(TInt aHandle, TInt aFunction, const TInt* aPtr, TRequestStatus* aStatus);
+	static TInt Send(TInt aHandle, TInt aFunction, const T_IntPtr* aPtr, TRequestStatus* aStatus);	// NOON: was const TInt*
+	static TInt SendSync(TInt aHandle, TInt aFunction, const T_IntPtr* aPtr, TRequestStatus* aStatus);	// NOON: was const TInt*
 
 private:
 	TInt Send(RMessageK* aMsg, TInt aFunction, const RMessageK::TMsgArgs* aArgs, TRequestStatus* aStatus);

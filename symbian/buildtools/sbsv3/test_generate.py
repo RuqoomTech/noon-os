@@ -200,10 +200,20 @@ class SmallTreeTest(unittest.TestCase):
     def test_a_program_is_linked_with_the_whole_library(self) -> None:
         self.add_program("STATICLIBRARY x.lib")
         text = generate.ninja_text(self.plan(), TOOLS)
-        self.assertIn("ld.lld --fatal-warnings -T board/board.ld -o $out $in --whole-archive $libs\n", text)
+        self.assertIn("ld.lld --fatal-warnings -T board/board.ld $options -o $out $in --whole-archive $libs\n", text)
         self.assertIn("build out/b/p.elf: ld out/b/obj/p/board/main.cpp.o | board/board.ld out/b/x.lib\n"
                       "  libs = out/b/x.lib\n", text)
         self.assertIn("\nbuild all: phony out/b/x.lib out/b/p.elf\n", text)
+
+    def test_options_reach_only_their_own_program(self) -> None:
+        self.add_program("SOURCE start.S", "OPTION CLANG -ffunction-sections", "LINKEROPTION CLANG --gc-sections")
+        self.write("board/start.S", "")
+        text = generate.ninja_text(self.plan(), TOOLS)
+        self.assertEqual(re.findall(r"^build out/b/obj/(\S+): .*\n  flags = (.*)$", text, re.M),
+                         [("x/kern/a.cpp.o", "$x_flags"), ("x/kern/b.S.o", "$x_flags"),
+                          ("p/board/main.cpp.o", "$p_flags -ffunction-sections"), ("p/board/start.S.o", "$p_flags")])
+        self.assertEqual(re.findall(r"^  options = .*$", text, re.M), ["  options = --gc-sections"])
+        self.assertIn("p/board/start.S.o | board/board.ld\n  libs = \n  options = --gc-sections\n", text)
 
     def test_link_errors(self) -> None:
         self.add_program("STATICLIBRARY y.lib")
@@ -215,6 +225,8 @@ class SmallTreeTest(unittest.TestCase):
         self.fails("no linker script board/board.ld")
         self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cpp\nSTATICLIBRARY z.lib\n")
         self.fails("a library cannot have a STATICLIBRARY")
+        self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cpp\nLINKEROPTION CLANG --z\n")
+        self.fails("a library cannot have a LINKEROPTION")
 
     def test_missing_files_are_listed_and_left_out_of_ready(self) -> None:
         (self.root / "kern/b.S").unlink()

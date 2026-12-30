@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3028 | 2450 | 6473 | 39 | 820 | 3367 |
+| generic | 3028 | 2450 | 6473 | 39 | 819 | 3367 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 118 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -316,7 +316,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
 | `TLinAddr` / `TPhysAddr` uses | 4993 | 426 |
-| pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 926 | 172 |
+| pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 925 | 171 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
 
@@ -326,7 +326,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kernel/eka/common` | 4972 | 15 | 6 |
 | `kernel/eka/nkernsmp` | 3918 | 18 | 70 |
 | `kernel/eka/nkern` | 2959 | 13 | 46 |
-| `kernel/eka/kernel` | 2726 | 36 | 210 |
+| `kernel/eka/kernel` | 2726 | 35 | 210 |
 | `kernel/eka/include` | 1549 | 16 | 1132 |
 | `kernel/eka/memmodel` | 1511 | 72 | 2239 |
 | `kerneltest/e32test/mmu` | 1532 | 21 | 181 |

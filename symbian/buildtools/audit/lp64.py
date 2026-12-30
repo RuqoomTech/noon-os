@@ -147,7 +147,7 @@ SILENT = {  # name -> (what it means, clang-query matcher that binds the name)
 
 
 # Kernel structures with a size fixed in the code: name -> bytes allowed.
-FIXED_SIZES = {"RMessageK": 128, "SPageTableInfo": 16, "TRomHeader": 512}
+FIXED_SIZES = {"SPageTableInfo": 16, "TRomHeader": 512}
 SIZE_HEADERS = ["kernel/kern_priv.h", "memmodel.h", "mm.h", "mmu.h"]
 
 
@@ -180,8 +180,6 @@ PATCHES = [
           "TRomHeader holds addresses, so its size changes"),
     Patch("memmodel/epoc/flexible/mmu/mmu.h", r"^__ASSERT_COMPILE\(sizeof\(SPageTableInfo\)[^\n]*$", "", 1,
           "SPageTableInfo holds a pointer, so it outgrows its fixed 16 bytes"),
-    Patch("kernel/sipc.cpp", r"^[ \t]*__ASSERT_COMPILE\(KMessageSize >= sizeof\(RMessageK\)\);", "", 1,
-          "RMessageK outgrows its fixed 128 bytes"),
     Patch("kernel/sprocess.cpp", r"(iDynamicCode\(8, )(_FOFF\()", r"\1(TInt)\2", 1,
           "RArray: a 64-bit offset fits two constructors equally well"),
     Patch("**/*", r"(ReadExportDir\((?:TAny\* aHandle, )?)TUint32\*", r"\1TLinAddr*", 13,

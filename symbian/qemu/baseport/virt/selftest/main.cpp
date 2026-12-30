@@ -572,6 +572,7 @@ extern "C" void KernelMain() {
     TestThreads();
     TestArrays();
     TestHandles();
+    TestMessages();
     TestTrace();
 
     virt::Print("Self-test: ");

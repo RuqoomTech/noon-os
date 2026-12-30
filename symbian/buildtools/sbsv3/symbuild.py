@@ -709,6 +709,8 @@ class ExactMmp:
     system: list[str] = field(default_factory=list)  # folders for #include <...>
     macros: list[str] = field(default_factory=list)  # passed to the compiler
     libraries: list[str] = field(default_factory=list)  # STATICLIBRARY, as written
+    options: list[str] = field(default_factory=list)  # for the C++ compiler, from OPTION CLANG
+    linker_options: list[str] = field(default_factory=list)  # from LINKEROPTION CLANG
 
 
 # Accepted, with no effect on an AArch64 build.
@@ -753,7 +755,7 @@ def read_mmp_exact(
         if keyword in NO_EFFECT_KEYWORDS and not values:
             continue
         if keyword not in ("MACRO", "TARGET", "TARGETTYPE", "SOURCEPATH", "SOURCE",
-                           "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY"):
+                           "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY", "OPTION", "LINKEROPTION"):
             raise line.error(f"unsupported keyword: {line.text}")
         if not values:
             raise line.error(f"{keyword} needs a value")
@@ -762,6 +764,10 @@ def read_mmp_exact(
         if keyword == "MACRO":
             for value in values:
                 add(mmp.macros, value)
+        elif keyword in ("OPTION", "LINKEROPTION"):
+            if values[0].upper() != "CLANG" or len(values) < 2:
+                raise line.error(f"{keyword} needs CLANG and an option: {line.text}")
+            (mmp.options if keyword == "OPTION" else mmp.linker_options).extend(values[1:])
         elif keyword == "STATICLIBRARY":
             for value in values:
                 add(mmp.libraries, value)

@@ -2,15 +2,6 @@
 # left out: the pointer warnings are errors everywhere else. Remove a line when its file is
 # fixed. Format: https://clang.llvm.org/docs/WarningSuppressionMappings.html
 
-# 10 casts between pointers and 32-bit integers, all in the message arguments (TIpcArgs
-# and RMessage2). The nanokernel uses none of them. Task 3.5 (ADR 0013).
-[pointer-to-int-cast]
-src:*e32cmn.inl
-[void-pointer-to-int-cast]
-src:*e32cmn.inl
-[int-to-void-pointer-cast]
-src:*e32cmn.inl
-
 # Symbian's own bug, in 32-bit builds too: SSecureId and SVendorId return a reference to a
 # temporary object. Phase 3.
 [return-stack-address]

@@ -71,8 +71,9 @@ entries, and `RPointerArray` and the handle table keep whole addresses
 ([ADR 0026](decisions/0026-arrays-and-handle-tables.md)).
 Check: self-test, with addresses above 4 GB.
 
-**3.5 Message arguments (decide).** 64-bit slots in `TIpcArgs`, `RMessage2` and `RMessageK`,
-and how a program reads one as a number or as a pointer. It changes the system calls.
+**3.5 Message arguments.** Done: `TIpcArgs`, `RMessage2` and `RMessageK` have 64-bit slots.
+A server reads one as a 32-bit number or as a whole pointer
+([ADR 0029](decisions/0029-message-arguments.md)).
 Check: sizes and offsets are fixed by compile-time checks; pointers survive a round trip.
 
 **3.6 Text formatting.** The user library reads its arguments by hand (`euser/us_des.cpp`):
@@ -87,7 +88,8 @@ ROM's file list, and how a DLL's functions are numbered.
 Check: Python and C++ agree on every offset.
 
 **3.9 System call list.** Rewrite `genexec.pl` in Python: it turns `execs.txt`, 315 calls,
-into the kernel's tables and the user library's stubs. Arguments are 64-bit.
+into the kernel's tables and the user library's stubs. Arguments are 64-bit. The calls that
+send a message pass five 64-bit words (ADR 0029).
 Check: the same calls, numbers and flags as `genexec.pl` gives.
 
 ## Stage C — The kernel links
@@ -100,7 +102,8 @@ Check: a count of files that compile, compared in CI.
 macros.
 
 **3.12 `kernel/` compiles, first half.** 165 warnings in all, and the silent bugs in
-`skernel.cpp`.
+`skernel.cpp`. The kernel's copies of a descriptor's header, `TRawDesHeader` and `TDesHeader`,
+keep only 32 bits of an address: widen them, and read the 64-bit layout of `TPtr` and `TPtrC`.
 
 **3.13 `kernel/` compiles, second half.**
 

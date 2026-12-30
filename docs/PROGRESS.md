@@ -10,7 +10,8 @@ The 42 tasks are in [TASKS.md](TASKS.md). Stage A, the MMU, is done.
 All code is now under `symbian/`, and originals are updated in place
 ([ADR 0027](decisions/0027-one-source-tree.md)).
 Symbian's own nanokernel tests run in QEMU, all that apply to one core.
-Next: task 3.5, message arguments.
+Messages between programs can carry 64-bit pointers.
+Next: task 3.6, text formatting.
 
 ## Phase 3 tasks
 
@@ -24,6 +25,7 @@ Next: task 3.5, message arguments.
 | 3.4b | Symbian's nanokernel tests: heap and semaphores | Done | `run.py nktest`; [log/phase-3.md](log/phase-3.md) |
 | 3.4c | Symbian's thread and fast mutex tests | Done | [ADR 0028](decisions/0028-steady-clock-for-tests.md); [log/phase-3.md](log/phase-3.md) |
 | 3.4d | Symbian's DFC and pipe tests and benchmarks; our own tests that they cover are gone | Done | [log/phase-3.md](log/phase-3.md) |
+| 3.5 | Message arguments | Done | [ADR 0029](decisions/0029-message-arguments.md); [log/phase-3.md](log/phase-3.md) |
 
 ## Phase 2 gate review
 

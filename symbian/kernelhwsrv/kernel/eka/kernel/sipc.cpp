@@ -40,8 +40,8 @@ public:
 	TInt iHandle;
 	// from RMessage2
 	TInt iFunction;
-	TInt iArgs[KMaxMessageArguments];
-	TUint32 iSpare1;
+	T_IntPtr iArgs[KMaxMessageArguments];	// NOON: was TInt
+	T_IntPtr iSpare1;	// NOON: was TUint32. A gap here would show old kernel data to the program
 	const TAny* iSessionPtr;
 #if		0
 	// not used or copied by IPC, so not required ...
@@ -52,7 +52,7 @@ public:
 
 inline RMessageU2::RMessageU2(const RMessageK& a)
 	{
-	iHandle = (TInt)&a;
+	iHandle = (TInt)(T_IntPtr)&a;	// NOON: the low half of the address; MessageK adds the rest
 	iFunction = a.iFunction;
 	if (iFunction == RMessage2::EDisConnect)
 		{
@@ -63,10 +63,10 @@ inline RMessageU2::RMessageU2(const RMessageK& a)
 		}
 	else
 		{
-		iArgs[0] = a.Arg(0);
-		iArgs[1] = a.Arg(1);
-		iArgs[2] = a.Arg(2);
-		iArgs[3] = a.Arg(3);
+		iArgs[0] = (T_IntPtr)a.Ptr(0);	// NOON: was a.Arg(0)
+		iArgs[1] = (T_IntPtr)a.Ptr(1);	// NOON: was a.Arg(1)
+		iArgs[2] = (T_IntPtr)a.Ptr(2);	// NOON: was a.Arg(2)
+		iArgs[3] = (T_IntPtr)a.Ptr(3);	// NOON: was a.Arg(3)
 		}
 	iSpare1 = 0;
 	iSessionPtr = a.iSession->iSessionCookie;
@@ -235,20 +235,20 @@ RMessageK* RMessageK::MessageK(TInt aMsgHandle, DThread* aThread)
 // Enter and leave with system locked.
 //
 	{
-	RMessageK& m = *(RMessageK*)aMsgHandle;
 	SDblQueLink lnk;
 
 	// Handle must point into kernel message chunk, and be correctly aligned
-	TInt offset = (TUint8*)&m - K::MsgInfo.iBase;
+	TInt offset = (TInt)((TUint)aMsgHandle - (TUint)(T_UintPtr)K::MsgInfo.iBase);	// NOON: was (TUint8*)&m - iBase
 	if (offset < 0 || offset+sizeof(RMessageK) > (TUint)K::MsgInfo.iMaxSize)
 		return NULL;
 	if (offset & (KMessageSize-1))
 		return NULL;
+	RMessageK& m = *(RMessageK*)(K::MsgInfo.iBase + offset);	// NOON: was *(RMessageK*)aMsgHandle, at the start
 
 	// Message must be readable, in the correct state and owned by the right process
 	if (Kern::SafeRead(&m.iServerLink, &lnk, sizeof(lnk)) != NULL
-	||  TUint32(lnk.iNext) != ~TUint32(&m)
-	||	TUint32(lnk.iPrev) != ~TUint32(aThread->iOwningProcess))
+	||  T_UintPtr(lnk.iNext) != ~T_UintPtr(&m)	// NOON: was TUint32
+	||	T_UintPtr(lnk.iPrev) != ~T_UintPtr(aThread->iOwningProcess))	// NOON: was TUint32
 		return NULL;
 
 	return &m;
@@ -310,7 +310,7 @@ TInt RMessageK::ExpandMessagePool()
 			K::MsgInfo.iCurrSize = (TUint)msgChunk->Size();
 			TUint8* top = K::MsgInfo.iBase + K::MsgInfo.iCurrSize;
 			__ASSERT_DEBUG(p < top, K::Fault(K::EMsgFreeBadPool));
-			memclr(p, top-p);
+			memclr(p, (TUint)(top-p));	// NOON: was top-p
 
 			for (first = (RMessageK*)p, k = 0; p < top; ++k)
 				{
@@ -485,13 +485,13 @@ RMessageK* RMessageK::GetNextFreeMessage(DSession* aSession)
 	}
 
 // Enter and return with system unlocked.
-void RMessageK::TMsgArgs::ReadDesHeaders(const TInt aArgsPtr[KMaxMessageArguments+1])
+void RMessageK::TMsgArgs::ReadDesHeaders(const T_IntPtr aArgsPtr[KMaxMessageArguments+1])	// NOON: was TInt
 	{
 	// Copy the args into the structure; the extra word contains the IPC flags
 	TInt i;
 	for (i = 0; i < KMaxMessageArguments; ++i)
 		iArgs[i] = *aArgsPtr++;
-	iArgFlags = *aArgsPtr & KAllIpcFlagsMask;
+	iArgFlags = (TUint)*aArgsPtr & KAllIpcFlagsMask;	// NOON: the flags are the low half of the fifth slot
 
 	TInt descFlags = AllDescriptorFlags();
 	for (i = 0; descFlags != 0; ++i, descFlags >>= TIpcArgs::KBitsPerType)
@@ -1473,7 +1473,7 @@ RMessageK* DSession::GetNextFreeMessage()
 	return m;
 	}
 
-TInt DSession::Send(TInt aHandle, TInt aFunction, const TInt* aPtr, TRequestStatus* aStatus)
+TInt DSession::Send(TInt aHandle, TInt aFunction, const T_IntPtr* aPtr, TRequestStatus* aStatus)	// NOON: was const TInt*
 //
 // Send a message to a server. Assumes aStatus
 // has already been set to KRequestPending.
@@ -1499,7 +1499,7 @@ TInt DSession::Send(TInt aHandle, TInt aFunction, const TInt* aPtr, TRequestStat
 	return session->Send(m, aFunction, aPtr ? &msgArgs : NULL, aStatus);
 	}
 
-TInt DSession::SendSync(TInt aHandle, TInt aFunction, const TInt* aPtr, TRequestStatus* aStatus)
+TInt DSession::SendSync(TInt aHandle, TInt aFunction, const T_IntPtr* aPtr, TRequestStatus* aStatus)	// NOON: was const TInt*
 //
 // Send a SYNCHRONOUS message to a server using current thread's
 // dedicated synchronous message. Assumes aStatus has already been set to KRequestPending.
@@ -1713,7 +1713,7 @@ TInt ExecHandler::SessionSend(TInt aHandle, TInt aFunction, TAny* aPtr, TRequest
 //
 	{
 	__KTRACE_OPT(KEXEC,Kern::Printf("Exec::SessionSend"));
-	return DSession::Send(aHandle, aFunction, (const TInt*)aPtr, aStatus);
+	return DSession::Send(aHandle, aFunction, (const T_IntPtr*)aPtr, aStatus);	// NOON: was (const TInt*)
 	}
 
 TInt ExecHandler::SessionSendSync(TInt aHandle, TInt aFunction, TAny* aPtr, TRequestStatus* aStatus)
@@ -1722,7 +1722,7 @@ TInt ExecHandler::SessionSendSync(TInt aHandle, TInt aFunction, TAny* aPtr, TReq
 //
 	{
 	__KTRACE_OPT(KEXEC,Kern::Printf("Exec::SessionSendSync"));
-	return DSession::SendSync(aHandle, aFunction, (const TInt*)aPtr, aStatus);
+	return DSession::SendSync(aHandle, aFunction, (const T_IntPtr*)aPtr, aStatus);	// NOON: was (const TInt*)
 	}
 
 #ifndef __MESSAGE_MACHINE_CODED__
@@ -2104,6 +2104,6 @@ void ExecHandler::MessageCompleteWithHandle(RMessageK* aMsg, TInt aHandle)
 		}
 	pO->Close(NULL);
 	K::ThreadLeaveCS();
-	RMessageK::MessageK((TInt)aMsg);
+	RMessageK::MessageK((TInt)(T_IntPtr)aMsg);	// NOON: was (TInt)aMsg
 	ExecHandler::MessageComplete(aMsg,r);
 	}

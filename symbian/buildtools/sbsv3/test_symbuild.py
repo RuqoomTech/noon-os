@@ -111,6 +111,12 @@ class ExactTest(unittest.TestCase):
         self.assertEqual(mmp.libraries, ["b.lib", "a.lib"])
         self.fails(self.HEAD + "LIBRARY a.lib\n", "unsupported keyword: LIBRARY a.lib")
 
+    def test_options(self) -> None:
+        mmp = self.read(self.HEAD + "option clang -a -b\nLINKEROPTION CLANG --c\nOPTION CLANG -d\n")
+        self.assertEqual((mmp.options, mmp.linker_options), (["-a", "-b", "-d"], ["--c"]))
+        self.fails(self.HEAD + "OPTION GCC -O3\n", "group/x.mmp:3: OPTION needs CLANG and an option: OPTION GCC -O3")
+        self.fails(self.HEAD + "LINKEROPTION CLANG\n", "LINKEROPTION needs CLANG and an option")
+
     def test_one_branch_is_taken(self) -> None:
         text = self.HEAD + (
             "#ifdef MARM\nmacro ARM\n#elif defined(X86) && !defined(GCC32)\nmacro VC\n"
@@ -154,7 +160,7 @@ class ExactTest(unittest.TestCase):
     def test_errors_name_the_file_and_line(self) -> None:
         self.fails(self.HEAD + "/* two\nlines */\nLIBRARY euser.lib\n",
                    "group/x.mmp:5: unsupported keyword: LIBRARY euser.lib")
-        self.fails('#include "y.mmh"\n', "group/y.mmh:2: unsupported keyword: OPTION", group__y_mmh="\nOPTION GCC -O3\n")
+        self.fails('#include "y.mmh"\n', "group/y.mmh:2: unsupported keyword: DEFFILE", group__y_mmh="\nDEFFILE x.def\n")
 
     def test_errors(self) -> None:
         for text, message in {

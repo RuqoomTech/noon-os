@@ -2,6 +2,28 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.5, message arguments with 64 bits.
+  - `TIpcArgs`, `RMessage2` and the kernel's `RMessageK` hold whole pointers
+    ([ADR 0029](../decisions/0029-message-arguments.md)). Changed in place: `e32cmn.h`,
+    `e32cmn.inl`, `kern_priv.h` and `kernel/sipc.cpp`.
+  - `selftest/messages.cpp` is new. It compiles Symbian's `sipc.cpp` and follows arguments from
+    `TIpcArgs` to the server's `RMessage2`. It checks descriptors, a disconnection, the spare
+    field, and which handles are refused.
+  - The build reads `OPTION CLANG` and `LINKEROPTION CLANG` in an `.mmp` file. Only the self-test
+    uses them, to leave out functions that nothing calls.
+  - The three exceptions for `e32cmn.inl` in `known-warnings.txt` are gone. `lp64.py` counts 636
+    warnings, before 665.
+  - `.gitignore` leaves out Python's `__pycache__` folders again. Since the move to `symbian/`,
+    git had shown them as new files.
+  - Check: the self-test passes 31368 checks in release and 31381 in debug; Symbian's nanokernel
+    tests pass as before. Of 27 deliberate mistakes, the compiler stopped 8 and the test 17. The
+    other two change nothing: every kernel address has the same top half, and `RMessage2` has
+    the same layout with a 32-bit spare field.
+  - Not covered: the system call itself (3.30), and a message between two programs (Phase 4).
+    The functions around the kernel stand in for the real ones in the test. Descriptors of
+    16-bit text are only compiled in user programs, so the test does not reach them.
+  - Found: `TDesHeader` keeps half of a text's address. That is now part of task 3.12.
+  - Next: task 3.6.
 - 2026-12-30 — Task 3.4d, Symbian's DFC and pipe tests and benchmarks.
   - `testdfc.cpp`, `fastbuf.cpp` and `benchmark.cpp` are updated in place. That finishes
     Symbian's nanokernel tests for one core. No fault was found in the nanokernel.

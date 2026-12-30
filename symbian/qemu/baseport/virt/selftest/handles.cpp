@@ -7,22 +7,8 @@
 
 #include "check.h"
 
-// kern_priv.h does not build yet either. What it still lacks belongs to later tasks:
-#define EXC_TRAP_CTX_SZ 1                       // a saved exception's size: task 3.29
-#include <e32def.h>
-#undef __ASSERT_COMPILE
-#define __ASSERT_COMPILE(condition)             // TRomHeader outgrew its size: task 3.8
-#pragma clang diagnostic push                   // pointers in 32 bits: tasks 3.5 and 3.11 to 3.13
-#pragma clang diagnostic ignored "-Wpointer-to-int-cast"
-#pragma clang diagnostic ignored "-Wvoid-pointer-to-int-cast"
-#pragma clang diagnostic ignored "-Wint-to-pointer-cast"
-#pragma clang diagnostic ignored "-Wint-to-void-pointer-cast"
-#pragma clang diagnostic ignored "-Wshorten-64-to-32"
-#pragma clang diagnostic ignored "-Wall"
-#pragma clang diagnostic ignored "-Wextra"
 #define DOBJECT_TEST_CODE                       // RObjectIx::Check
-#include <kernel/kern_priv.h>
-#pragma clang diagnostic pop
+#include "kernpriv.h"
 
 // --- What stands in for the kernel ---------------------------------------------------
 static int locks;                               // of the handle mutex

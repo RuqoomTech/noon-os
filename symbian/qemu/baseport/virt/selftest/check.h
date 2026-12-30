@@ -41,5 +41,6 @@ extern TInt bytes;                              // and their total size
 extern bool full;                               // set it to make every request fail
 }  // namespace heap
 
-// handles.cpp. Needs the scheduler.
+// handles.cpp and messages.cpp. Both need the scheduler.
 void TestHandles();
+void TestMessages();

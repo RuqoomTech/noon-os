@@ -43,7 +43,7 @@ be searched for by hand in each new part.
 ## Consequences
 
 - `e32cmn.inl` is on the list for now. Its 24 casts are in message arguments and arrays,
-  which Phase 3 must redesign for 64-bit.
+  which Phase 3 must redesign for 64-bit. (Gone since task 3.5: ADR 0026 and ADR 0029.)
 - C++ is compiled with `-fno-strict-aliasing`, because Symbian code often reads an object
   through another type.
 - `include/kernel/aarch64/` is created in task 1.5, not 1.4 as ADR 0011 said. The shared

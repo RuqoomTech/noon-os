@@ -3301,9 +3301,9 @@ protected:
 	/**
 	A copy of the message arguments.
 	*/
-	TInt iArgs[KMaxMessageArguments];
+	T_IntPtr iArgs[KMaxMessageArguments];	// NOON: was TInt, which cuts a 64-bit pointer
 private:
-	TInt iSpare1;
+	T_IntPtr iSpare1;	// NOON: was TInt. It fills the space before the pointer
 protected:
     /**
     @internalComponent
@@ -6487,17 +6487,17 @@ private:
 	inline static TArgType Type(TDes16*);
 #endif
 	//
-	inline static void Assign(TInt&,TNothing);
-	inline static void Assign(TInt& aArg,TInt aValue);
-	inline static void Assign(TInt& aArg,const TAny* aValue);
-	inline static void Assign(TInt& aArg,RHandleBase aValue);
-	inline static void Assign(TInt& aArg,const TDesC8* aValue);
+	inline static void Assign(T_IntPtr&,TNothing);	// NOON: was TInt&
+	inline static void Assign(T_IntPtr& aArg,TInt aValue);	// NOON: was TInt&
+	inline static void Assign(T_IntPtr& aArg,const TAny* aValue);	// NOON: was TInt&
+	inline static void Assign(T_IntPtr& aArg,RHandleBase aValue);	// NOON: was TInt&
+	inline static void Assign(T_IntPtr& aArg,const TDesC8* aValue);	// NOON: was TInt&
 #ifndef __KERNEL_MODE__
-	inline static void Assign(TInt& aArg,const TDesC16* aValue);
+	inline static void Assign(T_IntPtr& aArg,const TDesC16* aValue);	// NOON: was TInt&
 #endif
-	inline static void Assign(TInt& aArg,TDes8* aValue);
+	inline static void Assign(T_IntPtr& aArg,TDes8* aValue);	// NOON: was TInt&
 #ifndef __KERNEL_MODE__
-	inline static void Assign(TInt& aArg,TDes16* aValue);
+	inline static void Assign(T_IntPtr& aArg,TDes16* aValue);	// NOON: was TInt&
 #endif
 public:
     
@@ -6507,7 +6507,7 @@ public:
     There is no reason to access this data member directly and it should be
     considered as internal.
     */
-	TInt iArgs[KMaxMessageArguments];
+	T_IntPtr iArgs[KMaxMessageArguments];	// NOON: was TInt, which cuts a 64-bit pointer
 	
 	/**
 	The location where the flag bits describing the argument types are stored.

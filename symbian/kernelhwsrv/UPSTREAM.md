@@ -81,6 +81,7 @@ section.
 | `include/e32cmn.h`, `include/e32cmn.inl`, `include/e32std.inl` | 3.4 | `RArray<TInt>` and `RArray<TUint>` have 4-byte entries; `RPointerArray` compares whole addresses (ADR 0026) |
 | `common/array.cpp` | 3.4 | One number sort for every type; whole addresses; aligned sort buffer (ADR 0026) |
 | `include/kernel/kern_priv.h`, `kernel/objectix.cpp` | 3.4 | Handle table slots hold whole addresses (ADR 0026) |
+| `include/e32cmn.h`, `include/e32cmn.inl`, `include/kernel/kern_priv.h`, `kernel/sipc.cpp` | 3.5 | Message arguments have 64-bit slots; a kernel message has 256 bytes on AArch64 (ADR 0029) |
 | `include/nkern/nkern.h` | 1.4a | Two overloads left out on AArch64, where they would clash |
 | `nkern/nkerns.cpp` | 1.4a | Trace data and two alignment checks keep whole pointers |
 | `nkern/nkern_ext.mmh` | 1.5a | AArch64 branches, as in `nkern_int.mmh` |

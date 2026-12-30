@@ -3186,7 +3186,7 @@ Gets the first message argument as an integer value.
 @return The first message argument.
 */
 inline TInt RMessage2::Int0() const
-	{return(iArgs[0]);}
+	{return((TInt)iArgs[0]);}	// NOON: was iArgs[0]
 
 
 
@@ -3197,7 +3197,7 @@ Gets the second message argument as an integer value.
 @return The second message argument.
 */
 inline TInt RMessage2::Int1() const
-	{return(iArgs[1]);}
+	{return((TInt)iArgs[1]);}	// NOON: was iArgs[1]
 
 
 
@@ -3208,7 +3208,7 @@ Gets the third message argument as an integer value.
 @return The third message argument.
 */
 inline TInt RMessage2::Int2() const
-	{return(iArgs[2]);}
+	{return((TInt)iArgs[2]);}	// NOON: was iArgs[2]
 
 
 
@@ -3218,7 +3218,7 @@ Gets the fourth message argument as an integer value.
 @return The fourth message argument.
 */
 inline TInt RMessage2::Int3() const
-	{return(iArgs[3]);}
+	{return((TInt)iArgs[3]);}	// NOON: was iArgs[3]
 
 
 
@@ -6705,7 +6705,7 @@ Sets an argument value of TAny* type.
 */
 inline void TIpcArgs::Set(TInt aIndex,const TAny* aValue)
 	{
-	iArgs[aIndex] = (TInt)aValue;
+	iArgs[aIndex] = (T_IntPtr)aValue;	// NOON: was (TInt)
 	iFlags |= EUnspecified<<(aIndex*KBitsPerType);
 	}
 
@@ -6739,7 +6739,7 @@ Sets an argument value TDesC8* type.
 */
 inline void TIpcArgs::Set(TInt aIndex,const TDesC8* aValue)
 	{
-	iArgs[aIndex] = (TInt)aValue;
+	iArgs[aIndex] = (T_IntPtr)aValue;	// NOON: was (TInt)
 	iFlags |= EDesC8<<(aIndex*KBitsPerType);
 	}
 
@@ -6758,7 +6758,7 @@ Sets an argument value of TDesC16* type.
 */
 inline void TIpcArgs::Set(TInt aIndex,const TDesC16* aValue)
 	{
-	iArgs[aIndex] = (TInt)aValue;
+	iArgs[aIndex] = (T_IntPtr)aValue;	// NOON: was (TInt)
 	iFlags |= EDesC16<<(aIndex*KBitsPerType);
 	}
 
@@ -6777,7 +6777,7 @@ Sets an argument value of TDes8* type.
 */
 inline void TIpcArgs::Set(TInt aIndex,TDes8* aValue)
 	{
-	iArgs[aIndex] = (TInt)aValue;
+	iArgs[aIndex] = (T_IntPtr)aValue;	// NOON: was (TInt)
 	iFlags |= EDes8<<(aIndex*KBitsPerType);
 	}
 
@@ -6796,7 +6796,7 @@ Sets an argument value of TDes16* type.
 */
 inline void TIpcArgs::Set(TInt aIndex,TDes16* aValue)
 	{
-	iArgs[aIndex] = (TInt)aValue;
+	iArgs[aIndex] = (T_IntPtr)aValue;	// NOON: was (TInt)
 	iFlags |= EDes16<<(aIndex*KBitsPerType);
 	}
 
@@ -6848,25 +6848,25 @@ inline TIpcArgs::TArgType TIpcArgs::Type(TDes8*)
 inline TIpcArgs::TArgType TIpcArgs::Type(TDes16*)
 	{ return EDes16; }
 #endif
-inline void TIpcArgs::Assign(TInt&,TIpcArgs::TNothing)
+inline void TIpcArgs::Assign(T_IntPtr&,TIpcArgs::TNothing)	// NOON: was TInt&
 	{}
-inline void TIpcArgs::Assign(TInt& aArg,TInt aValue)
+inline void TIpcArgs::Assign(T_IntPtr& aArg,TInt aValue)	// NOON: was TInt&
 	{ aArg = aValue; }
-inline void TIpcArgs::Assign(TInt& aArg,const TAny* aValue)
-	{ aArg = (TInt)aValue; }
-inline void TIpcArgs::Assign(TInt& aArg,RHandleBase aValue)
+inline void TIpcArgs::Assign(T_IntPtr& aArg,const TAny* aValue)	// NOON: was TInt&
+	{ aArg = (T_IntPtr)aValue; }	// NOON: was (TInt)
+inline void TIpcArgs::Assign(T_IntPtr& aArg,RHandleBase aValue)	// NOON: was TInt&
 	{ aArg = (TInt)aValue.Handle(); }
-inline void TIpcArgs::Assign(TInt& aArg,const TDesC8* aValue)
-	{ aArg = (TInt)aValue; }
+inline void TIpcArgs::Assign(T_IntPtr& aArg,const TDesC8* aValue)	// NOON: was TInt&
+	{ aArg = (T_IntPtr)aValue; }	// NOON: was (TInt)
 #ifndef __KERNEL_MODE__
-inline void TIpcArgs::Assign(TInt& aArg,const TDesC16* aValue)
-	{ aArg = (TInt)aValue; }
+inline void TIpcArgs::Assign(T_IntPtr& aArg,const TDesC16* aValue)	// NOON: was TInt&
+	{ aArg = (T_IntPtr)aValue; }	// NOON: was (TInt)
 #endif
-inline void TIpcArgs::Assign(TInt& aArg,TDes8* aValue)
-	{ aArg = (TInt)aValue; }
+inline void TIpcArgs::Assign(T_IntPtr& aArg,TDes8* aValue)	// NOON: was TInt&
+	{ aArg = (T_IntPtr)aValue; }	// NOON: was (TInt)
 #ifndef __KERNEL_MODE__
-inline void TIpcArgs::Assign(TInt& aArg,TDes16* aValue)
-	{ aArg = (TInt)aValue; }
+inline void TIpcArgs::Assign(T_IntPtr& aArg,TDes16* aValue)	// NOON: was TInt&
+	{ aArg = (T_IntPtr)aValue; }	// NOON: was (TInt)
 #endif
 
 
