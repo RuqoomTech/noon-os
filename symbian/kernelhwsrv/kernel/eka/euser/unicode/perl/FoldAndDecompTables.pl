@@ -421,7 +421,7 @@ print "// all the decomposed and folded sequences longer than 4 bytes long.\n";
 print "\n";
 print "// Hash table mapping unicode values to indices into the other tables\n";
 print "// in use = ".$hashIndexAfterShortFoldsOnly." entries\n";
-print "const unsigned long KUnicodeToIndexHash[$HashTableSize] =\n\t{\n\t";
+print "const unsigned int KUnicodeToIndexHash[$HashTableSize] =\t// NOON: was unsigned long, which is 64 bits on AArch64\n\t{\n\t";	# NOON: was unsigned long, which is 64 bits on AArch64
 my @HashTableOutput;
 for (0..($HashTableSize - 1))
 	{

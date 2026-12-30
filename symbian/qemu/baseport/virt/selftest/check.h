@@ -1,7 +1,11 @@
 // What the files of the self-test share.
 #pragma once
 
+#ifdef __KERNEL_MODE__
 #include <aarch64.h>
+#else
+#include <e32std.h>                             // text.cpp is user code
+#endif
 
 // Counts a check, and prints it if it failed.
 void Check(bool ok, const char* what, int line);
@@ -35,6 +39,7 @@ namespace heap {
 void* Alloc(TInt size);                         // nullptr if there is no room. Not zeroed
 void* ReAlloc(void* cell, TInt size);
 void Free(void* cell);
+TInt Length(const void* cell);                   // the size that was asked for
 [[noreturn]] void Stop(const char* why, TInt number);
 extern int cells;                               // how many are in use
 extern TInt bytes;                              // and their total size
@@ -44,3 +49,6 @@ extern bool full;                               // set it to make every request 
 // handles.cpp and messages.cpp. Both need the scheduler.
 void TestHandles();
 void TestMessages();
+
+// text.cpp: user code, so the floating-point registers must be on.
+void TestText();

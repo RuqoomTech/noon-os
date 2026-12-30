@@ -251,7 +251,7 @@ Gets the length of the token starting at the specified extraction mark.
 	{
 
 	ValidateMark(aMark);
-	return (iNext-aMark.iPtr);
+	return (TInt)(iNext-aMark.iPtr);	// NOON: a distance in the text fits 32 bits
 	}
 
 
@@ -327,7 +327,7 @@ to the end of the string.
 */
 	{
 
-	return(TPtrC8(iNext,iEnd-iNext));
+	return(TPtrC8(iNext,(TInt)(iEnd-iNext)));	// NOON: a distance in the text fits 32 bits
 	}
 
 
@@ -350,7 +350,7 @@ to the end of the string.
 	{
 
 	ValidateMark(aMark);
-	return(TPtrC8(aMark.iPtr,iEnd-aMark.iPtr));
+	return(TPtrC8(aMark.iPtr,(TInt)(iEnd-aMark.iPtr)));	// NOON: a distance in the text fits 32 bits
 	}
 
 
@@ -371,7 +371,7 @@ The function assumes that the current extraction mark is valid.
 */
 	{
 	
-	return(TPtrC8(iMark.iPtr,iEnd-iMark.iPtr));
+	return(TPtrC8(iMark.iPtr,(TInt)(iEnd-iMark.iPtr)));	// NOON: a distance in the text fits 32 bits
 	}
 
 

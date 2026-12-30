@@ -27,9 +27,9 @@ inline TVersion RLocalDrive::VersionRequired() const
 inline TInt RLocalDrive::Connect(TInt aDriveNumber, TBool& aChangedFlag)
 	{ return DoCreate(KLitLocalDriveLddName,VersionRequired(),aDriveNumber,NULL,(const TDesC8*)&aChangedFlag,EOwnerProcess); }
 inline TInt RLocalDrive::Enlarge(TInt aLength)
-	{ return DoControl(EControlEnlarge, (TAny*)aLength); }
+	{ return DoControl(EControlEnlarge, (TAny*)(T_IntPtr)aLength); }	// NOON: a number, not an address
 inline TInt RLocalDrive::Reduce(TInt aPos, TInt aLength)
-	{ return DoControl(EControlReduce, (TAny*)aPos, (TAny*)aLength); }
+	{ return DoControl(EControlReduce, (TAny*)(T_IntPtr)aPos, (TAny*)(T_IntPtr)aLength); }	// NOON: a number, not an address
 inline TInt RLocalDrive::Read(TInt64 aPos, TInt aLength, const TAny* aTrg, TInt aMessageHandle, TInt aOffset, TInt aFlags)
 	{ TLocalDriveMessageData d(aPos,aLength,aTrg,aMessageHandle,aOffset,aFlags); return DoControl(EControlRead, &d); }
 inline TInt RLocalDrive::Read(TInt64 aPos, TInt aLength, const TAny* aTrg, TInt aMessageHandle, TInt anOffset)
@@ -47,7 +47,7 @@ inline TInt RLocalDrive::Caps(TDes8& anInfo)
 inline TInt RLocalDrive::Format(TInt64 aPos, TInt aLength)
 	{ TLocalDriveMessageData d(aPos,aLength,NULL,KLocalMessageHandle,0,0); return DoControl(EControlFormat, &d); }
 inline TInt RLocalDrive::ForceMediaChange(TInt aMode)
-	{ return DoControl(EControlForceMediaChange, (TAny*)aMode); }
+	{ return DoControl(EControlForceMediaChange, (TAny*)(T_IntPtr)aMode); }	// NOON: a number, not an address
 inline void RLocalDrive::NotifyChange(TRequestStatus* aStatus)
 	{ *aStatus=KRequestPending; DoControl(EControlNotifyChange, aStatus); }
 inline void RLocalDrive::NotifyChangeCancel()
@@ -65,7 +65,7 @@ inline TInt RLocalDrive::ControlIO(TInt aCommand, TDes8& aBuf, TInt aParam)
 inline TInt RLocalDrive::ControlIO(TInt aCommand, TDesC8& aBuf, TInt aParam)
 	{ TLocalDriveControlIOData d(aCommand, (TUint8*) aBuf.Ptr(), aParam, aBuf.Length()); return DoControl(EControlControlIO,&d); }
 inline TInt RLocalDrive::ControlIO(TInt aCommand, TInt aParam1, TInt aParam2)
-	{ TLocalDriveControlIOData d(aCommand,(TAny*) aParam1,(TAny*) aParam2,0); return DoControl(EControlControlIO,&d); }
+	{ TLocalDriveControlIOData d(aCommand,(TAny*)(T_IntPtr) aParam1,(TAny*)(T_IntPtr) aParam2,0); return DoControl(EControlControlIO,&d); }	// NOON: a number, not an address
 
 
 // RLocalDrive Password Control (Set/Lock/Unlock)

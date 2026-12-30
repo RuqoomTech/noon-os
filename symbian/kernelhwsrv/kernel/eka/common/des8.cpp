@@ -264,7 +264,7 @@ Searching always starts at the beginning of this descriptor's data.
 			do
 				{
 				if (p2==pEndS)
-					return (pC-pB);
+					return (TInt)(pC-pB);	// NOON: a distance in the text fits 32 bits
 				} while (*++p1==*++p2);
 			}
 		}
@@ -355,7 +355,7 @@ star:		if (pM==pP)		// star at end of pattern, always matches
 		if (c==KMatchOne)
 			{				// skip a character in the input
 			if (pM==pP)
-				return r+((r>=0) ? 0 : (pE-pLeft));
+				return r+((r>=0) ? 0 : (TInt)(pE-pLeft));	// NOON: a distance in the text fits 32 bits
 			++pB;
 			if (r<0)
 				--r;
@@ -390,7 +390,7 @@ star:		if (pM==pP)		// star at end of pattern, always matches
 					TUint cc=conv(++pm,table);
 					if (cc==KMatchAny)
 						{	// sub-match successful, back to main loop
-						r+=(r>=0 ? 0 : pB-pLeft);
+						r+=(r>=0 ? 0 : (TInt)(pB-pLeft));	// NOON: a distance in the text fits 32 bits
 						pB=pb;
 						pM=pm;
 						goto star;
@@ -401,7 +401,7 @@ star:		if (pM==pP)		// star at end of pattern, always matches
 						break;	// sub-match failed, try next input character
 					}
 				else if (pb==pE)	// end of matching pattern
-					return r+(r>=0 ? 0 : pB-pLeft);	// end of input, so have a match
+					return r+(r>=0 ? 0 : (TInt)(pB-pLeft));	// end of input, so have a match	// NOON: a distance in the text fits 32 bits
 				else
 					break;		// try next input character
 				}
@@ -544,7 +544,7 @@ use FindC() for this.
 			do
 				{
 				if (p2==pEndS)
-					return (pC-pB);
+					return (TInt)(pC-pB);	// NOON: a distance in the text fits 32 bits
 				} while (lookup(++p1,table)==lookup(++p2,table));
 			}
 		}
@@ -650,7 +650,7 @@ appropriate, and should not be used for searching strings in natural language.
 		if (pB==pE)
 			return KErrNotFound;
 		} while (table[*++pB]!=c);
-	return pB-pBuf;
+	return (TInt)(pB-pBuf);	// NOON: a distance in the text fits 32 bits
 	}
 #endif	// __KERNEL_MODE__
 
@@ -677,7 +677,7 @@ The search starts at the beginning of the data, i.e. at the leftmost position.
 		if (pB==pE)
 			return KErrNotFound;
 		} while (*++pB!=aChar);
-	return pB-pBuf;
+	return (TInt)(pB-pBuf);	// NOON: a distance in the text fits 32 bits
 	}
 #endif
 
@@ -707,7 +707,7 @@ The search starts at the rightmost position.
 			break;
 		pE--;
 		}
-	return(pE<pB ? KErrNotFound : pE-pB);
+	return(pE<pB ? KErrNotFound : (TInt)(pE-pB));	// NOON: a distance in the text fits 32 bits
 	}
 #endif
 
@@ -743,7 +743,7 @@ appropriate, and should not be used for searching strings in natural language.
 			break;
 		pE--;
 		}
-	return(pE<pB ? KErrNotFound : pE-pB);
+	return(pE<pB ? KErrNotFound : (TInt)(pE-pB));	// NOON: a distance in the text fits 32 bits
 	}
 
 EXPORT_C HBufC8 *TDesC8::Alloc() const
@@ -978,7 +978,7 @@ Data can, subsequently, be assigned into it using the assignment operators.
 */
 	{
 	__ASSERT_ALWAYS(aMaxLength>=0,Panic(ETDes8MaxLengthNegative));
-	return new(STD_CLASS::Alloc(_FOFF(HBufC8,iBuf[aMaxLength]))) HBufC8(0);
+	return new(STD_CLASS::Alloc((TInt)_FOFF(HBufC8,iBuf[aMaxLength]))) HBufC8(0);	// NOON: the size stays 32 bits
 	}
 
 EXPORT_C HBufC8 *HBufC8::NewL(TInt aMaxLength)
@@ -1057,7 +1057,7 @@ Data can, subsequently, be assigned into it using the assignment operators.
 */
 	{
 	__ASSERT_ALWAYS(aMaxLength>=0,Panic(ETDes8MaxLengthNegative));
-	return new(STD_CLASS::Alloc(_FOFF(HBufC8,iBuf[aMaxLength]))) HBufC8(aMaxLength);
+	return new(STD_CLASS::Alloc((TInt)_FOFF(HBufC8,iBuf[aMaxLength]))) HBufC8(aMaxLength);	// NOON: the size stays 32 bits
 	}
 
 EXPORT_C HBufC8 *HBufC8::NewMaxL(TInt aMaxLength)
@@ -2012,7 +2012,7 @@ characters.
 			}
 		pSrc++;
 		}
-	Delete(pDst-pBuf, pSrc-pDst);
+	Delete((TInt)(pDst-pBuf), (TInt)(pSrc-pDst));	// NOON: a distance in the text fits 32 bits
 	}
 
 EXPORT_C void TDes8::TrimLeft()
@@ -2037,7 +2037,7 @@ whitespace characters.
 			break;
 		pB++;
 		}
-	Delete(0,pB-pBuf);
+	Delete(0,(TInt)(pB-pBuf));	// NOON: a distance in the text fits 32 bits
 	}
 
 EXPORT_C void TDes8::TrimRight()
@@ -2544,7 +2544,7 @@ GLDEF_C TInt __DoConvertNum(TUint aVal, TRadix aRadix, TUint aA, TUint8*& aDest)
 			*--p = 0;
 		*--p = (TUint8)c;
 		} while (aVal);
-	TInt l = aDest - p;
+	TInt l = (TInt)(aDest - p);	// NOON: a distance in the text fits 32 bits
 	aDest = p;
 	return l;
 	}
@@ -2565,7 +2565,7 @@ GLDEF_C TInt __DoConvertNum(TUint64 aVal, TRadix aRadix, TUint aA, TUint8*& aDes
 			*--p = 0;
 		*--p = c;
 		}
-	TInt l = aDest - p;
+	TInt l = (TInt)(aDest - p);	// NOON: a distance in the text fits 32 bits
 	aDest = p;
 	return l + __DoConvertNum((TUint)aVal, aRadix, aA, aDest);
 	}
@@ -3196,7 +3196,7 @@ EXPORT_C TPtr16 TDes8::Expand()
 	TInt ml = MaxLength();
 	const TText8* s0 = Ptr();
 	const TText8* s = s0 + l;
-	__ASSERT_ALWAYS( !((ml|(TInt)s0)&1), Panic(EDes8ExpandOdd) );
+	__ASSERT_ALWAYS( !((ml|(TInt)(T_IntPtr)s0)&1), Panic(EDes8ExpandOdd) );	// NOON: only the lowest bit counts
 	SetLength(l<<1);
 	TText16* d = ((TText16*)s0) + l;
 	while (s > s0)
@@ -3218,7 +3218,7 @@ EXPORT_C void TDes8::Collapse()
 	TInt l = Length();
 	TInt ml = MaxLength();
 	TText8* d = (TText8*)Ptr();
-	__ASSERT_ALWAYS( !((l|ml|(TInt)d)&1), Panic(EDes8CollapseOdd) );
+	__ASSERT_ALWAYS( !((l|ml|(TInt)(T_IntPtr)d)&1), Panic(EDes8CollapseOdd) );	// NOON: only the lowest bit counts
 	const TText16* s = (const TText16*)d;
 	const TText16* sE = s + (l>>1);
 	while (s < sE)

@@ -720,7 +720,7 @@ TInt LocateMatchStringFolded(const TText16* aCandidateStringStart, const TText16
 				if (!cs.AtEnd())
 					continue;
 				}
-			return csSection - aCandidateStringStart;
+			return (TInt)(csSection - aCandidateStringStart);	// NOON: a distance in the text fits 32 bits
 			}
         // Because this function is using TUTF32Iterator, which means the
         // original author want to support surrogate. Take it as a defect and
@@ -753,7 +753,7 @@ TInt FindFolded(TUTF32Iterator& aCandidateString, TUTF32Iterator& aSearchTerm)
 		TUTF32Iterator savedCS = aCandidateString;
         TEndTester endTester(TEndTester::EGenuine);
         if (::ConsumeFoldedMatchWholeGraphemes(aCandidateString, aSearchTerm, endTester))
-			return savedCS.CurrentPosition() - candidateStartPosition;
+			return (TInt)(savedCS.CurrentPosition() - candidateStartPosition);	// NOON: a distance in the text fits 32 bits
 		aSearchTerm = savedST;
 		aCandidateString = savedCS;
 		aCandidateString.Next();

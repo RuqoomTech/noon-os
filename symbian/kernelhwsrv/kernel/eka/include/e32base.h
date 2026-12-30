@@ -62,11 +62,11 @@ public:
 	*/
 	inline CBase()	{}
 	IMPORT_C virtual ~CBase();
-	inline TAny* operator new(TUint aSize, TAny* aBase) __NO_THROW;
-	inline TAny* operator new(TUint aSize) __NO_THROW;
-	inline TAny* operator new(TUint aSize, TLeave);
-	inline TAny* operator new(TUint aSize, TUint aExtraSize) __NO_THROW;
-	inline TAny* operator new(TUint aSize, TLeave, TUint aExtraSize);
+	inline TAny* operator new(T_Size aSize, TAny* aBase) __NO_THROW;	// NOON: was TUint aSize
+	inline TAny* operator new(T_Size aSize) __NO_THROW;	// NOON: was TUint aSize
+	inline TAny* operator new(T_Size aSize, TLeave);	// NOON: was TUint aSize
+	inline TAny* operator new(T_Size aSize, TUint aExtraSize) __NO_THROW;	// NOON: was TUint aSize
+	inline TAny* operator new(T_Size aSize, TLeave, TUint aExtraSize);	// NOON: was TUint aSize
 	IMPORT_C static void Delete(CBase* aPtr);
 protected:
 	IMPORT_C virtual TInt Extension_(TUint aExtensionId, TAny*& a0, TAny* a1);

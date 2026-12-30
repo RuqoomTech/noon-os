@@ -165,12 +165,7 @@ INT = r"T(?:I|Ui)nt"  # TInt or TUint
 PATCHES = [
     Patch("**/*", r"^([^\n\"'/]*operator new(?:\[\])?[ \t]*\([ \t]*)TUint\b"
                   r"(?=[^\n)]*\)[ \t]*(?:__NO_THROW)?[ \t]*;?[ \t]*\r?$)",
-          r"\1T_Size", 34, "operator new must take a 64-bit size"),
-    Patch("include/e32std.h", rf"^[ \t]*inline TInt Val\({INT} ?&[^\n]*;[^\n]*$", "", 4,
-          "TLex::Val: TInt and TInt32 are now the same type"),
-    Patch("include/e32std.inl",
-          rf"^inline TInt TLex\w*::Val\({INT} ?& ?aVal[^\n]*\n(?:/\*.*?\*/\s*)?\s*\{{[^}}]*\}}", "", 4,
-          "TLex::Val: the same, where it is defined"),
+          r"\1T_Size", 18, "operator new must take a 64-bit size"),
     Patch("include/e32hashtab.h",
           rf"^TEMPLATE_SPECIALIZATION class RHashTableBase::Defaults<{INT}32\*?,[^}}]*\}};", "", 4,
           "RHashMap defaults: the same types again"),
@@ -193,7 +188,9 @@ PATCHES = [
           "text formatting reads the argument list as if it were a 32-bit pointer"),
     Patch("include/cpudefs.h", r"^#ifdef[ \t]+__CPU_AARCH64[^\n]*$",
           r"\g<0>\n#define EXC_TRAP_CTX_SZ 13", 1, "no AArch64 size for a saved exception state", False),
-    Patch("include/u32exec.h", r"^#error Unknown CPU[^\n]*$",
+    Patch("include/u32exec.h", r"^#ifndef __CPU_AARCH64\b[^\n]*$", "#if 1", 2,
+          "the system-call list is not made yet", False),
+    Patch("include/u32exec.h", r"^// NOON: no system calls yet[^\n]*$",
           "\n".join(f'#define {kind}EXEC{n}{end}(n) asm("svc 0");' for kind in ("FAST_", "SLOW_", "KFAST_", "KSLOW_")
                     for n in range(5) for end in ("", "_NR")),
           1, "no AArch64 system-call instruction", False),

@@ -251,7 +251,7 @@ Gets the length of the token starting at the specified extraction mark.
 	{
 
 	ValidateMark(aMark);
-	return (iNext-aMark.iPtr);
+	return (TInt)(iNext-aMark.iPtr);	// NOON: a distance in the text fits 32 bits
 	}
 
 
@@ -309,7 +309,7 @@ Strips any white space and extracts the next token.
 
 	SkipSpaceAndMark(mark);
 	SkipCharacters();
-	return(TPtrC16(mark.iPtr,iNext-mark.iPtr));
+	return(TPtrC16(mark.iPtr,(TInt)(iNext-mark.iPtr)));	// NOON: a distance in the text fits 32 bits
 	}
 
 
@@ -327,7 +327,7 @@ to the end of the string.
 */
 	{
 
-	return(TPtrC16(iNext,iEnd-iNext));
+	return(TPtrC16(iNext,(TInt)(iEnd-iNext)));	// NOON: a distance in the text fits 32 bits
 	}
 
 
@@ -350,7 +350,7 @@ to the end of the string.
 	{
 
 	ValidateMark(aMark);
-	return(TPtrC16(aMark.iPtr,iEnd-aMark.iPtr));
+	return(TPtrC16(aMark.iPtr,(TInt)(iEnd-aMark.iPtr)));	// NOON: a distance in the text fits 32 bits
 	}
 
 
@@ -371,7 +371,7 @@ The function assumes that the current extraction mark is valid.
 */
 	{
 
-	return(TPtrC16(iMark.iPtr,iEnd-iMark.iPtr));
+	return(TPtrC16(iMark.iPtr,(TInt)(iEnd-iMark.iPtr)));	// NOON: a distance in the text fits 32 bits
 	}
 
 

@@ -555,6 +555,17 @@ void TracingInterrupt() {
     BTraceData.iHandler = oldHandler;
 }
 
+// User code may use the floating-point registers, which are off in the kernel. No other thread
+// uses them, so a thread switch need not save them (that is task 3.38).
+void TestUserCode() {
+    constexpr TUint64 kFpen = 3 << 20;          // CPACR_EL1.FPEN: trap nothing (Arm DDI 0487)
+    TUint64 cpacr;
+    asm volatile("mrs %0, cpacr_el1" : "=r"(cpacr));
+    asm volatile("msr cpacr_el1, %0\n isb" : : "r"(cpacr | kFpen));
+    TestText();
+    asm volatile("msr cpacr_el1, %0\n isb" : : "r"(cpacr));
+}
+
 }  // namespace
 
 extern "C" void KernelMain() {
@@ -573,6 +584,7 @@ extern "C" void KernelMain() {
     TestArrays();
     TestHandles();
     TestMessages();
+    TestUserCode();
     TestTrace();
 
     virt::Print("Self-test: ");

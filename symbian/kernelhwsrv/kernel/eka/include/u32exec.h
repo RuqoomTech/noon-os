@@ -192,6 +192,10 @@
 #define KSLOW_EXEC3_NR(n)	__KDISPATCH_NR((n)|EXECUTIVE_SLOW)
 #define KSLOW_EXEC4_NR(n)	__KDISPATCH_NR((n)|EXECUTIVE_SLOW)
 
+#elif defined(__CPU_AARCH64)	// NOON:
+
+// NOON: no system calls yet. The macros, and the two lists below, come with task 3.9.
+
 #else
 #error Unknown CPU
 #endif
@@ -202,8 +206,12 @@
 class TTrap;
 #endif //__LEAVE_EQUALS_THROW__
 
+#ifndef __CPU_AARCH64	// NOON: made by the system call generator (task 3.9)
 #include <exec_enum.h>
+#endif	// NOON:
 #include <e32btrace.h>
+#ifndef __CPU_AARCH64	// NOON:
 #include <exec_user.h>
+#endif	// NOON:
 
 #endif

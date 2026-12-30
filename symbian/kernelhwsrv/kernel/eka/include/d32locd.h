@@ -422,7 +422,7 @@ public:
 		: iCommand(aCommand), iParam1(aParam1), iParam2(aParam2), iHandle(aHandle)
 		{}
 	inline TLocalDriveControlIOData(TInt aCommand, TUint8* aBuf, TInt aParam, TInt aLength)
-		: iCommand(aCommand), iParam1(aBuf), iParam2((TAny*) aParam), iHandle(aLength)
+		: iCommand(aCommand), iParam1(aBuf), iParam2((TAny*)(T_IntPtr)aParam), iHandle(aLength)	// NOON: a number, not an address
 		{}
 public:
 	TInt iCommand;

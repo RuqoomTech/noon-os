@@ -82,6 +82,12 @@ section.
 | `common/array.cpp` | 3.4 | One number sort for every type; whole addresses; aligned sort buffer (ADR 0026) |
 | `include/kernel/kern_priv.h`, `kernel/objectix.cpp` | 3.4 | Handle table slots hold whole addresses (ADR 0026) |
 | `include/e32cmn.h`, `include/e32cmn.inl`, `include/kernel/kern_priv.h`, `kernel/sipc.cpp` | 3.5 | Message arguments have 64-bit slots; a kernel message has 256 bytes on AArch64 (ADR 0029) |
+| `include/e32std.h`, `include/e32std.inl`, `include/e32base.h`, `include/e32base.inl` | 3.6a | `operator new` takes `T_Size`; `TLex::Val` for `TInt` and `TUint` left out on AArch64, where `TInt32` and `TUint32` are the same types |
+| `include/u32std.h`, `kernel/ssecure.cpp` | 3.6a | `TPlatSecDiagnostic` keeps whole addresses |
+| `include/u32exec.h` | 3.6a | AArch64 branch, without the system call list until task 3.9 (ADR 0030) |
+| `include/d32locd.h`, `include/d32locd.inl` | 3.6a | Numbers passed as pointers are widened first |
+| `common/des8.cpp`, `common/des16.cpp`, `euser/us_lex8.cpp`, `euser/us_lex16.cpp`, `euser/unicode/Compare.cpp`, `euser/unicode/CompareImp.inl` | 3.6a | Distances in a text are cut to 32 bits on purpose; alignment checks on whole addresses |
+| `euser/unicode/FoldDecomp.inl`, `euser/unicode/perl/FoldAndDecompTables.pl` | 3.6a | A table of `unsigned long` is now `unsigned int`: 16 KB, not 32 |
 | `include/nkern/nkern.h` | 1.4a | Two overloads left out on AArch64, where they would clash |
 | `nkern/nkerns.cpp` | 1.4a | Trace data and two alignment checks keep whole pointers |
 | `nkern/nkern_ext.mmh` | 1.5a | AArch64 branches, as in `nkern_int.mmh` |

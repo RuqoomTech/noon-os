@@ -268,7 +268,7 @@ void DoEmitDiagnostic(TPlatSecDiagnostic& aDiagnostic,TBool aCalledFromKernel)
 	case TPlatSecDiagnostic::ELoaderCapabilityViolation1:
 		message.AppendCapabilityCheck();
 		if(aDiagnostic.iArg1)
-			message.AppendObject(aDiagnostic.iArg1);
+			message.AppendObject((TInt)aDiagnostic.iArg1);	// NOON: a handle
 		else
 			message.Append("<global>, EKern or EFile");
 		message.Append(" can't load ");
@@ -333,12 +333,12 @@ void DoEmitDiagnostic(TPlatSecDiagnostic& aDiagnostic,TBool aCalledFromKernel)
 
 	case TPlatSecDiagnostic::EHandleCapabilityCheckFail:
 		message.AppendPolicyCheck(aDiagnostic);
-		message.AppendObject(aDiagnostic.iArg1);
+		message.AppendObject((TInt)aDiagnostic.iArg1);	// NOON: a handle
 		goto capabilityCheckFail;
 
 	case TPlatSecDiagnostic::EMessageCapabilityCheckFail:
 		message.AppendPolicyCheck(aDiagnostic);
-		message.AppendMessage(aDiagnostic.iArg1);
+		message.AppendMessage((TInt)aDiagnostic.iArg1);	// NOON: a handle
 		goto capabilityCheckFail;
 
 	case TPlatSecDiagnostic::ECreatorPolicyCheckFail:

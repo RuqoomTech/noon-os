@@ -2,6 +2,28 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.6a, Symbian's text classes as user code.
+  - The build makes libraries of user code, `TARGETTYPE lib`
+    ([ADR 0030](../decisions/0030-user-code.md)).
+  - The headers that every program includes compile for AArch64: `e32std`, `e32base`, `u32std.h`,
+    `d32locd` and `u32exec.h`, the last one without the system calls.
+  - `des8.cpp`, `des16.cpp`, `us_lex8.cpp`, `us_lex16.cpp` and the Unicode tables compile. The
+    tables were not in the plan. With them the test uses Symbian's own upper and lower case.
+  - `selftest/text.cpp` and `text.mmp` are new: searching, matching, editing, numbers, text on
+    the heap, `TLex`, characters of two 16-bit units, and `new` in all its forms.
+  - Found: three compiler settings were missing. Clang left out the test for a full heap after
+    `new`, made wide characters of 4 bytes, and called a `delete` that Symbian does not have.
+  - Found: `LocateReverseF2` in Symbian folds the text but not the character it looks for. It is
+    left as it is.
+  - Check: the self-test passes 31588 checks in release and 31602 in debug; Symbian's nanokernel
+    tests pass as before. Of 90 deliberate mistakes, the test caught 84, two of them only in the
+    debug build, and the compiler stopped 3. The other three are in code that user programs do
+    not reach.
+  - `lp64.py` counts 516 warnings, before 636.
+  - Not covered: collation, the sorting of text by a country's rules (3.11), and the kernel's own
+    build of the text classes (3.11). The heap, panics and some character functions stand in for
+    the user library's.
+  - Next: task 3.6b.
 - 2026-12-30 — Task 3.5, message arguments with 64 bits.
   - `TIpcArgs`, `RMessage2` and the kernel's `RMessageK` hold whole pointers
     ([ADR 0029](../decisions/0029-message-arguments.md)). Changed in place: `e32cmn.h`,

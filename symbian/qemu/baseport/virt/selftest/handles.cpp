@@ -71,7 +71,6 @@ TInt DObject::RequestUserHandle(DThread*, TOwnerType, TUint) { return KErrNone; 
 TInt DObject::AddToProcess(DProcess*) { return KErrNone; }
 TInt DObject::AddToProcess(DProcess*, TUint) { return KErrNone; }
 void DObject::DoAppendName(TDes&) {}
-void operator delete(void*, TUintPtr) {}        // DObject's destructor refers to it
 
 namespace {
 

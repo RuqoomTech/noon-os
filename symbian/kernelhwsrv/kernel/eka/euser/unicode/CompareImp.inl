@@ -209,7 +209,7 @@ inline const TText16* TUTF32Iterator::CurrentPosition() const
 */
 inline TInt TUTF32Iterator::Length() const
 	{
-	return iEnd - iStart;
+	return (TInt)(iEnd - iStart);	// NOON: a distance in the text fits 32 bits
 	}
 
 /**

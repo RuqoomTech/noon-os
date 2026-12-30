@@ -582,8 +582,8 @@ public:
 	inline const TDesC8* String2();
 public:
 	TType iType;
-	TInt iArg1;
-	TInt iArg2;
+	T_IntPtr iArg1;	// NOON: was TInt. It can hold an address
+	T_IntPtr iArg2;	// NOON: was TInt. It can hold an address
 	const char* iContextText;
 	TInt iContextTextLength;
 	SSecurityInfo iSecurityInfo;
@@ -613,7 +613,7 @@ inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, TInt aInt1, const SSe
 	};
 
 inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, TInt aInt, const TDesC8& aString, const SCapabilitySet& aCaps)
-	: iType(aType), iArg1(aInt), iArg2((TInt)&aString), iContextText(0)
+	: iType(aType), iArg1(aInt), iArg2((T_IntPtr)&aString), iContextText(0)	// NOON: was (TInt)
 	{
 	iSecurityInfo.iSecureId = 0;
 	iSecurityInfo.iVendorId = 0;
@@ -621,7 +621,7 @@ inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, TInt aInt, const TDes
 	};
 
 inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, const TDesC8& aString1, const TDesC8& aString2, const SCapabilitySet& aCaps)
-	: iType(aType), iArg1((TInt)&aString1), iArg2((TInt)&aString2), iContextText(0)
+	: iType(aType), iArg1((T_IntPtr)&aString1), iArg2((T_IntPtr)&aString2), iContextText(0)	// NOON: was (TInt)
 	{
 	iSecurityInfo.iSecureId = 0;
 	iSecurityInfo.iVendorId = 0;

@@ -76,8 +76,14 @@ A server reads one as a 32-bit number or as a whole pointer
 ([ADR 0029](decisions/0029-message-arguments.md)).
 Check: sizes and offsets are fixed by compile-time checks; pointers survive a round trip.
 
-**3.6 Text formatting.** The user library reads its arguments by hand (`euser/us_des.cpp`):
-use `va_arg`, as the kernel already does. Both print whole addresses.
+**3.6a Text classes as user code.** Done: the build makes libraries of user code, the headers
+that every program includes compile, and Symbian's descriptors and `TLex` run in the self-test
+([ADR 0030](decisions/0030-user-code.md)).
+Check: self-test of the 8-bit and the 16-bit classes.
+
+**3.6b Text formatting.** The user library reads its arguments by hand (`euser/us_des.cpp`):
+use `va_arg`, as the kernel already does. Both print whole addresses. Turning a decimal number
+into text is 3.36; here the test checks that the right value arrives.
 Check: self-test for every format letter, with more arguments than fit in registers.
 
 **3.7 The heap (decide).** Alignment of 8 or 16 bytes, and block sizes of 32 or 64 bits.
@@ -98,16 +104,17 @@ Check: the same calls, numbers and flags as `genexec.pl` gives.
 `memmodel.mmp`, with the flexible memory model, and lists what does not compile.
 Check: a count of files that compile, compared in CI.
 
-**3.11 `common/` and `klib/` compile.** 261 warnings, many of them in the heap's checking
-macros.
+**3.11 `common/` and `klib/` compile.** 171 warnings, many of them in the heap's checking
+macros. The text classes (`des8.cpp`, `des16.cpp`) already compile as user code. Collation, the
+sorting of text by a country's rules, is still to do: `euser/unicode/collate.cpp` has 4 warnings.
 
-**3.12 `kernel/` compiles, first half.** 165 warnings in all, and the silent bugs in
+**3.12 `kernel/` compiles, first half.** 143 warnings in all, and the silent bugs in
 `skernel.cpp`. The kernel's copies of a descriptor's header, `TRawDesHeader` and `TDesHeader`,
 keep only 32 bits of an address: widen them, and read the 64-bit layout of `TPtr` and `TPtrC`.
 
 **3.13 `kernel/` compiles, second half.**
 
-**3.14 The memory model compiles, first half.** 93 warnings, the masks in `mvalloc.cpp`, and
+**3.14 The memory model compiles, first half.** 95 warnings, the masks in `mvalloc.cpp`, and
 the new constants from 3.1.
 
 **3.15 The memory model compiles, second half.**
@@ -199,7 +206,7 @@ Check: it dies with `KERN-EXEC 3`, and the kernel goes on.
 
 ## Stage G — The user library
 
-**3.35 `euser` compiles, first half.** 49,888 lines in all, with 89 warnings.
+**3.35 `euser` compiles, first half.** 49,888 lines in all, with 75 warnings.
 
 **3.36 `euser` compiles, second half.** `cbase`, `maths` and `unicode` with it.
 Check for both: as for 3.11 to 3.15.

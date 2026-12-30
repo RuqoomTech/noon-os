@@ -1171,12 +1171,20 @@ public:
 	IMPORT_C TInt Val(TInt16& aVal);
 	IMPORT_C TInt Val(TInt32& aVal);
 	IMPORT_C TInt Val(TInt64& aVal);
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, so the version above serves both (ADR 0013)
 	inline TInt Val(TInt& aVal);
+#endif	// NOON:
 	IMPORT_C TInt Val(TUint8& aVal,TRadix aRadix);
 	IMPORT_C TInt Val(TUint16& aVal,TRadix aRadix);
+#ifdef __AARCH64__	// NOON: TUint32 is TUint there, so this version serves both
+	IMPORT_C TInt Val(TUint32& aVal,TRadix aRadix=EDecimal);	// NOON:
+#else	// NOON:
 	IMPORT_C TInt Val(TUint32& aVal,TRadix aRadix);
+#endif	// NOON:
 	IMPORT_C TInt Val(TInt64& aVal, TRadix aRadix);
+#ifndef __AARCH64__	// NOON:
 	inline TInt Val(TUint& aVal,TRadix aRadix=EDecimal);
+#endif	// NOON:
 	IMPORT_C TInt BoundedVal(TInt32& aVal,TInt aLimit);
 	IMPORT_C TInt BoundedVal(TInt64& aVal, const TInt64& aLimit);
 	IMPORT_C TInt BoundedVal(TUint32& aVal,TRadix aRadix,TUint aLimit);
@@ -1301,13 +1309,21 @@ public:
 	IMPORT_C TInt Val(TInt16& aVal);
 	IMPORT_C TInt Val(TInt32& aVal);
 	IMPORT_C TInt Val(TInt64& aVal);
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, so the version above serves both (ADR 0013)
 	inline TInt Val(TInt& aVal);
+#endif	// NOON:
 	IMPORT_C TInt Val(TUint8& aVal,TRadix aRadix);
 	IMPORT_C TInt Val(TUint16& aVal,TRadix aRadix);
+#ifdef __AARCH64__	// NOON: TUint32 is TUint there, so this version serves both
+	IMPORT_C TInt Val(TUint32& aVal,TRadix aRadix=EDecimal);	// NOON:
+#else	// NOON:
 	IMPORT_C TInt Val(TUint32& aVal,TRadix aRadix);
+#endif	// NOON:
 	IMPORT_C TInt Val(TInt64& aVal, TRadix aRadix);
 //	inline TInt Val(TInt64& aVal, TRadix aRadix) {return Val(aVal,aRadix);}
+#ifndef __AARCH64__	// NOON:
 	inline TInt Val(TUint& aVal,TRadix aRadix=EDecimal);
+#endif	// NOON:
 	IMPORT_C TInt BoundedVal(TInt32& aVal,TInt aLimit);
 	IMPORT_C TInt BoundedVal(TInt64& aVal, const TInt64& aLimit);
 	IMPORT_C TInt BoundedVal(TUint32& aVal,TRadix aRadix,TUint aLimit);
@@ -5194,18 +5210,18 @@ protected:
 @publishedAll
 @released
 */
-inline TAny* operator new(TUint aSize, TLeave);
+inline TAny* operator new(T_Size aSize, TLeave);	// NOON: was TUint aSize
 /**
 @publishedAll
 @released
 */
-inline TAny* operator new(TUint aSize, TLeave, TUint aExtraSize);
+inline TAny* operator new(T_Size aSize, TLeave, TUint aExtraSize);	// NOON: was TUint aSize
 #if !defined(__VC32__) || defined (__MSVCDOTNET__)
 /**
 @publishedAll
 @released
 */
-inline TAny* operator new[](TUint aSize, TLeave);
+inline TAny* operator new[](T_Size aSize, TLeave);	// NOON: was TUint aSize
 #endif
 
 

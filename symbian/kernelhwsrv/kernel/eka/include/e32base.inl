@@ -16,7 +16,7 @@
 //
 
 // Class CBase
-inline TAny* CBase::operator new(TUint aSize, TAny* aBase) __NO_THROW
+inline TAny* CBase::operator new(T_Size aSize, TAny* aBase) __NO_THROW	// NOON: was TUint aSize
 /**
 Initialises the object to binary zeroes.
 
@@ -28,12 +28,12 @@ Initialises the object to binary zeroes.
 
 @return A pointer to the base address.
 */
-	{ Mem::FillZ(aBase, aSize); return aBase; }
+	{ Mem::FillZ(aBase, (TInt)aSize); return aBase; }	// NOON: the heap's sizes stay 32 bits
 
 
 
 
-inline TAny* CBase::operator new(TUint aSize) __NO_THROW
+inline TAny* CBase::operator new(T_Size aSize) __NO_THROW	// NOON: was TUint aSize
 /**
 Allocates the object from the heap and then initialises its contents
 to binary zeroes.
@@ -45,12 +45,12 @@ to binary zeroes.
 @return      A pointer to the allocated object; NULL if memory could not
              be allocated.
 */
-	{ return User::AllocZ(aSize); }
+	{ return User::AllocZ((TInt)aSize); }	// NOON: the heap's sizes stay 32 bits
 
 
 
 
-inline TAny* CBase::operator new(TUint aSize, TLeave)
+inline TAny* CBase::operator new(T_Size aSize, TLeave)	// NOON: was TUint aSize
 /**
 Allocates the object from the heap and then initialises its contents
 to binary zeroes.
@@ -62,12 +62,12 @@ to binary zeroes.
 @return       A pointer to the allocated object; the TLeave parameter indicates
               that the operation leaves if allocation fails with out-of-memory.
 */
-	{ return User::AllocZL(aSize); }
+	{ return User::AllocZL((TInt)aSize); }	// NOON: the heap's sizes stay 32 bits
 
 
 
 
-inline TAny* CBase::operator new(TUint aSize, TUint aExtraSize) __NO_THROW
+inline TAny* CBase::operator new(T_Size aSize, TUint aExtraSize) __NO_THROW	// NOON: was TUint aSize
 /**
 Allocates the object from the heap and then initialises its contents
 to binary zeroes.
@@ -83,12 +83,12 @@ Use of this overload is rare.
 @return      A pointer to the allocated object; NULL if memory could not
              be allocated.
 */
-	{ return User::AllocZ(aSize + aExtraSize); }
+	{ return User::AllocZ((TInt)aSize + aExtraSize); }	// NOON: the heap's sizes stay 32 bits
 
 
 
 
-inline TAny* CBase::operator new(TUint aSize, TLeave, TUint aExtraSize)
+inline TAny* CBase::operator new(T_Size aSize, TLeave, TUint aExtraSize)	// NOON: was TUint aSize
 /**
 Allocates the object from the heap and then initialises its contents
 to binary zeroes.
@@ -104,7 +104,7 @@ Use of this overload is rare.
 @return      A pointer to the allocated object; the TLeave parameter indicates
               that the operation leaves if allocation fails with out-of-memory.
 */
-	{ return User::AllocZL(aSize + aExtraSize); }
+	{ return User::AllocZL((TInt)aSize + aExtraSize); }	// NOON: the heap's sizes stay 32 bits
 
 
 

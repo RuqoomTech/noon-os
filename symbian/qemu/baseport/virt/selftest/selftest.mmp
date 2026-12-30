@@ -1,5 +1,6 @@
 // Checks of the nanokernel on QEMU's virt board (tasks 2.1, 2.3 to 2.6), of the memory map
-// (tasks 3.1 to 3.3), and of Symbian's arrays, handle table (task 3.4) and messages (task 3.5).
+// (tasks 3.1 to 3.3), of Symbian's arrays, handle table (task 3.4) and messages (task 3.5),
+// and of its text classes (task 3.6a), which are user code and come from text.mmp.
 
 #define STANDALONE_NANOKERNEL
 macro			__STANDALONE_NANOKERNEL__
@@ -28,4 +29,4 @@ systeminclude	../../../../kernelhwsrv/kernel/eka/include/memmodel/epoc/flexible
 option			CLANG -ffunction-sections
 linkeroption	CLANG --gc-sections
 
-staticlibrary	VariantTarget(nk_exe,lib) VariantTarget(nkern,lib)
+staticlibrary	VariantTarget(nk_exe,lib) VariantTarget(nkern,lib) VariantTarget(text,lib)

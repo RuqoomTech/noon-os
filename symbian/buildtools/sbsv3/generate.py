@@ -4,9 +4,9 @@
 Reads the board's bld.inf, the .mmp files it lists and the .mmh files they include, and
 writes out/<board>/build.ninja. Anything it does not understand stops it with an error.
 
-TARGETTYPE klib makes a library. TARGETTYPE exe makes a program, linked with the board's
-<board>.ld and with the whole of each STATICLIBRARY, so that a missing function always
-shows (ADR 0014).
+TARGETTYPE klib makes a library of kernel code, and lib one of user code. TARGETTYPE exe
+makes a program of kernel code, linked with the board's <board>.ld and with the whole of
+each STATICLIBRARY, so that a missing function always shows (ADR 0014).
 
 Usage, from anywhere:
     py -3 symbian/buildtools/sbsv3/generate.py                  # stops if a source is missing
@@ -49,7 +49,6 @@ COMMON_FLAGS = [
     "-mcpu=cortex-a55",  # ADR 0010
     "-ffreestanding",
     "-nostdlibinc",  # never pick up the PC's own headers
-    "-mgeneral-regs-only",  # floating-point registers may trap in the kernel
     "-mstrict-align",  # unaligned accesses fault (ADR 0024)
     "-O2",
     "-g",
@@ -60,12 +59,17 @@ COMMON_FLAGS = [
     "-D__GCC32__",
     "-D__AARCH64__",
 ]
+# Kernel code leaves the floating-point registers alone: they belong to the thread that runs.
+KERNEL_FLAGS = ["-mgeneral-regs-only"]
+USER_FLAGS = ["-D_UNICODE"]  # Symbian's TDesC, TLex and _L are the 16-bit ones in user code
 # The debug build adds Symbian's assertions and trace records. The code is optimised the
 # same way in both, so that a fault shows up in both.
 VARIANT_FLAGS = {"release": ["-DNDEBUG"], "debug": ["-D_DEBUG"]}
 CXX_FLAGS = [
     "-std=gnu++98",
     "-fms-extensions",
+    "-fcheck-new",  # Symbian's operator new may return NULL: then run no constructor (ADR 0030)
+    "-fshort-wchar",  # L"..." holds 16-bit characters: _L and _LIT divide its size by 2
     "-fno-exceptions",
     "-fno-rtti",
     "-fno-strict-aliasing",  # Symbian code reads and writes objects through other types
@@ -82,9 +86,11 @@ CXX_FLAGS = [
 ]
 # Where our own C++ files are: every folder of boards. The later -std wins.
 OWN_CODE = ("symbian/qemu/",)
-OWN_CXX_FLAGS = ["-std=gnu++17", "-Wextra", "-Werror"]
+# Symbian has no operator delete that takes a size, which C++14 and later would call.
+OWN_CXX_FLAGS = ["-std=gnu++17", "-fno-sized-deallocation", "-Wextra", "-Werror"]
 PREINCLUDE = "epoc32/include/gcc.h"  # Symbian's header for GCC, included before every C++ file
-TARGET_TYPES = ("klib", "exe")
+LIBRARY_TYPES = ("klib", "lib")
+TARGET_TYPES = (*LIBRARY_TYPES, "exe")
 RULES = {".cpp": "cxx", ".s": "as"}  # by lower-case extension
 
 
@@ -165,11 +171,11 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
             if not exists and folder not in plan.missing_folders:
                 plan.missing_folders.append(folder)
 
-    made = {lib.target for lib in plan.libs if lib.targettype == "klib"}
+    made = {lib.target for lib in plan.libs if lib.targettype in LIBRARY_TYPES}
     for mmp in plan.libs:
-        if mmp.targettype == "klib" and mmp.libraries:
+        if mmp.targettype in LIBRARY_TYPES and mmp.libraries:
             raise BuildFileError(f"{mmp.path}: a library cannot have a STATICLIBRARY")
-        if mmp.targettype == "klib" and mmp.linker_options:
+        if mmp.targettype in LIBRARY_TYPES and mmp.linker_options:
             raise BuildFileError(f"{mmp.path}: a library cannot have a LINKEROPTION")
         for library in mmp.libraries:
             if library not in made:
@@ -235,7 +241,8 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
     ready: list[str] = []
     for lib in plan.libs:
         name = PurePosixPath(lib.path).stem
-        flags = [f"-D{macro}" for macro in lib.macros]
+        flags = list(USER_FLAGS if lib.targettype == "lib" else KERNEL_FLAGS)
+        flags += [f"-D{macro}" for macro in lib.macros]
         for folder in lib.user:
             flags += ["-iquote", built(folder)]
         flags += [f"-I{built(folder)}" for folder in lib.system]
@@ -252,7 +259,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
             own = f" {command(*extra)}" if extra else ""
             lines += [f"build {esc(obj)}: {rule} {esc(source)}{needs} || headers", f"  flags = ${name}_flags" + own]
         target = esc(f"{out}/{lib.target}")
-        if lib.targettype == "klib":
+        if lib.targettype in LIBRARY_TYPES:
             lines.append(f"build {target}: ar " + " $\n    ".join(objects))
         else:
             libraries = " ".join(esc(f"{out}/{library}") for library in lib.libraries)

@@ -1,0 +1,22 @@
+// Symbian's text classes, built as user code for the self-test (task 3.6a).
+
+#include <variant.mmh>
+
+target			VariantTarget(text,lib)
+targettype		lib
+
+sourcepath		.
+source			text.cpp
+sourcepath		../../../../kernelhwsrv/kernel/eka/common
+source			des8.cpp des16.cpp
+sourcepath		../../../../kernelhwsrv/kernel/eka/euser
+source			us_lex8.cpp us_lex16.cpp
+sourcepath		../../../../kernelhwsrv/kernel/eka/euser/unicode
+source			unicode.cpp unitable.cpp Compare.cpp
+
+userinclude		../../../../kernelhwsrv/kernel/eka/euser
+userinclude		../../../../kernelhwsrv/kernel/eka/common
+userinclude		../../../../kernelhwsrv/kernel/eka/euser/unicode
+systeminclude	/epoc32/include /epoc32/include/platform
+
+option			CLANG -ffunction-sections

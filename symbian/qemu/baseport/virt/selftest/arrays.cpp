@@ -110,6 +110,10 @@ void Free(void* cell) {
     }
 }
 
+TInt Length(const void* cell) {
+    return (static_cast<const Header*>(cell) - 1)->size;
+}
+
 void* ReAlloc(void* cell, TInt size) {
     if (cell == nullptr) {
         return Alloc(size);
@@ -132,6 +136,10 @@ void* ReAlloc(void* cell, TInt size) {
 }
 
 }  // namespace heap
+
+void operator delete(TAny* cell) __NO_THROW {
+    heap::Free(cell);
+}
 
 namespace {
 

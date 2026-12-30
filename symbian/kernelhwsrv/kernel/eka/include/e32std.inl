@@ -16,13 +16,13 @@
 //
 
 // Global leaving operator new
-inline TAny* operator new(TUint aSize, TLeave)
-	{return User::AllocL(aSize);}
-inline TAny* operator new(TUint aSize, TLeave, TUint aExtraSize)
-	{return User::AllocL(aSize + aExtraSize);}
+inline TAny* operator new(T_Size aSize, TLeave)	// NOON: was TUint aSize
+	{return User::AllocL((TInt)aSize);}	// NOON: the heap's sizes stay 32 bits
+inline TAny* operator new(T_Size aSize, TLeave, TUint aExtraSize)	// NOON: was TUint aSize
+	{return User::AllocL((TInt)aSize + aExtraSize);}	// NOON: the heap's sizes stay 32 bits
 #if !defined(__VC32__) || defined (__MSVCDOTNET__)
-inline TAny* operator new[](TUint aSize, TLeave)
-	{return User::AllocL(aSize);}
+inline TAny* operator new[](T_Size aSize, TLeave)	// NOON: was TUint aSize
+	{return User::AllocL((TInt)aSize);}	// NOON: the heap's sizes stay 32 bits
 #endif
 
 
@@ -2198,7 +2198,7 @@ position and the extraction mark.
 
 @return Length of the token.
 */
-	{return(iNext-iMark.iPtr);}
+	{return((TInt)(iNext-iMark.iPtr));}	// NOON: a distance in the text fits 32 bits
 
 
 
@@ -2209,11 +2209,12 @@ Gets the offset of the extraction mark from the start of the string.
 
 @return The offset of the extraction mark.
 */
-    {return(iMark.iPtr-iBuf);}
+    {return((TInt)(iMark.iPtr-iBuf));}	// NOON: a distance in the text fits 32 bits
 
 
 
 
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and TUint32 is TUint (ADR 0013)
 inline TInt TLex8::Val(TInt &aVal)
 /**
 Parses the string to extract a signed integer.
@@ -2248,6 +2249,7 @@ Parses the string to extract an unsigned integer, using the specified radix.
         members are left unaltered.
 */
 	{return(Val((TUint32&)aVal,aRadix));}
+#endif	// NOON:
 
 
 
@@ -2413,7 +2415,7 @@ position and the extraction mark.
 
 @return Length of the token.
 */
-	{return(iNext-iMark.iPtr);}
+	{return((TInt)(iNext-iMark.iPtr));}	// NOON: a distance in the text fits 32 bits
 
 
 
@@ -2424,11 +2426,12 @@ Gets the offset of the extraction mark from the start of the string.
 
 @return The offset of the extraction mark.
 */
-    {return(iMark.iPtr-iBuf);}
+    {return((TInt)(iMark.iPtr-iBuf));}	// NOON: a distance in the text fits 32 bits
 
 
 
 
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and TUint32 is TUint (ADR 0013)
 inline TInt TLex16::Val(TInt &aVal)
 /**
 Parses the string to extract a signed integer.
@@ -2463,6 +2466,7 @@ Parses the string to extract an unsigned integer, using the specified radix.
         members are left unaltered.
 */
 	{return(Val((TUint32&)aVal,aRadix));}
+#endif	// NOON:
 
 
 

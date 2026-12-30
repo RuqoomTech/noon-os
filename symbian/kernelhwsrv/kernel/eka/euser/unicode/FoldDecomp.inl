@@ -73,7 +73,7 @@
 
 // Hash table mapping unicode values to indices into the other tables
 // in use = 2597 entries
-const unsigned long KUnicodeToIndexHash[4096] =
+const unsigned int KUnicodeToIndexHash[4096] =	// NOON: was unsigned long, which is 64 bits on AArch64
 	{
 	0x4a702000, 0x4a802001, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x8212fa1b, 0x00000000,
 	0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x7eb2f9d2, 0x00000000, 0x00000000, 0x00000000,

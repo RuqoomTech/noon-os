@@ -80,7 +80,7 @@ class NanokernelTest(unittest.TestCase):
     def test_ninja_file_lists_every_source_and_ninja_accepts_it(self) -> None:
         plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
         self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
-                                                             "_virt_selftest.elf", "_virt_crash.elf",
+                                                             "_virt_text.lib", "_virt_selftest.elf", "_virt_crash.elf",
                                                              "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf"])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
@@ -94,7 +94,7 @@ class NanokernelTest(unittest.TestCase):
                                  cwd=REPO, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         for lib in plan.libs:
-            rule = "ar" if lib.targettype == "klib" else "ld"
+            rule = "ar" if lib.targettype in generate.LIBRARY_TYPES else "ld"
             self.assertIn(f"out/test/{lib.target}: {rule}", run.stdout)
 
     def test_only_our_own_code_is_cpp17(self) -> None:
@@ -126,7 +126,8 @@ class WarningTest(unittest.TestCase):
         test.write_text(self.HEAD + code, encoding="utf-8")
         top = self.root / "epoc32/include"
         return subprocess.run(
-            [str(self.clang), *generate.COMMON_FLAGS, *generate.VARIANT_FLAGS["debug"], *generate.CXX_FLAGS,
+            [str(self.clang), *generate.COMMON_FLAGS, *generate.KERNEL_FLAGS, *generate.VARIANT_FLAGS["debug"],
+             *generate.CXX_FLAGS,
              "-D__KERNEL_MODE__", "-include", str(self.root / generate.PREINCLUDE),
              f"-I{top}", f"-I{top}/platform", "-fsyntax-only", str(test)],
             cwd=REPO, capture_output=True, text=True)
@@ -215,6 +216,17 @@ class SmallTreeTest(unittest.TestCase):
         self.assertEqual(re.findall(r"^  options = .*$", text, re.M), ["  options = --gc-sections"])
         self.assertIn("p/board/start.S.o | board/board.ld\n  libs = \n  options = --gc-sections\n", text)
 
+    def test_user_code_has_its_own_flags(self) -> None:
+        self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\nu\n")
+        self.write("board/u.mmp", "TARGET u.lib\nTARGETTYPE lib\nSOURCE u.cpp\n")
+        self.write("board/u.cpp", "")
+        text = generate.ninja_text(self.plan(), TOOLS)
+        kernel, user = re.findall(r"^\w_flags = (.*)$", text, re.M)
+        self.assertEqual(("-mgeneral-regs-only" in kernel, "-D_UNICODE" in kernel), (True, False))
+        self.assertEqual(("-mgeneral-regs-only" in user, "-D_UNICODE" in user), (False, True))
+        self.assertEqual(text.count("-mgeneral-regs-only"), 1)  # not in the rules, which serve both
+        self.assertIn("build out/b/u.lib: ar out/b/obj/u/board/u.cpp.o\n", text)
+
     def test_link_errors(self) -> None:
         self.add_program("STATICLIBRARY y.lib")
         self.fails("board/p.mmp: no .mmp makes y.lib")
@@ -223,10 +235,11 @@ class SmallTreeTest(unittest.TestCase):
         (self.root / "board/board.ld").unlink()
         self.write("board/p.mmp", "TARGET p.elf\nTARGETTYPE exe\nSOURCE main.cpp\n")
         self.fails("no linker script board/board.ld")
-        self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cpp\nSTATICLIBRARY z.lib\n")
-        self.fails("a library cannot have a STATICLIBRARY")
-        self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cpp\nLINKEROPTION CLANG --z\n")
-        self.fails("a library cannot have a LINKEROPTION")
+        for kind in ("klib", "lib"):
+            self.write("kern/x.mmp", f"TARGET x.lib\nTARGETTYPE {kind}\nSOURCE a.cpp\nSTATICLIBRARY z.lib\n")
+            self.fails("a library cannot have a STATICLIBRARY")
+            self.write("kern/x.mmp", f"TARGET x.lib\nTARGETTYPE {kind}\nSOURCE a.cpp\nLINKEROPTION CLANG --z\n")
+            self.fails("a library cannot have a LINKEROPTION")
 
     def test_missing_files_are_listed_and_left_out_of_ready(self) -> None:
         (self.root / "kern/b.S").unlink()

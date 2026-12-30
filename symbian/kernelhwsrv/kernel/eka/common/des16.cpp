@@ -25,7 +25,7 @@
 #include "CompareImp.h"
 
 
-#define __CHECK_ALIGNMENT(p,c) __ASSERT_DEBUG(!(TUint(p)&1),Des16Panic(c))
+#define __CHECK_ALIGNMENT(p,c) __ASSERT_DEBUG(!(T_UintPtr(p)&1),Des16Panic(c))	// NOON: was TUint(p)
 
 enum TDes16Panic
 	{
@@ -69,7 +69,7 @@ inline TInt StringLength(const TUint16* aPtr)
 	const TUint16* p = aPtr;
 	while (*p)
 		++p;
-	return p-aPtr;
+	return (TInt)(p-aPtr);	// NOON: a distance in the text fits 32 bits
 	}
 #endif
 
@@ -507,7 +507,7 @@ EXPORT_C TInt TDesC16::Find(const TUint16 *pS,TInt aLenS) const
 			do
 				{
 				if (p2==pEndS)
-					return (pC-pB);
+					return (TInt)(pC-pB);	// NOON: a distance in the text fits 32 bits
 				} while (*++p1==*++p2);
 			}
 		}
@@ -746,7 +746,7 @@ inline TUint conv(const TUint16* aStr,const TText *aConv, const TUnicodeDataSet*
 
 #ifdef _UNICODE
 	if (aConv)
-		return TUnicode(*aStr).Fold((TInt)aConv, aCharDataSet);
+		return TUnicode(*aStr).Fold((TInt)(T_IntPtr)aConv, aCharDataSet);	// NOON: aConv is a small number, not an address
 	else
 		return *aStr;
 #else
@@ -758,7 +758,7 @@ inline TUint conv(const TUint16* aStr,const TText *aConv, const TUnicodeDataSet*
 inline TUint lookup(const TUint16* aStr,const TText *aConv)
 	{
 #ifdef _UNICODE
-	return TUnicode(*aStr).Fold((TInt)aConv,GetLocaleCharSet()->iCharDataSet);
+	return TUnicode(*aStr).Fold((TInt)(T_IntPtr)aConv,GetLocaleCharSet()->iCharDataSet);	// NOON: aConv is a small number, not an address
 #else
 	TUint c=*aStr;
 	return c<0x100 ? aConv[c] : c;
@@ -769,7 +769,7 @@ inline TUint lookup(const TUint16* aStr,const TText *aConv)
 // aChar can be over 0xFFFF.
 inline TUint lookup2(const TUint aChar, const TText *aConv)
 	{
-	return TUnicode(aChar).Fold((TInt)aConv, GetLocaleCharSet()->iCharDataSet);
+	return TUnicode(aChar).Fold((TInt)(T_IntPtr)aConv, GetLocaleCharSet()->iCharDataSet);	// NOON: aConv is a small number, not an address
 	}
 
 TInt DoMatch16(const TDesC16 &aLeftD,const TDesC16 &aRightD,TMatchType aType)
@@ -819,7 +819,7 @@ star:		if (pM==pP)		// star at end of pattern, always matches
 		if (c==KMatchOne)
 			{				// skip a character in the input
 			if (pM==pP)
-				return r+((r>=0) ? 0 : (pE-pLeft));
+				return r+((r>=0) ? 0 : (TInt)(pE-pLeft));	// NOON: a distance in the text fits 32 bits
 			++pB;
 			if (r<0)
 				--r;
@@ -854,7 +854,7 @@ star:		if (pM==pP)		// star at end of pattern, always matches
 					TUint cc=conv(++pm,table, charDataSet);
 					if (cc==KMatchAny)
 						{	// sub-match successful, back to main loop
-						r+=(r>=0 ? 0 : pB-pLeft);
+						r+=(r>=0 ? 0 : (TInt)(pB-pLeft));	// NOON: a distance in the text fits 32 bits
 						pB=pb;
 						pM=pm;
 						goto star;
@@ -865,7 +865,7 @@ star:		if (pM==pP)		// star at end of pattern, always matches
 						break;	// sub-match failed, try next input character
 					}
 				else if (pb==pE)	// end of matching pattern
-					return r+(r>=0 ? 0 : pB-pLeft);	// end of input, so have a match
+					return r+(r>=0 ? 0 : (TInt)(pB-pLeft));	// end of input, so have a match	// NOON: a distance in the text fits 32 bits
 				else
 					break;		// try next input character
 				}
@@ -1109,7 +1109,7 @@ position.
 		if (pB==pE)
 			return KErrNotFound;
 		} while (TUint(*++pB)!=aChar);
-	return pB-pBuf;
+	return (TInt)(pB-pBuf);	// NOON: a distance in the text fits 32 bits
 	}
 #endif
 
@@ -1135,7 +1135,7 @@ LOCAL_C TInt DoLocateF16(const TDesC16& aDes,TUint aChar)
 		if (pB==pE)
 			return KErrNotFound;
 		} while (lookup(++pB,table)!=aChar);
-	return pB-pBuf;
+	return (TInt)(pB-pBuf);	// NOON: a distance in the text fits 32 bits
 	}
 
 EXPORT_C TInt TDesC16::LocateF(TChar aChar) const
@@ -1187,7 +1187,7 @@ The search starts at the rightmost position.
 			break;
 		pE--;
 		}
-	return(pE<pB ? KErrNotFound : pE-pB);
+	return(pE<pB ? KErrNotFound : (TInt)(pE-pB));	// NOON: a distance in the text fits 32 bits
 	}
 #endif
 
@@ -1221,7 +1221,7 @@ appropriate, and should not be used for searching strings in natural language.
 			break;
 		pE--;
 		}
-	return(pE<pB ? KErrNotFound : pE-pB);
+	return(pE<pB ? KErrNotFound : (TInt)(pE-pB));	// NOON: a distance in the text fits 32 bits
 	}
 
 EXPORT_C HBufC16 *TDesC16::Alloc() const
@@ -1464,7 +1464,7 @@ TInt ProceedMultiCharacters(const TText16* aStart, const TText16* aEnd,
 			{
 			return status;
 			}
-		aOutInt16Position = (next - aStart);
+		aOutInt16Position = (TInt)(next - aStart);	// NOON: a distance in the text fits 32 bits
 		++aOutCharacterPosition;
 		}
 	return status;
@@ -1525,7 +1525,7 @@ position.
 			return status;
 		if (currentChar == aChar)
 			return int16Index;
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		}
 	}
 
@@ -1552,7 +1552,7 @@ LOCAL_C TInt DoLocateF16_2(const TDesC16& aDes, TUint aChar)
             break;
 		if (lookup2(currentChar, table) == aChar)
 			return int16Index;
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		}
 	return status;
 	}
@@ -1661,7 +1661,7 @@ The search starts at the rightmost position.
 		status = ::RecedeOneCharacter(start, start+int16Index, newEnd, currentChar);
 		if (status != KErrNone)
 		    return status;
-		int16Index = (newEnd - start);
+		int16Index = (TInt)(newEnd - start);	// NOON: a distance in the text fits 32 bits
 		if (currentChar == aChar)
 			return int16Index;
 		}
@@ -1700,7 +1700,7 @@ appropriate, and should not be used for searching strings in natural language.
 		status = ::RecedeOneCharacter(start, start+int16Index, newEnd, currentChar);
 		if (status != KErrNone)
 		    return status;
-		int16Index = (newEnd - start);
+		int16Index = (TInt)(newEnd - start);	// NOON: a distance in the text fits 32 bits
 		TCharF c(currentChar);
 		if (c == aChar)
 		    return int16Index;
@@ -1712,7 +1712,7 @@ inline TUint conv2(TUint aChar, const TText *aConv, const TUnicodeDataSet* aChar
 // If aConv is not NULL then convert the character.
 	{
 	if (aConv)
-		return TUnicode(aChar).Fold((TInt)aConv, aCharDataSet);
+		return TUnicode(aChar).Fold((TInt)(T_IntPtr)aConv, aCharDataSet);	// NOON: aConv is a small number, not an address
 	else
 		return aChar;
 	}
@@ -1812,7 +1812,7 @@ star:		if (pM==pP)		// star at end of pattern, always matches
 		if (c==KMatchOne)
 			{				// skip a character in the input
 			if (pM==pP)
-				return r+((r>=0) ? 0 : (pE-pLeft));
+				return r+((r>=0) ? 0 : (TInt)(pE-pLeft));	// NOON: a distance in the text fits 32 bits
 			TUint dummyC;
 			pB2 = pB + 1;
 			status = ::ProceedOneCharacter(pB+1, pE+1, newStart, dummyC);
@@ -1873,7 +1873,7 @@ star:		if (pM==pP)		// star at end of pattern, always matches
 					cc = conv2(cc, table, charDataSet);
 					if (cc==KMatchAny)
 						{	// sub-match successful, back to main loop
-						r+=(r>=0 ? 0 : pB2-pLeft);
+						r+=(r>=0 ? 0 : (TInt)(pB2-pLeft));	// NOON: a distance in the text fits 32 bits
 						pB=pb;
 						pM=pm;
 						goto star;
@@ -1890,7 +1890,7 @@ star:		if (pM==pP)		// star at end of pattern, always matches
 					}
 				else if (pb==pE)	// end of matching pattern
 					{
-					return r+(r>=0 ? 0 : pB2-pLeft);	// end of input, so have a match
+					return r+(r>=0 ? 0 : (TInt)(pB2-pLeft));	// end of input, so have a match	// NOON: a distance in the text fits 32 bits
 					}
 				else
 					break;		// try next input character
@@ -2012,7 +2012,7 @@ Data can, subsequently, be assigned into it using the assignment operators.
 */
 	{
 	__ASSERT_ALWAYS(aMaxLength>=0,Panic(ETDes16MaxLengthNegative));
-	return new(STD_CLASS::Alloc(_FOFF(HBufC16,iBuf[aMaxLength]))) HBufC16(0);
+	return new(STD_CLASS::Alloc((TInt)_FOFF(HBufC16,iBuf[aMaxLength]))) HBufC16(0);	// NOON: the size stays 32 bits
 	}
 
 EXPORT_C HBufC16 *HBufC16::NewL(TInt aMaxLength)
@@ -2091,7 +2091,7 @@ Data can, subsequently, be assigned into it using the assignment operators.
 */
 	{
 	__ASSERT_ALWAYS(aMaxLength>=0,Panic(ETDes16MaxLengthNegative));
-	return new(STD_CLASS::Alloc(_FOFF(HBufC16,iBuf[aMaxLength]))) HBufC16(aMaxLength);
+	return new(STD_CLASS::Alloc((TInt)_FOFF(HBufC16,iBuf[aMaxLength]))) HBufC16(aMaxLength);	// NOON: the size stays 32 bits
 	}
 
 EXPORT_C HBufC16 *HBufC16::NewMaxL(TInt aMaxLength)
@@ -3009,7 +3009,7 @@ characters.
 			}
 		pSrc++;
 		}
-	Delete(pDst-pBuf, pSrc-pDst);
+	Delete((TInt)(pDst-pBuf), (TInt)(pSrc-pDst));	// NOON: a distance in the text fits 32 bits
 	}
 
 EXPORT_C void TDes16::TrimLeft()
@@ -3034,7 +3034,7 @@ of the whitespace characters.
 			break;
 		pB++;
 		}
-	Delete(0,pB-pBuf);
+	Delete(0,(TInt)(pB-pBuf));	// NOON: a distance in the text fits 32 bits
 	}
 
 EXPORT_C void TDes16::TrimRight()
@@ -3500,7 +3500,7 @@ upper case.
 
 void TDes16::DoPadAppendNum(TInt l, TInt aW, const TUint8* p)
 	{
-	__ASSERT_DEBUG( ((l|(TInt)p)&1)==0, Panic(EDes16PadAppendBadAlign));
+	__ASSERT_DEBUG( ((l|(TInt)(T_IntPtr)p)&1)==0, Panic(EDes16PadAppendBadAlign));	// NOON: only the lowest bit counts
 	l>>=1;
 	if (aW<=0)
 		{
@@ -4372,7 +4372,7 @@ language.
 			{
 			start[int16Index] = (TText16)c;
 			}
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		}
 	}
 
@@ -4411,7 +4411,7 @@ Performs collation on the content of this descriptor.
 			{
 			start[int16Index] = (TText16)c;
 			}
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		}
 	}
 
@@ -4452,7 +4452,7 @@ Conversion is implemented as appropriate to the current locale.
 			{
 			start[int16Index] = (TText16)c;
 			}
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		}
 	}
 
@@ -4493,7 +4493,7 @@ Conversion is implemented as appropriate to the current locale.
 			{
 			start[int16Index] = (TText16)c;
 			}
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		}
 	}
 
@@ -4532,7 +4532,7 @@ Capitalisation is implemented as appropriate to the current locale.
 		{
 		start[0] = (TText16)c;
 		}
-	int16Index = (next - start);
+	int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 	
 	// following characters: lower case
 	FOREVER
@@ -4552,7 +4552,7 @@ Capitalisation is implemented as appropriate to the current locale.
 			{
 			start[int16Index] = (TText16)c;
 			}
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		}
 	}
 
@@ -4599,7 +4599,7 @@ language.
 		__ASSERT_ALWAYS(status != KErrCorruptSurrogateFound, Panic(ECorruptSurrogateFound));
 		if (status == KErrNotFound)
 			break;
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		TCharF c(currentChar);
 		if (TChar::IsSupplementary(c))
 			{
@@ -4655,7 +4655,7 @@ The length of this descriptor is set to reflect the new data.
 		__ASSERT_ALWAYS(status != KErrCorruptSurrogateFound, Panic(ECorruptSurrogateFound));
 		if (status == KErrNotFound)
 			break;
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		TChar c = User::Collate(currentChar);
 		if (TChar::IsSupplementary(c))
 			{
@@ -4713,7 +4713,7 @@ Conversion to lower case is implemented as appropriate to the current locale.
 		__ASSERT_ALWAYS(status != KErrCorruptSurrogateFound, Panic(ECorruptSurrogateFound));
 		if (status == KErrNotFound)
 			break;
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		TCharLC c(currentChar);
 		if (TChar::IsSupplementary(c))
 			{
@@ -4771,7 +4771,7 @@ Conversion to upper case is implemented as appropriate to the current locale.
 		__ASSERT_ALWAYS(status != KErrCorruptSurrogateFound, Panic(ECorruptSurrogateFound));
 		if (status == KErrNotFound)
 			break;
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		TCharUC c(currentChar);
 		if (TChar::IsSupplementary(c))
 			{
@@ -4827,7 +4827,7 @@ Capitalisation is implemented as appropriate to the current locale.
 	// first character: title case
 	status = ::ProceedOneCharacter(start, end, next, currentChar);
 	__ASSERT_ALWAYS(status != KErrCorruptSurrogateFound, Panic(ECorruptSurrogateFound));
-	int16Index = (next - start);
+	int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 	TChar c(currentChar);
 	c.TitleCase();
 	if (TChar::IsSupplementary(c))
@@ -4851,7 +4851,7 @@ Capitalisation is implemented as appropriate to the current locale.
 		__ASSERT_ALWAYS(status != KErrCorruptSurrogateFound, Panic(ECorruptSurrogateFound));
 		if (status == KErrNotFound)
 			break;
-		int16Index = (next - start);
+		int16Index = (TInt)(next - start);	// NOON: a distance in the text fits 32 bits
 		TCharLC c(currentChar);
 		if (TChar::IsSupplementary(c))
 			{
