@@ -124,6 +124,20 @@ TInt WaitFreePipe<T>::Write(const T& aIn)
 	}
 
 
+// NOON: with one core, the threads take turns by timeslice, or a writer that finds the pipe full
+// would never let the reader run. The pipe is small, so that it does fill in one timeslice.
+#ifdef __SMP__	// NOON:
+const TInt KPipeSize = 1024;	// NOON:
+const TInt KPipeTimeslice = -1;	// NOON:
+const TUint32 KPipeMeasure = 131072;	// NOON:
+const TUint32 KPipeWrites = 0x01000000u;	// NOON:
+#else	// NOON:
+const TInt KPipeSize = 32;	// NOON:
+const TInt KPipeTimeslice = 1;	// NOON:
+const TUint32 KPipeMeasure = 4096;	// NOON:
+const TUint32 KPipeWrites = 65536;	// NOON:
+#endif	// NOON:
+
 struct SPipeTest
 	{
 	WaitFreePipe<TUint32>* iPipe;
@@ -135,6 +149,8 @@ struct SPipeTest
 	volatile TUint32 iReadTime;
 	volatile TUint32 iWriteTime;
 	volatile TBool iStop;
+	TUint32 iFull;	// NOON: how often the writer found the pipe full
+	TUint32 iWaited;	// NOON: how often the reader found it empty
 	};
 
 void PipeWriterThread(TAny* aPtr)
@@ -150,7 +166,10 @@ void PipeWriterThread(TAny* aPtr)
 		do	{
 			r = a.iPipe->Write(x);
 			if (r != KErrNone)
+				{	// NOON:
+				++a.iFull;	// NOON:
 				fcfspin(2*a.iWriteTime);
+				}	// NOON:
 			} while (r != KErrNone);
 		++a.iTotalWrites;
 		++a.iWrites;
@@ -159,6 +178,7 @@ void PipeWriterThread(TAny* aPtr)
 		TUint32 time = random(seed) % a.iWriteTime;
 		fcfspin(time);
 		}
+	a.iPipe->Write(random(seqs));	// NOON: a reader that still waits would wait for ever
 	}
 
 void PipeReaderThread(TAny* aPtr)
@@ -183,6 +203,7 @@ void PipeReaderThread(TAny* aPtr)
 			continue;
 			}
 		TUint32 w = a.iPipe->Waits();
+		a.iWaited += w;	// NOON:
 		TUint32 wr = (w<<4)/a.iMeasure;
 		TEST_PRINT3("%d waits out of %d (wr=%d)", w, a.iMeasure, wr);
 		TUint32 rt = a.iReadTime;
@@ -236,26 +257,32 @@ void PipeReaderThread(TAny* aPtr)
 
 void DoPipeTest()
 	{
+	TEST_PRINT("Testing wait-free pipe...");	// NOON:
 	SPipeTest a;
 	memclr(&a, sizeof(a));
-	a.iPipe = WaitFreePipe<TUint32>::New(1024);
+	a.iPipe = WaitFreePipe<TUint32>::New(KPipeSize);	// NOON: was 1024
 	TEST_OOM(a.iPipe);
-	a.iMeasure = 131072;
+	a.iMeasure = KPipeMeasure;	// NOON: was 131072
 	a.iReadTime = 1024;
 	a.iWriteTime = 1024;
 
 	NFastSemaphore exitSem(0);
-	NThread* reader = CreateThreadSignalOnExit("Reader", &PipeReaderThread, 11, &a, 0, -1, &exitSem, 0);
+	NThread* reader = CreateThreadSignalOnExit("Reader", &PipeReaderThread, 11, &a, 0, KPipeTimeslice, &exitSem, 0);	// NOON: was -1
 	TEST_OOM(reader);
-	NThread* writer = CreateThreadSignalOnExit("Writer", &PipeWriterThread, 11, &a, 0, -1, &exitSem, 1);
+	NThread* writer = CreateThreadSignalOnExit("Writer", &PipeWriterThread, 11, &a, 0, KPipeTimeslice, &exitSem, 1);	// NOON: was -1
 	TEST_OOM(writer);
 
-	while (a.iTotalWrites < 0x01000000u)
-		NKern::Sleep(1000);
+	while (a.iTotalWrites < KPipeWrites)	// NOON: was 0x01000000u
+		NKern::Sleep(100);	// NOON: was 1000
 	a.iStop = TRUE;
 
 	NKern::FSWait(&exitSem);
 	NKern::FSWait(&exitSem);
+	TEST_PRINT3("%d values read, %d waits for data, %d times full", (TInt)a.iTotalReads, a.iWaited, a.iFull);	// NOON:
+#ifndef __SMP__	// NOON:
+	TEST_RESULT(a.iWaited > 0 && a.iFull > 0, "Pipe never empty or never full");	// NOON:
+#endif	// NOON:
+	delete a.iPipe;	// NOON: it was never freed
 	}
 
 void TestWaitFreePipe()

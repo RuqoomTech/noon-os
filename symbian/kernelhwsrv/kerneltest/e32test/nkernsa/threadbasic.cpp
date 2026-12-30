@@ -1443,6 +1443,104 @@ void ThreadGroupTest1(TInt aCount, TBool aJoin, TBool aMigrate, TBool aReJoin)
 	}
 #endif
 
+// NOON: tests for one core that Symbian did not have: a raised priority takes effect at once, killing
+// a thread and releasing a mutex are one step, and a thread that has waited gets a new timeslice.
+#ifndef __SMP__
+struct SOneCoreTest
+	{
+	NFastMutex iMutex;
+	volatile TBool iStarted;
+	volatile TBool iGotMutex;
+	volatile TUint32 iSliceStart;
+	volatile TUint32 iSliceEnd;
+	};
+
+void OneCoreStartThread(TAny* a)
+	{
+	((SOneCoreTest*)a)->iStarted = TRUE;
+	}
+
+void OneCoreMutexThread(TAny* a)
+	{
+	SOneCoreTest& test = *(SOneCoreTest*)a;
+	test.iStarted = TRUE;
+	NKern::FMWait(&test.iMutex);
+	test.iGotMutex = TRUE;
+	NKern::FMSignal(&test.iMutex);
+	}
+
+// Uses most of its timeslice, waits, then measures how long it runs before the other thread's turn.
+void OneCoreSliceThread(TAny* a)
+	{
+	SOneCoreTest& test = *(SOneCoreTest*)a;
+	TUint32 gap = __microseconds_to_norm_fast_counter(500);
+	WaitForTick();
+	nfcfspin(__microseconds_to_norm_fast_counter(3500));
+	NKern::Sleep(1);
+	TUint32 last = norm_fast_counter();
+	test.iSliceStart = last;
+	FOREVER
+		{
+		TUint32 now = norm_fast_counter();
+		if (now - last > gap)
+			break;
+		last = now;
+		}
+	test.iSliceEnd = last;
+	}
+
+void OneCoreBusyThread(TAny* a)
+	{
+	SOneCoreTest& test = *(SOneCoreTest*)a;
+	while (!test.iSliceEnd)
+		{}
+	}
+
+void OneCoreTests()
+	{
+	TEST_PRINT("Testing priority, kill and timeslice on one core");
+	NFastSemaphore xs(0);
+	SOneCoreTest test;
+	memclr((TAny*)&test, sizeof(test));
+	TInt pri = NKern::CurrentThread()->iPriority;
+
+	NThread* t = CreateUnresumedThreadSignalOnExit("Raise", &OneCoreStartThread, pri-1, &test, 0, -1, &xs, 0);
+	TEST_OOM(t);
+	NKern::ThreadResume(t);
+	TEST_RESULT(!test.iStarted, "Ran before its turn");
+	NKern::ThreadSetPriority(t, pri+1);
+	TEST_RESULT(test.iStarted, "Raised priority had no effect");
+	NKern::FSWait(&xs);
+
+	test.iStarted = FALSE;
+	t = CreateUnresumedThreadSignalOnExit("KillFM", &OneCoreMutexThread, pri+1, &test, 0, -1, &xs, 0);
+	TEST_OOM(t);
+	NKern::FMWait(&test.iMutex);
+	NKern::ThreadResume(t);
+	TEST_RESULT(test.iStarted && !test.iGotMutex, "Did not wait for the mutex");
+	NKern::ThreadKill(t, &test.iMutex);
+	TEST_RESULT(!NKern::HeldFastMutex(), "Mutex not released");
+	NKern::FSWait(&xs);
+	TEST_RESULT(!test.iGotMutex, "Mutex released before the kill");
+
+	TInt timeslice = __microseconds_to_timeslice_ticks(5000);
+	t = CreateUnresumedThreadSignalOnExit("Slice", &OneCoreSliceThread, pri-1, &test, 0, timeslice, &xs, 0);
+	TEST_OOM(t);
+	NThread* t2 = CreateUnresumedThreadSignalOnExit("Busy", &OneCoreBusyThread, pri-1, &test, 0, timeslice, &xs, 0);
+	TEST_OOM(t2);
+	NKern::ThreadResume(t);
+	NKern::ThreadResume(t2);
+	NKern::FSWait(&xs);
+	NKern::FSWait(&xs);
+	// It starts at a tick, just after the kernel has woken it.
+	TUint32 slice = test.iSliceEnd - test.iSliceStart;
+	TUint32 ts = __microseconds_to_norm_fast_counter(5000);
+	TUint32 delta = __microseconds_to_norm_fast_counter(100);
+	TEST_PRINT1("Timeslice after waiting: %d", slice);
+	TEST_RESULT(RANGE_CHECK(ts-delta, slice, ts+delta), "No new timeslice after waiting");
+	}
+#endif	// NOON: end of the tests for one core
+
 void BasicThreadTests()
 	{
 	BasicThreadTest1();
@@ -1458,5 +1556,7 @@ void BasicThreadTests()
 	ThreadGroupTest1(3,1,FALSE,FALSE);
 	ThreadGroupTest1(3,1,TRUE,FALSE);
 	ThreadGroupTest1(3,1,TRUE,TRUE);
+#else	// NOON:
+	OneCoreTests();	// NOON:
 #endif
 	}

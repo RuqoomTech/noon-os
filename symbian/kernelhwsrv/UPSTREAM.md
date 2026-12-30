@@ -90,14 +90,17 @@ section.
 
 | File in `kerneltest/e32test/nkernsa/` | Task | Change |
 | --- | --- | --- |
-| `nktest_lib.mmp` | 3.4b, 3.4c | AArch64 branch; files that are not ported yet are left out there |
-| `main.cpp` | 3.4b, 3.4c | Runs only the ported tests on AArch64; prints how many checks failed |
+| `nktest_lib.mmp` | 3.4b to 3.4d | AArch64 branch, without `diag.cpp` |
+| `main.cpp` | 3.4b to 3.4d | Tests the heap first; prints how many checks failed |
 | `utils.h`, `testutils.cpp` | 3.4b | The `TEST_RESULT` macros count checks and failures |
 | `nkutils.cpp` | 3.4b | Whole address for the thread's name. Fixes `WaitWithTimeout`, which returned the result of an earlier wait when it did not have to wait |
 | `tlsf.cpp` | 3.4b | Whole addresses; smallest block of 32 bytes on 64-bit; the board gives the heap on AArch64; new `TestMemoryAllocator` |
 | `kprintf.cpp` | 3.4b | Whole addresses; no ROM header on AArch64; the print buffer is aligned, as trace data must be |
 | `init.cpp`, `fastsem.cpp` | 3.4b | Whole addresses |
-| `threadbasic.cpp` | 3.4c | Whole addresses. With one core: timeslices are measured from a tick, no waiting while holding a fast mutex, no checks that need a second core or an inherited priority number |
+| `threadbasic.cpp` | 3.4c, 3.4d | New `OneCoreTests`. Whole addresses. With one core: timeslices are measured from a tick, no waiting while holding a fast mutex, no checks that need a second core or an inherited priority number |
+| `testdfc.cpp` | 3.4d | Whole addresses; a wrong order of DFCs counts as a failure; a wait reads its value every time; with one core, the kernel is unlocked after `RawAdd` from a thread |
+| `fastbuf.cpp` | 3.4d | The reader cannot wait for ever at the end; the pipe is freed. With one core: timeslices, a small pipe, fewer values |
+| `benchmark.cpp` | 3.4d | The compiler cannot remove the loop that is timed |
 | `fastmutex.cpp` | 3.4c | Whole addresses. With one core: no wait for a thread that does not exist, a random delay before each interruption, fewer rounds, no tests that move a thread to another core |
 
 New files, by Noon OS:
@@ -113,4 +116,4 @@ New files, by Noon OS:
 | `nkern/aarch64/ncsched.cpp`, `ncsched.S` | 1.5a, 2.1, 2.4, 2.6, 2.7 | Interrupts off and on, kernel lock, start and end of an interrupt, thread switch (ADR 0021) |
 | `nkern/aarch64/vectors.S` | 2.2, 2.4, 2.7 | Exception vectors (ADR 0017), interrupt entry (ADR 0019) |
 | `common/aarch64/atomics.cpp` | 1.5a, 2.1, 3.2, 3.4, 3.4b | Atomic and bit functions |
-| `../../kerneltest/e32test/nkernsa/aarch64/aarch64utils.cpp` | 3.4b, 3.4c | What the nanokernel tests need from the processor |
+| `../../kerneltest/e32test/nkernsa/aarch64/aarch64utils.cpp` | 3.4b to 3.4d | What the nanokernel tests need from the processor |

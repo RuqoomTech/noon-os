@@ -2,6 +2,27 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.4d, Symbian's DFC and pipe tests and benchmarks.
+  - `testdfc.cpp`, `fastbuf.cpp` and `benchmark.cpp` are updated in place. That finishes
+    Symbian's nanokernel tests for one core. No fault was found in the nanokernel.
+  - Faults in the tests, now fixed. A wrong order of DFCs was printed but not counted as a
+    failure. One wait read a value only once, because it was not `volatile`. The compiler removed
+    the loop of the first benchmark, which then never ended. The pipe's reader could wait for
+    ever at the end.
+  - On one core: the pipe's threads take turns by timeslice, the pipe has 32 entries and carries
+    about 65,000 values, so that it fills and empties often. After `RawAdd` from a thread, the
+    test unlocks the kernel: only the kernel for several cores promises to run the DFC at once.
+  - The benchmarks check nothing. With the clock of ADR 0028 they count instructions, 16 ns for
+    each; `run.py nktest --show` prints them.
+  - `OneCoreTests` in `threadbasic.cpp` is new and closes the three gaps of 3.4c.
+  - Our self-test lost what these tests cover: two mutex checks, the kill tests and one DFC
+    check.
+  - Check: 173109 checks pass in release and 187916 in debug; the self-test has 31293 and 31306.
+    All 25 deliberate mistakes were caught, 9 of them mistakes that the removed checks were for.
+  - Not covered: Symbian's DFC stress test, which needs the kernel for several cores. The tests
+    for spin locks, tied events and interrupts between cores are built, but do nothing on one
+    core. `diag.cpp`, a crash debugger, is left out.
+  - Next: task 3.5.
 - 2026-12-30 — Task 3.4c, Symbian's thread and fast mutex tests.
   - `threadbasic.cpp` and `fastmutex.cpp` are updated in place and run in `run.py nktest`.
     No fault was found in the nanokernel.

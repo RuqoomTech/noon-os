@@ -99,9 +99,8 @@ Three libraries. The board's own `nktest.mmp` linked them, and it is not in the 
 | Compiler helpers, in `nktest_lib` | none | `common/arm/cgcchelp.cpp` and `cgcchelp.cia` (GCC), or `common/arm/armcchlp.cpp` and `armcchlp.cia` (RVCT) | none | none | none |
 | Test program | `init.cpp`, `kprintf.cpp`, `tlsf.cpp`, `nkutils.cpp`, `diag.cpp`, `main.cpp`, `testutils.cpp`, `threadbasic.cpp`, `fastsem.cpp`, `fastmutex.cpp`, `debug.cpp`, `testipi.cpp`, `testdfc.cpp`, `fastbuf.cpp`, `benchmark.cpp`, `rwspinlock.cpp`, `tiedevents.cpp` | `arm/armutils.cpp`, `arm/armutils.cia` | `x86/x86utils.cpp`, `x86/x86utils.cia` | stops with "Not yet implemented" | `aarch64/aarch64utils.cpp` |
 
-On AArch64 the test program builds only `init.cpp`, `kprintf.cpp`, `tlsf.cpp`, `nkutils.cpp`,
-`main.cpp`, `testutils.cpp`, `fastsem.cpp`,
-`threadbasic.cpp`, `fastmutex.cpp` and `debug.cpp` so far. The rest is task 3.4d.
+On AArch64 the test program builds all of them except `diag.cpp`, a crash debugger that reads
+commands from the serial port.
 
 x86 `nctimer.cpp` and `ncutilf.cia`, and win32 `nctimer.cpp`, contain no code.
 
@@ -723,7 +722,7 @@ test program and `TRomHeader` remain.
   its low bits. `nkern/dfcs.cpp` line 459 swaps a pointer, and is right once the pointer
   atomics are.
 - The test program has more, mostly in `tlsf.cpp` (its memory allocator), `testdfc.cpp`
-  and `kprintf.cpp`. Fixed since task 3.4b in the files built so far.
+  and `kprintf.cpp`. Fixed in tasks 3.4b to 3.4d.
 - `sizeof(TRomHeader)` changes, so its check in `e32rom.h` fails.
 
 ## How this was checked

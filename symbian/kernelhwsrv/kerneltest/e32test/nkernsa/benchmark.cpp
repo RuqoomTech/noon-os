@@ -229,8 +229,9 @@ TUint32 Ps(TUint64 x)
 	return (TUint32)x;
 	}
 
-TUint64 Iterate(PFV f, TUint32 aCount)
+TUint64 Iterate(PFV aF, TUint32 aCount)	// NOON: was f
 	{
+	PFV volatile f = aF;	// NOON: or the compiler removes the loop around an empty function
 	TUint64 initial = fast_counter();
 	do	{
 		(*f)();
@@ -318,6 +319,7 @@ TUint32 DoDfcTest(TInt aPri, TInt aCpu, TBool aReply=TRUE)
 
 void BenchmarkTests()
 	{
+	TEST_PRINT("Benchmarks...");	// NOON:
 	TUint64 fcf = fast_counter_freq();
 	Threshold = (TUint32)fcf;
 	if (Threshold > 10000000u)

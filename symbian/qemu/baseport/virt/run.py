@@ -196,10 +196,18 @@ def check_output(program: str, text: str) -> str | None:
 # What Symbian's tests must say, in this order. "0:" is the number of the core.
 NKTEST_PARTS = [
     "Testing Memory Allocator...",
+    "Benchmarks...",
+    "Testing wait-free pipe...",
     "Testing Fast Semaphores...",
     "Testing all thread priorities without timeslice",
     "Kill an unresumed thread",
     "Testing miscellaneous thread operations",
+    "Testing priority, kill and timeslice on one core",
+    "Testing DFCs...",
+    "DFCTest1",
+    "DFCTest2",
+    "IDFCTest1",
+    "IdleDFCTest2",
     "Testing Fast Mutexes...",
     "Testing non-contention case",
     "Testing mutual exclusion",

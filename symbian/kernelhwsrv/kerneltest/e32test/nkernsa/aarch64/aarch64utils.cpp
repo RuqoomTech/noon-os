@@ -110,6 +110,17 @@ static TAny* Allocate(T_Size aSize)
 	return aSize > (T_Size)KMaxTInt ? 0 : malloc((TUint32)aSize);
 	}
 
+// Completes a request, unless someone else has done so already. As in arm/armutils.cia.
+void RequestComplete(NThread* aThread, NRequestStatus*& aStatus, TInt aValue)
+	{
+	NRequestStatus* status = (NRequestStatus*)__e32_atomic_swp_ord_ptr(&aStatus, 0);
+	if (status)
+		{
+		*(volatile NRequestStatus*)status = aValue;
+		NKern::ThreadRequestSignal(aThread);
+		}
+	}
+
 TAny* operator new(T_Size aSize) __NO_THROW
 	{
 	return Allocate(aSize);

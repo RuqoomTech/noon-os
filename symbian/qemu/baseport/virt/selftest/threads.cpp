@@ -332,48 +332,11 @@ void TestWakeUp() {
 // --- Fast mutexes --------------------------------------------------------------------
 NFastMutex mutex;
 
-void MutexThread(TAny*) {
-    Log('b');
-    NKern::FMWait(&mutex);
-    Log('d');
-    NKern::FMSignal(&mutex);
-    Log('e');
-}
-
 void LogThread(TAny* parameter) {
     Log(static_cast<char>(reinterpret_cast<TUintPtr>(parameter)));
 }
 
-void HoldThread(TAny*) {                        // keeps the mutex past its timeslice
-    NKern::FMWait(&mutex);
-    NKern::ThreadResume(Slot(1));               // of the same priority, so it must wait
-    WaitForTicks(4);
-    Log('a');
-    NKern::FMSignal(&mutex);
-    Log('c');
-}
-
 void TestMutex() {
-    // The holder is the least important thread, but the first one waits for it. The second
-    // must not come in between.
-    exits = 0;
-    NKern::FMWait(&mutex);
-    Log('a');
-    ResumeBoth(Create(0, MutexThread, 20), Create(1, LogThread, 10, Number('f')));
-    Log('c');
-    NKern::FMSignal(&mutex);
-    Log('g');
-    CHECK(Order("abcdefg"));
-    CHECK(WaitForExits(2));
-    CHECK(!mutex.iHoldingThread && !mutex.iWaiting);
-
-    // A timeslice that ends inside the mutex counts when the mutex is free.
-    exits = 0;
-    Create(1, LogThread, 10, Number('b'), 1);
-    NKern::ThreadResume(Create(0, HoldThread, 10, nullptr, 1));
-    CHECK(WaitForExits(2));
-    CHECK(Order("abc"));
-
     // A thread that may not run while someone holds the system lock.
     exits = 0;
     NKern::LockSystem();
@@ -402,58 +365,6 @@ void TestMutex() {
     NKern::FMSignal(&mutex);
 }
 
-// --- Killing threads -----------------------------------------------------------------
-void WaitThread(TAny*) {
-    Log('a');
-    NKern::FSWait(&semaphores[0]);
-    Log('x');
-}
-
-void KillThread(TAny*) {
-    Log('b');
-    NKern::ThreadKill(Slot(0));
-    Log('c');
-}
-
-void KilledHolderThread(TAny*) {
-    NKern::FMWait(&mutex);
-    Log('a');
-    NKern::ThreadResume(Slot(1));
-    Log('d');
-    NKern::FMSignal(&mutex);
-    Log('x');
-}
-
-void TestKill() {
-    // Before it ran.
-    exits = 0;
-    NThread* const next = Create(0, LogThread, 10, Number('x'));
-    NKern::ThreadKill(next);
-    CHECK(WaitForExits(1));
-    CHECK(lastExited == next);
-    CHECK(next->iNState == NThread::EDead);
-    CHECK(Order(""));
-
-    // While it waits.
-    exits = 0;
-    Create(0, WaitThread, 10);
-    semaphores[0].Reset();
-    NKern::FSSetOwner(&semaphores[0], next);
-    NKern::ThreadResume(next);
-    NKern::ThreadKill(next);
-    CHECK(WaitForExits(1));
-    CHECK(Order("a"));
-    CHECK(semaphores[0].iCount == 0);
-
-    // While it holds a mutex: it may finish with that first.
-    exits = 0;
-    Create(1, KillThread, 20);
-    NKern::ThreadResume(Create(0, KilledHolderThread, 10));
-    CHECK(WaitForExits(2));
-    CHECK(Order("abcd"));
-    CHECK(!mutex.iHoldingThread);
-}
-
 // --- DFCs that run at once, and preemption points ------------------------------------
 struct {
     unsigned runs;
@@ -476,19 +387,7 @@ void DfcWaitThread(TAny*) {
 
 void TestDfc() {
     volatile TInt& locked = TheScheduler.iKernCSLocked;
-    TDfc alone(DfcFunction, nullptr);
     TDfc waking(DfcFunction, &semaphores[0]);
-
-    CHECK(NKern::CurrentContext() == NKern::EThread);
-    NKern::Lock();
-    alone.Add();
-    CHECK(dfcSaw.runs == 0);
-    NKern::Unlock();
-    CHECK(dfcSaw.runs == 1);
-    CHECK(dfcSaw.context == NKern::EIDFC);
-    CHECK(dfcSaw.locked == 1);
-    CHECK(locked == 0);
-    CHECK((Daif() & 0xC0) == 0);
 
     // What Reschedule promises its callers, even if there was nothing to do.
     NKern::Lock();
@@ -682,7 +581,6 @@ void TestThreads() {
     StartDfcThread();
     TestWakeUp();
     TestMutex();
-    TestKill();
     TestDfc();
     TestNestedInterrupt();
     TestIdle();

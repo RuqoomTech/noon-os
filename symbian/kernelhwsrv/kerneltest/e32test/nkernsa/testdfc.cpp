@@ -90,7 +90,7 @@ TDfc* TAddDfc::Add(TDfc* aDfc, TUint32 aCpuMask)
 #ifndef __SMP__
 void TAddDfc::WaitCompletion()
 	{
-	while (iDfc)
+	while (*(TDfc* volatile*)&iDfc)	// NOON: was iDfc, which the compiler read only once
 		{}
 	}
 #endif
@@ -120,18 +120,18 @@ volatile TBool TTestDfc::Full = FALSE;
 volatile TUint32 TTestDfc::Last;
 
 TTestDfc::TTestDfc(TUint aId)
-	:	TDfc(&Run, (TAny*)aId)
+	:	TDfc(&Run, (TAny*)(T_UintPtr)aId)	// NOON: was (TAny*)aId
 	{
 	}
 
 TTestDfc::TTestDfc(TUint aId, TDfcQue* aQ, TInt aPri)
-	:	TDfc(&Run, (TAny*)aId, aQ, aPri)
+	:	TDfc(&Run, (TAny*)(T_UintPtr)aId, aQ, aPri)	// NOON: was (TAny*)aId
 	{
 	}
 
 void TTestDfc::Run(TAny* aPtr)
 	{
-	TUint32 id = (TUint32)aPtr;
+	TUint32 id = (TUint32)(T_UintPtr)aPtr;	// NOON: was (TUint32)aPtr
 	TUint32 tid = 0;
 	TUint32 ctx = NKern::CurrentContext();
 	TUint32 cpu = NKern::CurrentCpu();
@@ -152,6 +152,7 @@ void TTestDfc::CheckEmpty(TInt aLine)
 	TInt c = Buffer->Count();
 	TUint32 x;
 	Buffer->TryGet(x);
+	TEST_RESULT(c==0, "Buffer not empty");	// NOON: it was only printed
 	if (c!=0)
 		{
 		TEST_PRINT3("Line %d Buffer not empty C:%d X:%08x", aLine, c, x);
@@ -164,6 +165,7 @@ void TTestDfc::CheckFirstEntry(TInt aLine, TUint32 aCpu, TUint32 aContext, TDfcQ
 	TUint32 expected = (aCpu<<24) | (aContext<<16) | (tid << 8) | aId;
 	TUint32 x;
 	TInt r = Buffer->TryGet(x);
+	TEST_RESULT(r==KErrNone && x==expected, "First entry");	// NOON: it was only printed
 	if (r!=KErrNone)
 		{
 		TEST_PRINT2("Line %d Buffer empty, Expected %08x", aLine, expected);
@@ -255,7 +257,7 @@ void TPauseDFC::BusyPause()
 void TPauseDFC::Release()
 	{
 	NFastSemaphore* s = (NFastSemaphore*)__e32_atomic_swp_ord_ptr(&iSem, 0);
-	if (((TInt)s)==-1)
+	if (((TInt)(T_UintPtr)s)==-1)	// NOON: was (TInt)s
 		{
 		volatile TInt& flag = (volatile TInt&)iSem;
 		__e32_atomic_store_ord32(&flag, 0);
@@ -608,10 +610,24 @@ void DoDFCTest3(TInt aCpu)
 	DestroyDfcQ(q);
 	}
 
+// NOON: with one core, RawAdd is for interrupts: their end runs the IDFC. After a call from a thread,
+// unlocking the kernel does. With several cores, RawAdd interrupts its own core.
+void RunRawAdded()	// NOON:
+	{	// NOON:
+#ifndef __SMP__	// NOON:
+	NKern::Lock();	// NOON:
+	NKern::Unlock();	// NOON:
+#endif	// NOON:
+	}	// NOON:
+
 TBool QueueIDfc(TDfc* aDfc, TInt aMode, TBool aExRet)
 	{
 	if (aMode==0)
-		return !aExRet == !aDfc->RawAdd();
+		{	// NOON:
+		TBool ret = aDfc->RawAdd();	// NOON: was in the return statement
+		RunRawAdded();	// NOON:
+		return !aExRet == !ret;	// NOON:
+		}	// NOON:
 	else if (aMode>0)
 		{
 		TTestDfc::Last = 0xffffffffu;
@@ -621,7 +637,7 @@ TBool QueueIDfc(TDfc* aDfc, TInt aMode, TBool aExRet)
 		adder.WaitCompletion();
 		if (!(aMode&0x100))
 			{
-			while (TTestDfc::Last != (TUint32)aDfc->iPtr)
+			while (TTestDfc::Last != (TUint32)(T_UintPtr)aDfc->iPtr)	// NOON: was (TUint32)aDfc->iPtr
 				{}
 			}
 		return TRUE;
@@ -693,6 +709,7 @@ void DoIDFCTest1()
 	TEST_RESULT(d1->Queued(), "");
 	CHECK_EMPTY();
 	NKern::RestoreInterrupts(irq);
+	RunRawAdded();	// NOON:
 	TEST_RESULT(!d1->Queued(), "");
 	CHECK_FIRST_ENTRY(this_cpu, NKern::EIDFC, 0, 1);
 
@@ -838,7 +855,7 @@ void DoIdleDFCTest1(TInt aCpu)
 #ifdef __SMP__
 	TEST_PRINT2("IdleDFCTest1 CPU %d (%08x)", aCpu, TheScheduler.iCpusNotIdle);
 #else
-	TEST_PRINT1("IdleDFCTest1 CPU %d (%08x)", aCpu);
+	TEST_PRINT1("IdleDFCTest1 CPU %d", aCpu);	// NOON: removed (%08x), which had no value
 #endif
 //	TInt num_cpus = NKern::NumberOfCpus();
 	TInt this_cpu = NKern::CurrentCpu();
@@ -926,7 +943,7 @@ NFastSemaphore* IdleDFCTest2Fs;
 
 void IdleDFCTest2Fn(TAny* a)
 	{
-	TUint32 id = (TUint32)a;
+	TUint32 id = (TUint32)(T_UintPtr)a;	// NOON: was (TUint32)a
 	if (id==1)
 		{
 		TEST_RESULT(Dfcs[1]->Cancel(), "");
@@ -951,7 +968,7 @@ void DoIdleDFCTest2()
 	TInt i;
 	for (i=0; i<6; ++i)
 		{
-		Dfcs[i] = new TDfc(&IdleDFCTest2Fn, (TAny*)(i+1));
+		Dfcs[i] = new TDfc(&IdleDFCTest2Fn, (TAny*)(T_UintPtr)(i+1));	// NOON: was (TAny*)(i+1)
 		TEST_OOM(Dfcs[i]);
 		}
 	TEST_RESULT(Dfcs[0]->QueueOnIdle(), "");

@@ -32,27 +32,21 @@ extern void TestMemoryAllocator();	// NOON:
 void Main(TAny*)
 	{
 	TestMemoryAllocator();	// NOON:
-#ifndef __CPU_AARCH64	// NOON: not ported yet, task 3.4d
 	BenchmarkTests();
 
 	TestWaitFreePipe();
-#endif	// NOON:
 
 	TestFastSemaphore();
 
-#ifndef __CPU_AARCH64	// NOON: not ported yet, task 3.4d
 	TestIPI();
-#endif	// NOON:
 
 	BasicThreadTests();
 
-#ifndef __CPU_AARCH64	// NOON: not ported yet, task 3.4d
 	TestDFCs();
 
 	TestTiedEvents();
 
 	TestRWSpinLock();
-#endif	// NOON:
 
 //	InitBTraceHandler();
 //	StartBTrace();
