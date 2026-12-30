@@ -22,28 +22,28 @@
 
 #ifndef __X86__ // the declarations in this block are done elsewhere on x86
 
-EXPORT_C TAny* operator new(TUint aSize) __NO_THROW
+EXPORT_C TAny* operator new(T_Size aSize) __NO_THROW	// NOON:
 //
 // The global new operator.
 //
 	{
 
-	return STD_CLASS::Alloc(aSize);
+	return STD_CLASS::Alloc((TInt)aSize);	// NOON:
 	}
 
-EXPORT_C TAny* operator new[](TUint aSize) __NO_THROW
+EXPORT_C TAny* operator new[](T_Size aSize) __NO_THROW	// NOON:
     {
 
-    return STD_CLASS::Alloc(aSize);
+    return STD_CLASS::Alloc((TInt)aSize);	// NOON:
     }
 
-EXPORT_C TAny* operator new(TUint aSize, TUint aExtraSize) __NO_THROW
+EXPORT_C TAny* operator new(T_Size aSize, TUint aExtraSize) __NO_THROW	// NOON:
 //
 // Allocate the requested size plus the extra.
 //
 	{
 
-	return  STD_CLASS::Alloc(aSize + aExtraSize);
+	return  STD_CLASS::Alloc((TInt)(aSize + aExtraSize));	// NOON:
 	}
 
 EXPORT_C void operator delete(TAny* aPtr) __NO_THROW

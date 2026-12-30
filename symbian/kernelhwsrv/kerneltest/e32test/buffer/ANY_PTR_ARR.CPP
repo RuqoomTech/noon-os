@@ -183,7 +183,7 @@ LOCAL_C TInt AnyInsertInAddressOrderTest(TInt aCount, TInt aNumTests, TUint aMas
 		TInt cc=0;
 		for (i=0; i<aCount; i++)
 			{
-			TAny* x=(TAny*)(((TUint)Random())&aMask);  // don't dereference this!
+			TAny* x=(TAny*)(T_UintPtr)(((TUint)Random())&aMask);  // don't dereference this!	// NOON:
 			a.Append(x);
 			b.InsertInAddressOrderAllowRepeats(x);
 			TInt r=c.InsertInAddressOrder(x);
@@ -206,7 +206,7 @@ LOCAL_C TInt AnyInsertInAddressOrderTest(TInt aCount, TInt aNumTests, TUint aMas
 			}
 		for (i=0; i<aCount-1; i++)
 			{
-			if ((TUint)b[i]>(TUint)b[i+1])
+			if ((T_UintPtr)b[i]>(T_UintPtr)b[i+1])	// NOON:
 				{
 				a.Close();
 				b.Close();
@@ -247,7 +247,7 @@ LOCAL_C TInt AnyInsertInAddressOrderTest(TInt aCount, TInt aNumTests, TUint aMas
 			}
 		for (i=0; i<c.Count()-1; i++)
 			{
-			if ((TUint)c[i]>=(TUint)c[i+1])
+			if ((T_UintPtr)c[i]>=(T_UintPtr)c[i+1])	// NOON:
 				{
 				a.Close();
 				b.Close();
@@ -279,7 +279,7 @@ LOCAL_C TInt AnySortIntoAddressOrderTest(TInt aCount, TInt aNumTests, TUint aMas
 		TInt i;
 		for (i=0; i<aCount; i++)
 			{
-			TAny* x=(TAny*)(((TUint)Random())&aMask);  // don't dereference this!
+			TAny* x=(TAny*)(T_UintPtr)(((TUint)Random())&aMask);  // don't dereference this!	// NOON:
 			a.Append(x);
 			b.InsertInAddressOrderAllowRepeats(x);
 			}

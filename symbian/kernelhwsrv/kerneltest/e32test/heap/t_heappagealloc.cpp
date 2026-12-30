@@ -192,7 +192,7 @@ TUint TestRHeap::GetRandomIndex(TUint aMaxIndex)
 
 void TestRHeap::WalkCallback(TAny* aPtr, TCellType aCellType, TAny* aBuffer, TInt aLen)
 {
-    if (aLen>16375 && aPtr>0)    // Don't test DL allocator
+    if (aLen>16375 && aPtr!=NULL)    // Don't test DL allocator	// NOON:
         test(aCellType == EGoodAllocatedCell);
     
 	TUint i = 0;

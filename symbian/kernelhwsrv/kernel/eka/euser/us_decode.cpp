@@ -35,7 +35,7 @@ TUint32* HuffmanSubTree(TUint32* aPtr,const TUint32* aValue,TUint32** aLevel)
 		{
 		TUint32* sub0=HuffmanSubTree(aPtr,aValue,aLevel);	// 0-tree first
 		aPtr=HuffmanSubTree(sub0,aValue-(aPtr-sub0)-1,aLevel);			// 1-tree
-		TInt branch0=(TUint8*)sub0-(TUint8*)(aPtr-1);
+		TInt branch0=(TInt)((TUint8*)sub0-(TUint8*)(aPtr-1));	// NOON:
 		*--aPtr=KBranch1|branch0;
 		}
 	else if (l==aValue)
@@ -253,7 +253,7 @@ EXPORT_C TBitInput::TBitInput(const TUint8* aPtr, TInt aLength, TInt aOffset)
 */
 EXPORT_C void TBitInput::Set(const TUint8* aPtr, TInt aLength, TInt aOffset)
 	{
-	TUint p=(TUint)aPtr;
+	T_UintPtr p=(T_UintPtr)aPtr;	// NOON:
 	p+=aOffset>>3;			// nearest byte to the specified bit offset
 	aOffset&=7;				// bit offset within the byte
 	const TUint32* ptr=(const TUint32*)(p&~3);	// word containing this byte
@@ -324,7 +324,7 @@ EXPORT_C TUint TBitInput::ReadL(TInt aSize)
 	while (iCount<0)
 		{
 		// need more bits
-#ifdef __CPU_X86
+#if defined(__CPU_X86) || defined(__CPU_AARCH64)	// NOON:
 		// X86 does not allow shift-by-32
 		if (iCount+aSize!=0)
 			val|=bits>>(32-(iCount+aSize))<<(-iCount);	// scrub low order bits
@@ -347,7 +347,7 @@ EXPORT_C TUint TBitInput::ReadL(TInt aSize)
 			iCount-=aSize;
 			}
 		}
-#ifdef __CPU_X86
+#if defined(__CPU_X86) || defined(__CPU_AARCH64)	// NOON:
 	// X86 does not allow shift-by-32
 	iBits=aSize==32?0:bits<<aSize;
 #else

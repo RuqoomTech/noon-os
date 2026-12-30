@@ -22,5 +22,8 @@ bool WaitUntilDead(DThread* thread);            // false if that takes more than
 // process.cpp: programs in user mode.
 void TestProcesses();
 
+// programs.cpp: Symbian's test programs, if the ROM has any. False if it has none.
+bool RunPrograms();
+
 // crash.cpp: a crash that the whole kernel must report. Returns if there is no such number.
 void Crash(TInt number);

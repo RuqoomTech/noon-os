@@ -196,14 +196,14 @@ Tests whether the specified address is in the ROM.
 */
     {
     
-	TUint a = (TUint)aPtr;
-	TUint main_start = UserSvr::RomHeaderAddress();
-	TUint main_end = main_start + ((TRomHeader*)main_start)->iUncompressedSize;
+	T_UintPtr a = (T_UintPtr)aPtr;	// NOON:
+	T_UintPtr main_start = UserSvr::RomHeaderAddress();	// NOON:
+	T_UintPtr main_end = main_start + ((TRomHeader*)main_start)->iUncompressedSize;	// NOON:
 	aBool = (a>=main_start && a<main_end);
 	if (aBool)
 		return KErrNone;  // address is in main ROM
 	
-	TUint rda = UserSvr::RomRootDirectoryAddress();
+	T_UintPtr rda = UserSvr::RomRootDirectoryAddress();	// NOON:
 	
 	// We assume here, the primary rom starts a multiple of 4k.
 	if (rda > main_end)
@@ -216,9 +216,9 @@ Tests whether the specified address is in the ROM.
 		// Thus the address of the extension ROM header may be obtained by rounding the root directory
 		// address down to the next megabyte boundary.
          
- 		TUint ext_start = rda &~ 0x000fffffu;
-		TUint ext_base = ((TExtensionRomHeader*)ext_start)->iRomBase;
-		TUint ext_end = ext_start + ((TExtensionRomHeader*)ext_start)->iUncompressedSize;
+ 		T_UintPtr ext_start = rda &~ (T_UintPtr)0x000fffffu;	// NOON:
+		T_UintPtr ext_base = ((TExtensionRomHeader*)ext_start)->iRomBase;	// NOON:
+		T_UintPtr ext_end = ext_start + ((TExtensionRomHeader*)ext_start)->iUncompressedSize;	// NOON:
 		aBool = (ext_base==ext_start && a>=ext_start && a<ext_end);
  		}    return KErrNone;
     }

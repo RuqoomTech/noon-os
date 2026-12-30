@@ -183,7 +183,7 @@ __AArch64Vectors:
 	IRQ_ENTRY UserIrqEntry, 9, 1
 
 // SVC in user mode: x0 and x1 are saved, x1 = ESR_EL1, and its low 16 bits are the number in the
-// instruction. The arguments are in x0 to x3. Interrupts are off.
+// instruction. The program's arguments were in x0 to x3. Interrupts are off.
 	.type	SystemCall, %function
 SystemCall:
 	stp		x29, x30, [sp, #EXC_X(29)]
@@ -193,7 +193,8 @@ SystemCall:
 	add		x29, sp, #EXC_X(29)				// a frame, so that a report can say who called
 	tbz		w1, #15, 1f						// EXECUTIVE_FAST
 
-	and		w1, w1, #0x7fff					// a fast call: x0 = its argument
+	ldr		x0, [sp, #EXC_X(0)]				// a fast call: its argument. The vector used x0
+	and		w1, w1, #0x7fff
 	bl		__AArch64FastExec				// keeps x19 to x28, as any function does
 	ldp		x29, x30, [sp, #EXC_PC]
 	msr		elr_el1, x29

@@ -1049,7 +1049,7 @@ All outstanding requests complete with KErrCancel.
 EXPORT_C void RBusLogicalChannel::DoCancel(TUint aRequestMask)
 	{
 
-	Exec::ChannelRequest(iHandle,KMaxTInt,(TAny*)aRequestMask,0);
+	Exec::ChannelRequest(iHandle,KMaxTInt,(TAny*)(T_UintPtr)aRequestMask,0);	// NOON:
 	}
 
 
@@ -2685,18 +2685,18 @@ void TExtendedLocale::DoUpdateLanguageSettingsV2(TLibraryFunction* aExportList)
 	iLocale.iLanguageDowngrade[2] = ELangNone;
 	
 	iLanguageSettings.iLanguage = (TLanguage)aExportList[FnLanguageV2]();
-	iLanguageSettings.iDateSuffixTable = (const TText*)aExportList[FnDateSuffixTableV2]();
-	iLanguageSettings.iDayTable = (const TText*)aExportList[FnDayTableV2]();
-	iLanguageSettings.iDayAbbTable = (const TText*)aExportList[FnDayAbbTableV2]();
-	iLanguageSettings.iMonthTable = (const TText*)aExportList[FnMonthTableV2]();
-	iLanguageSettings.iMonthAbbTable = (const TText*)aExportList[FnMonthAbbTableV2]();
-	iLanguageSettings.iAmPmTable = (const TText*)aExportList[FnAmPmTableV2]();
-	iLanguageSettings.iMsgTable = (const TText16* const*)aExportList[FnMsgTableV2]();
+	iLanguageSettings.iDateSuffixTable = (const TText*)(T_IntPtr)aExportList[FnDateSuffixTableV2]();	// NOON:
+	iLanguageSettings.iDayTable = (const TText*)(T_IntPtr)aExportList[FnDayTableV2]();	// NOON:
+	iLanguageSettings.iDayAbbTable = (const TText*)(T_IntPtr)aExportList[FnDayAbbTableV2]();	// NOON:
+	iLanguageSettings.iMonthTable = (const TText*)(T_IntPtr)aExportList[FnMonthTableV2]();	// NOON:
+	iLanguageSettings.iMonthAbbTable = (const TText*)(T_IntPtr)aExportList[FnMonthAbbTableV2]();	// NOON:
+	iLanguageSettings.iAmPmTable = (const TText*)(T_IntPtr)aExportList[FnAmPmTableV2]();	// NOON:
+	iLanguageSettings.iMsgTable = (const TText16* const*)(T_IntPtr)aExportList[FnMsgTableV2]();	// NOON:
 	
 	TDigitType digitType = (TDigitType)aExportList[FnDigitTypeV2]();	
 	iLocale.SetDigitType(digitType);
 
-	TLanguage* languageDowngrade = (TLanguage*)aExportList[FnLanguageDowngradeTableV2]();
+	TLanguage* languageDowngrade = (TLanguage*)(T_IntPtr)aExportList[FnLanguageDowngradeTableV2]();	// NOON:
 	iLocale.SetLanguageDowngrade(0,*(languageDowngrade));
 	iLocale.SetLanguageDowngrade(1,*(languageDowngrade+1));
 	iLocale.SetLanguageDowngrade(2,*(languageDowngrade+2));
@@ -2705,12 +2705,12 @@ void TExtendedLocale::DoUpdateLanguageSettingsV2(TLibraryFunction* aExportList)
 void TExtendedLocale::DoUpdateLocaleSettingsV2(TLibraryFunction* aExportList)
 	{
 	
-	Mem::Copy(&iLocaleExtraSettings.iCurrencySymbol[0], (const TAny*)aExportList[FnCurrencySymbolV2](), sizeof(TText) * (KMaxCurrencySymbol+1));
-	iLocaleExtraSettings.iLocaleExtraSettingsDllPtr = (TAny*)aExportList[FnCurrencySymbolV2]();
-	Mem::Copy(&iLocaleTimeDateFormat.iShortDateFormatSpec[0], (const TAny*)aExportList[FnShortDateFormatSpecV2](), sizeof(TText) * (KMaxShortDateFormatSpec+1));
-	Mem::Copy(&iLocaleTimeDateFormat.iLongDateFormatSpec[0], (const TAny*)aExportList[FnLongDateFormatSpecV2](), sizeof(TText) * (KMaxLongDateFormatSpec+1)) ;
-	Mem::Copy(&iLocaleTimeDateFormat.iTimeFormatSpec[0], (const TAny*)aExportList[FnTimeFormatSpecV2](), sizeof(TText) * (KMaxTimeFormatSpec+1));
-	iLocaleTimeDateFormat.iLocaleTimeDateFormatDllPtr = (TAny*)aExportList[FnCurrencySymbolV2]();
+	Mem::Copy(&iLocaleExtraSettings.iCurrencySymbol[0], (const TAny*)(T_IntPtr)aExportList[FnCurrencySymbolV2](), sizeof(TText) * (KMaxCurrencySymbol+1));	// NOON:
+	iLocaleExtraSettings.iLocaleExtraSettingsDllPtr = (TAny*)(T_IntPtr)aExportList[FnCurrencySymbolV2]();	// NOON:
+	Mem::Copy(&iLocaleTimeDateFormat.iShortDateFormatSpec[0], (const TAny*)(T_IntPtr)aExportList[FnShortDateFormatSpecV2](), sizeof(TText) * (KMaxShortDateFormatSpec+1));	// NOON:
+	Mem::Copy(&iLocaleTimeDateFormat.iLongDateFormatSpec[0], (const TAny*)(T_IntPtr)aExportList[FnLongDateFormatSpecV2](), sizeof(TText) * (KMaxLongDateFormatSpec+1)) ;	// NOON:
+	Mem::Copy(&iLocaleTimeDateFormat.iTimeFormatSpec[0], (const TAny*)(T_IntPtr)aExportList[FnTimeFormatSpecV2](), sizeof(TText) * (KMaxTimeFormatSpec+1));	// NOON:
+	iLocaleTimeDateFormat.iLocaleTimeDateFormatDllPtr = (TAny*)(T_IntPtr)aExportList[FnCurrencySymbolV2]();	// NOON:
 	
 	iLocale.iExtraNegativeCurrencyFormatFlags=0x80000000;
 	
@@ -2725,27 +2725,27 @@ void TExtendedLocale::DoUpdateLocaleSettingsV2(TLibraryFunction* aExportList)
 void TExtendedLocale::DoUpdateLanguageSettings(TLibraryFunction* aExportList)
 	{
 	iLanguageSettings.iLanguage = (TLanguage)aExportList[FnLanguage]();
-	iLanguageSettings.iDateSuffixTable = (const TText*)aExportList[FnDateSuffixTable]();
-	iLanguageSettings.iDayTable = (const TText*)aExportList[FnDayTable]();
-	iLanguageSettings.iDayAbbTable = (const TText*)aExportList[FnDayAbbTable]();
-	iLanguageSettings.iMonthTable = (const TText*)aExportList[FnMonthTable]();
-	iLanguageSettings.iMonthAbbTable = (const TText*)aExportList[FnMonthAbbTable]();
-	iLanguageSettings.iAmPmTable = (const TText*)aExportList[FnAmPmTable]();
-	iLanguageSettings.iMsgTable = (const TText16* const*)aExportList[FnMsgTable]();
+	iLanguageSettings.iDateSuffixTable = (const TText*)(T_IntPtr)aExportList[FnDateSuffixTable]();	// NOON:
+	iLanguageSettings.iDayTable = (const TText*)(T_IntPtr)aExportList[FnDayTable]();	// NOON:
+	iLanguageSettings.iDayAbbTable = (const TText*)(T_IntPtr)aExportList[FnDayAbbTable]();	// NOON:
+	iLanguageSettings.iMonthTable = (const TText*)(T_IntPtr)aExportList[FnMonthTable]();	// NOON:
+	iLanguageSettings.iMonthAbbTable = (const TText*)(T_IntPtr)aExportList[FnMonthAbbTable]();	// NOON:
+	iLanguageSettings.iAmPmTable = (const TText*)(T_IntPtr)aExportList[FnAmPmTable]();	// NOON:
+	iLanguageSettings.iMsgTable = (const TText16* const*)(T_IntPtr)aExportList[FnMsgTable]();	// NOON:
 	}
 
 void TExtendedLocale::DoUpdateLocaleSettings(TLibraryFunction* aExportList)
 	{
-	Mem::Copy(&iLocaleExtraSettings.iCurrencySymbol[0], (const TAny*)aExportList[FnCurrencySymbol](), sizeof(TText) * (KMaxCurrencySymbol+1));
-	iLocaleExtraSettings.iLocaleExtraSettingsDllPtr = (TAny*)aExportList[FnDateSuffixTable]();
+	Mem::Copy(&iLocaleExtraSettings.iCurrencySymbol[0], (const TAny*)(T_IntPtr)aExportList[FnCurrencySymbol](), sizeof(TText) * (KMaxCurrencySymbol+1));	// NOON:
+	iLocaleExtraSettings.iLocaleExtraSettingsDllPtr = (TAny*)(T_IntPtr)aExportList[FnDateSuffixTable]();	// NOON:
 	}
 
 void TExtendedLocale::DoUpdateTimeDateFormat(TLibraryFunction* aExportList)
 	{
-	Mem::Copy(&iLocaleTimeDateFormat.iShortDateFormatSpec[0], (const TAny*)aExportList[FnShortDateFormatSpec](), sizeof(TText) * (KMaxShortDateFormatSpec+1));
-	Mem::Copy(&iLocaleTimeDateFormat.iLongDateFormatSpec[0], (const TAny*)aExportList[FnLongDateFormatSpec](), sizeof(TText) * (KMaxLongDateFormatSpec+1)) ;
-	Mem::Copy(&iLocaleTimeDateFormat.iTimeFormatSpec[0], (const TAny*)aExportList[FnTimeFormatSpec](), sizeof(TText) * (KMaxTimeFormatSpec+1));
-	iLocaleTimeDateFormat.iLocaleTimeDateFormatDllPtr = (TAny*)aExportList[FnDateSuffixTable]();
+	Mem::Copy(&iLocaleTimeDateFormat.iShortDateFormatSpec[0], (const TAny*)(T_IntPtr)aExportList[FnShortDateFormatSpec](), sizeof(TText) * (KMaxShortDateFormatSpec+1));	// NOON:
+	Mem::Copy(&iLocaleTimeDateFormat.iLongDateFormatSpec[0], (const TAny*)(T_IntPtr)aExportList[FnLongDateFormatSpec](), sizeof(TText) * (KMaxLongDateFormatSpec+1)) ;	// NOON:
+	Mem::Copy(&iLocaleTimeDateFormat.iTimeFormatSpec[0], (const TAny*)(T_IntPtr)aExportList[FnTimeFormatSpec](), sizeof(TText) * (KMaxTimeFormatSpec+1));	// NOON:
+	iLocaleTimeDateFormat.iLocaleTimeDateFormatDllPtr = (TAny*)(T_IntPtr)aExportList[FnDateSuffixTable]();	// NOON:
 	}
 
 /**
@@ -2816,11 +2816,11 @@ EXPORT_C TInt TExtendedLocale::SaveSystemSettings()
 	if(r != KErrNone)
 		return r;
 
-	r = Exec::SetGlobalUserData(ELocaleDefaultCharSet, (TInt)iDefaultCharSet);
+	r = Exec::SetGlobalUserData(ELocaleDefaultCharSet, (TInt)(T_IntPtr)iDefaultCharSet);	// NOON:
 	if(r != KErrNone)
 		return r;
 
-	r = Exec::SetGlobalUserData(ELocalePreferredCharSet, (TInt)iPreferredCharSet);
+	r = Exec::SetGlobalUserData(ELocalePreferredCharSet, (TInt)(T_IntPtr)iPreferredCharSet);	// NOON:
 
 	if(r == KErrNone)
 		{
@@ -2920,7 +2920,7 @@ EXPORT_C TInt TExtendedLocale::LoadLocale(const TDesC& aLocaleDllName)
 		DoUpdateLocaleSettings(&data[0]);
 		DoUpdateTimeDateFormat(&data[0]);
 
-		iPreferredCharSet = (const LCharSet*)data[FnCharSet]();
+		iPreferredCharSet = (const LCharSet*)(T_IntPtr)data[FnCharSet]();	// NOON:
 		iDefaultCharSet = iPreferredCharSet;
 		return r;
 		}
@@ -2982,7 +2982,7 @@ EXPORT_C TInt TExtendedLocale::LoadLocale(const TDesC& aLocaleDllName)
 		DoUpdateLocaleSettings(&data[0]);
 		DoUpdateTimeDateFormat(&data[0]);
 
-		iPreferredCharSet = (const LCharSet*)data[FnCharSet]();
+		iPreferredCharSet = (const LCharSet*)(T_IntPtr)data[FnCharSet]();	// NOON:
 		iDefaultCharSet = iPreferredCharSet;
 		}
 	return r;
@@ -3068,7 +3068,7 @@ EXPORT_C TInt TExtendedLocale::LoadLocaleAspect(TUint aAspectGroup, const TDesC&
 			}
 		if(aAspectGroup & ELocaleCollateSetting)
 			{
-			iPreferredCharSet = (const LCharSet*)data[FnCharSet]();
+			iPreferredCharSet = (const LCharSet*)(T_IntPtr)data[FnCharSet]();	// NOON:
 			iDefaultCharSet = iPreferredCharSet;
 			}
 		if(aAspectGroup & ELocaleLocaleSettings)
@@ -3148,7 +3148,7 @@ EXPORT_C TInt TExtendedLocale::LoadLocaleAspect(TUint aAspectGroup, const TDesC&
 			}
 		if(aAspectGroup & ELocaleCollateSetting)
 			{
-			iPreferredCharSet = (const LCharSet*)data[FnCharSet]();
+			iPreferredCharSet = (const LCharSet*)(T_IntPtr)data[FnCharSet]();	// NOON:
 			iDefaultCharSet = iPreferredCharSet;
 			}
 		if(aAspectGroup & ELocaleLocaleSettings)
@@ -3394,7 +3394,7 @@ EXPORT_C TInt UserSvr::LocalePropertiesSetDefaults()
 	if(r != KErrNone)
 		return r;
 
-	TInt charSet = (TInt)GetLocaleDefaultCharSet();
+	TInt charSet = (TInt)(T_IntPtr)GetLocaleDefaultCharSet();	// NOON:
 	r = Exec::SetGlobalUserData(ELocaleDefaultCharSet, charSet);
 	if(r != KErrNone)
 		return r;
@@ -5787,7 +5787,7 @@ Register whether the W/S takes care of turning the screen on
 EXPORT_C void UserSvr::WsRegisterSwitchOnScreenHandling(TBool aState)
     {
 
-	Exec::HalFunction(EHalGroupDisplay,EDisplayHalWsRegisterSwitchOnScreenHandling,(TAny*)aState,NULL);
+	Exec::HalFunction(EHalGroupDisplay,EDisplayHalWsRegisterSwitchOnScreenHandling,(TAny*)(T_IntPtr)aState,NULL);	// NOON:
     }
 
 EXPORT_C void UserSvr::WsSwitchOnScreen()
@@ -5959,7 +5959,7 @@ older versions of Symban OS.
 */
 	{
 
-	return Exec::HalFunction(EHalGroupSound,ESoundHalBeep,(TAny*)aFrequency,(TAny*)aDuration.Int());
+	return Exec::HalFunction(EHalGroupSound,ESoundHalBeep,(TAny*)(T_IntPtr)aFrequency,(TAny*)(T_IntPtr)aDuration.Int());	// NOON:
 	}
 
 
@@ -6618,7 +6618,7 @@ line-by-line or to simply clean/flush the entire cache.
 */
 	{
 
-	Exec::IMB_Range(aStart,(TUint32)aEnd-(TUint32)aStart);
+	Exec::IMB_Range(aStart,(TUint32)((T_UintPtr)aEnd-(T_UintPtr)aStart));	// NOON:
 	}
 
 

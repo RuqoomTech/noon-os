@@ -307,7 +307,7 @@ LOCAL_D TInt panicThread(TAny* aDirective)
 	// cause panics in various ways depending upon aDirective
 	MyManager* pManager=new MyManager;
 	
-	switch((TInt)aDirective)
+	switch((TInt)(T_IntPtr)aDirective)	// NOON:
 		{
 	case EStartUninstalled:
 		CActiveScheduler::Start(); // Start an uninstalled active schedler

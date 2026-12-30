@@ -162,7 +162,7 @@ EXPORT_C void CObject::Close()
 LOCAL_C TName GetLocalObjectName(const CObject *anObj)
 	{
 	TName n=_L("Local-");
-	n.AppendNumFixedWidth((TInt)anObj,EHex,8);
+	n.AppendNumFixedWidth((TInt)(T_IntPtr)anObj,EHex,8);	// NOON:
 	return n;
 	}
 
@@ -863,7 +863,7 @@ EXPORT_C void CObjectCon::Remove(CObject *anObj)
 		{
 		if (*pS==anObj)
 			{
-			Mem::Move((TAny*)pS,(TAny*)(pS+1),TInt(pE)-TInt(pS)-sizeof(CObject*));
+			Mem::Move((TAny*)pS,(TAny*)(pS+1),(TInt)((TUint8*)pE-(TUint8*)pS-sizeof(CObject*)));	// NOON:
 			TInt used = --iCount;
 			if (used)	// if now empty, free all memory
 				{
@@ -1452,7 +1452,7 @@ EXPORT_C void CObjectConIx::Remove(CObjectCon* aCon)
 		{
 		if (*pS==aCon)
 			{
-			Mem::Move((TAny*)pS,(TAny*)(pS+1),TInt(pE)-TInt(pS)-sizeof(CObjectCon*));
+			Mem::Move((TAny*)pS,(TAny*)(pS+1),(TInt)((TUint8*)pE-(TUint8*)pS-sizeof(CObjectCon*)));	// NOON:
 			TInt newAlloc=--iCount;
 			if (iCount == 0)
 				iUniqueIDHasWrapped = 0;

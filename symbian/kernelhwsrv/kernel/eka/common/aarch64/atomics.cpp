@@ -10,7 +10,11 @@
 // Noon OS file, not Symbian's: the atomic and bit functions of e32atomics.h.
 //
 
+#ifdef __KERNEL_MODE__
 #include <aarch64.h>
+#else
+#include <e32cmn.h>
+#endif
 #include <e32atomics.h>
 
 // Clang turns each of these into one instruction (such as SWPAL, LDADDAL, CAS, LDAR or STLR),

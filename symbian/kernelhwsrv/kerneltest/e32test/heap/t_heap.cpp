@@ -838,7 +838,7 @@ const TInt KnormHeapGrowBy = 0x2000;
 void TestRHeap::TestOffset()
 	{
 	TInt size = 0x100000;
-	const TInt offset = 0x8;
+	const TInt offset = 0x10;	// NOON:
 	const TUint8 magic = 0x74; // arbitrary magic value
 	RChunk chunk;
 	RHeap* heap;
@@ -922,7 +922,7 @@ LOCAL_C void syncThreads(TAny* anArg)
 // get the threads both running at the same time
 //
 	{
-	if ((TInt)anArg==1)
+	if ((TInt)(T_IntPtr)anArg==1)	// NOON:
 		sem.Wait();
 	else
 		sem.Signal();
@@ -943,7 +943,7 @@ LOCAL_C TInt sharedHeapTest1(TAny* anArg)
 	syncThreads(anArg);
 
 	TAny* a[0x100];
-	TInt mod=((TInt)anArg)*3;
+	TInt mod=((TInt)(T_IntPtr)anArg)*3;	// NOON:
 
 	// Run in a timed loop, to ensure that we get some true concurrency
 	RTimer timer;
@@ -953,14 +953,14 @@ LOCAL_C TInt sharedHeapTest1(TAny* anArg)
 	now.HomeTime();
 	timer.At(done,now+TTimeIntervalSeconds(20));
 
-	while (done==KRequestPending && comeInNumber!=(TInt)anArg)
+	while (done==KRequestPending && comeInNumber!=(TInt)(T_IntPtr)anArg)	// NOON:
 		{
 		TInt i=0;
 		for (;i<0x100;i++)
 			{
 			a[i]=User::Alloc(0x10);
 			test(a[i]!=NULL);
-			Mem::Fill(a[i],0x10,(((TInt)anArg)<<4)|(i&0x0F));	// marker
+			Mem::Fill(a[i],0x10,(((TInt)(T_IntPtr)anArg)<<4)|(i&0x0F));	// marker	// NOON:
 			if ((i%mod)==0)
 				pH->Check();
 			}
@@ -972,7 +972,7 @@ LOCAL_C TInt sharedHeapTest1(TAny* anArg)
 			}
 		}
 	timer.Cancel();
-	return((TInt)anArg);
+	return((TInt)(T_IntPtr)anArg);	// NOON:
 	}
 
 LOCAL_C void bumpKernelGranularity()

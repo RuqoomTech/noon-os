@@ -28,4 +28,5 @@ alignment. A mixed load showed no cost.
 - The shrinking rule measured from the end of the heap object, but the first block now starts up
   to 8 bytes later. The heap kept a page too many. It now measures from the first block.
 - Trace records keep 32 bits of an address, which still name it (ADR 0023).
-- Programs' small blocks, which have their own allocator, are task 3.7b.
+- Programs' small blocks have an allocator of their own, with cells of 16, 32 and 48 bytes
+  (task 3.7b, ADR 0037). A page of them starts with 32 bytes of administration, before 16.

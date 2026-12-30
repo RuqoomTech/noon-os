@@ -1061,7 +1061,7 @@ void TRegion::DeleteRect(TRect *aRect)
 	{
 
 	iCount--;
-	Mem::Copy(aRect,aRect+1,((TUint8 *)(RectangleList()+iCount))-((TUint8 *)aRect));
+	Mem::Copy(aRect,aRect+1,(TInt)(((TUint8 *)(RectangleList()+iCount))-((TUint8 *)aRect)));	// NOON:
 	}
 #endif
 

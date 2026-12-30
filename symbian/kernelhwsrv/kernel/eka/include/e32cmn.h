@@ -3833,12 +3833,17 @@ a compile time error or warning will be produced which includes the label
 @param cap The capability value
 @internalComponent
 */
+#ifdef __AARCH64__	// NOON: a pointer does not fit an int, so an array with a bad size instead
+#define CAPABILITY_AS_TUINT8(cap)	((TUint8)((int)(cap)+0*sizeof(__invalid_capability_value[	\
+	(cap)==ECapability_None || (TUint)((cap)+1)<=(TUint)ECapability_Limit ? 1 : -1])))	// NOON:
+#else	// NOON:
 #define CAPABILITY_AS_TUINT8(cap)											\
 	((TUint8)(int)(															\
 		(cap)==ECapability_None												\
 		? (__invalid_capability_value(*)[1])(ECapability_None)								\
 		: (__invalid_capability_value(*)[((TUint)(cap+1)<=(TUint)ECapability_Limit)?1:2])(cap)	\
 	))
+#endif	// NOON:
 
 
 /**
@@ -5750,13 +5755,22 @@ class TTrap
 	{
 public:
 #ifndef __KERNEL_MODE__
+#ifdef __AARCH64__	// NOON: it returns a second time after a leave
+	__attribute__((returns_twice))	// NOON:
+#endif	// NOON:
 	IMPORT_C TInt Trap(TInt& aResult);
 	IMPORT_C static void UnTrap();
 #endif
 public:
+#ifdef __AARCH64__	// NOON: 21 registers of 64 bits
+	enum {EMaxState=0x16};	// NOON:
+public:	// NOON:
+	TUint64 iState[EMaxState];	// NOON:
+#else	// NOON:
 	enum {EMaxState=0x10};
 public:
 	TInt iState[EMaxState];
+#endif	// NOON:
 	TTrap* iNext;
 	TInt* iResult;
 	TTrapHandler* iHandler;

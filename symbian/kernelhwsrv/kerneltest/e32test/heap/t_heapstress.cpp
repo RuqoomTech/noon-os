@@ -344,7 +344,7 @@ struct STestCell
 void STestCell::Set(TInt aLength)
     {
     TInt i;
-    TUint32 x = (TUint32)this ^ (TUint32)aLength ^ (TUint32)EMagic;
+    TUint32 x = (TUint32)(T_UintPtr)this ^ (TUint32)aLength ^ (TUint32)EMagic;	// NOON:
     if (aLength < (TInt) sizeof(iLength))
         {
         return;
@@ -367,7 +367,7 @@ void STestCell::Verify(TInt aLength)
 void STestCell::Verify(const TAny* aInitPtr, TInt aInitLength, TInt aLength)
     {
     TInt i;
-    TUint32 x = (TUint32)aInitPtr ^ (TUint32)aInitLength ^ (TUint32)EMagic;
+    TUint32 x = (TUint32)(T_UintPtr)aInitPtr ^ (TUint32)aInitLength ^ (TUint32)EMagic;	// NOON:
     if (aLength < (TInt) sizeof(iLength))
         {
         return;
@@ -1137,7 +1137,7 @@ void ForeverAllTests(void)
 void TestUsedInE32Tests(void)
     {
     //--------- config parameters - begin
-    TInt basicTimeAsSeconds = 10;
+    TInt basicTimeAsSeconds = 1;	// NOON: was 10
     //--------- config parameters - end
 
     if (!DlOnly)

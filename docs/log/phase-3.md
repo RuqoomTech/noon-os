@@ -2,6 +2,32 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Task 3.42, the gate review. Phase 3 is done.
+  - The review is in `PROGRESS.md`, and Phase 4 has its 20 tasks in `TASKS.md`.
+  - The file server, the loader, the text window server and the shell have no assembly.
+  - Next: Phase 4, task 4.1.
+- 2026-12-31 — Tasks 3.35 to 3.37, 3.39 to 3.41 and 3.7b, the user library.
+  - `euser.dll` compiles and links: 97 errors at first, all of them pointers cut to 32 bits, and
+    `euser/epoc/aarch64/` has what was assembly ([ADR 0037](../decisions/0037-the-user-library.md)).
+  - `user/hello.cpp` is now a normal program with `E32Main`. It prints its file name, the free
+    memory and the time.
+  - The heap of programs with its small and large blocks works in 64-bit (3.7b).
+  - Symbian's own tests run: 43 programs of `kerneltest/e32test`, each on its own QEMU and four at
+    a time, in about a minute. `kerneltest/programs.cpp` starts them, as there is no loader yet.
+    `user/t_leave.cpp` adds what they do not ask: registers after a leave, nested traps, and the
+    software numbers compared with the processor's.
+  - Found by running: a fast system call lost its argument, so changing a thread's heap crashed the
+    kernel; a heap with an alignment of 4 stopped the program.
+  - The tests' changes: whole addresses, offsets in steps of 8 for links in queues, 16 for a heap's
+    offset in a chunk, a shorter `t_heapstress`, and `t_messge` compared variables that nothing had
+    set. `t_lex` sets the system's language settings itself, which a start-up program does later.
+  - Check: all 44 pass in release and debug. The programs of before pass as they did, with 163
+    checks of the full kernel. Of eight deliberate mistakes, seven were caught, four of them only
+    after `t_leave` was made stricter. The eighth, 16 bytes too many after `RHeap::Reset`, makes
+    no difference in any test. One build tool test changed: it lists the programs by name.
+  - Not covered: `t_mqueue`, `t_property`, `t_condvar`, `t_buf` and others that need the loader or
+    `hal.dll` wait for Phase 4. `t_mutex` and `t_hcomp` never end, so they are left out.
+  - Next: task 3.42, the gate review.
 - 2026-12-30 — Tasks 3.29 to 3.34 and 3.38, user mode.
   - Programs run in user mode, each in its own address space, and make system calls
     ([ADR 0036](../decisions/0036-user-mode.md)). Symbian's `exstart` starts the first process

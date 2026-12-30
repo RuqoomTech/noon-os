@@ -44,7 +44,7 @@ from symbuild import BuildFileError  # noqa: E402
 REPO = Path(__file__).resolve().parents[3]
 KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's headers
 # Other folders whose files a board's bld.inf may name.
-MORE_FOLDERS = ("symbian/kernelhwsrv/kerneltest/e32test/nkernsa",)
+MORE_FOLDERS = ("symbian/kernelhwsrv/kerneltest/e32test",)
 
 # What the .mmp files test. AARCH64 is ours, as MARM and X86 were for ARM and x86. EPOC32 means a
 # real device, not the emulator.

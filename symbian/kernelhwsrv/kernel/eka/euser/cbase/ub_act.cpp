@@ -886,7 +886,7 @@ Start a new nesting level
 		{
 		loop.iExitCode = r;
 		TLoopOwner* owner=loop.iOwner;
-		if (TUint(owner) > TUint(KLoopNoOwner))
+		if (T_UintPtr(owner) > T_UintPtr(KLoopNoOwner))	// NOON:
 			*owner = NULL;
 		}
 #else	// fixme
@@ -1186,7 +1186,7 @@ current level has already been stopped, then this still records the exit code.
 	CActiveScheduler::TLoop* loop=iStack;
 	__ASSERT_ALWAYS(loop!=NULL,Panic(EReqTooManyStops));
 	TLoopOwner* owner=loop->iOwner;
-	if (TUint(owner) > TUint(KLoopNoOwner))
+	if (T_UintPtr(owner) > T_UintPtr(KLoopNoOwner))	// NOON:
 		*owner = NULL;
 	loop->iOwner = KLoopInactive;			// disconnect from owner
 	loop->iExitCode = aExitCode;

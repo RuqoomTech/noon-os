@@ -121,6 +121,14 @@ sourcepath				../common/win32
 source					atomics.cpp
 #endif
 
+#elif defined(AARCH64)	// NOON: AArch64 port
+sourcepath		epoc/aarch64	// NOON:
+source			uc_i64.cpp uc_realx.cpp uc_trp.cpp uc_trap.S uc_utl.cpp uc_exec.cpp	// NOON:
+sourcepath		../common/aarch64	// NOON:
+source			atomics.cpp	// NOON:
+sourcepath		../common	// NOON:
+source			gcchelp.cpp	// NOON: operator new and delete
+
 #endif
 
 sourcepath		unicode

@@ -314,7 +314,7 @@ void TestTQue<T>::Test2()
 	test(*(que->sLast)==(TSglQueLink*) que->sHead);
 	delete que;
 	test.Next(_L("Offset constructor"));
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new T(offset);
 		test(*(que->sOffset)==offset);
@@ -435,7 +435,7 @@ void TestTQue<T>::Test4()
 	que->sDoRemove(&link1);
 	test(que->IsEmpty()==TRUE);
 	test.Next(_L("SetOffset"));
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que->SetOffset(offset);
 		test(*(que->sOffset)==offset);
@@ -484,7 +484,7 @@ void TestTQue<T>::Test6()
 	test(*(que->sFirstDelta)==NULL);
 	delete que;
 	test.Next(_L("Offset constructor"));
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new VDeltaQueBase(offset);
 		test(*(que->sOffset)==offset);
@@ -852,7 +852,7 @@ void TestTQueIter<T,Iter>::Test2()
  	Iter* iter;
 	TSglQueLink* head;
 
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new TSglQue<T>(offset);
 		iter=new Iter(*que);
@@ -960,7 +960,7 @@ void TestTQueIter<T>::Test6()
 	TInt offset;
  	T* iter;
 
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new TDblQue<Item>(offset);
 		iter=new T(*que);

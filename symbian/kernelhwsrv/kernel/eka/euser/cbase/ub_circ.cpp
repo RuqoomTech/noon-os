@@ -154,7 +154,7 @@ space available.
 	if (rem==0)
 		return(0);
 	aCount=Min(aCount,rem);
-	rem=(iPtrE-iHead)/iSize;
+	rem=(TInt)(iPtrE-iHead)/iSize;	// NOON:
 	if (aCount<=rem)
 		iHead=Mem::Copy(iHead,aPtr,aCount*iSize);
 	else
@@ -224,7 +224,7 @@ A binary copy of the objects is made to aPtr.
 		return(0);
 	__ASSERT_ALWAYS(aCount>0,Panic(ECircRemoveCountNegative));
 	aCount=Min(aCount,iCount);
-	TInt rem=(iPtrE-iTail)/iSize;
+	TInt rem=(TInt)(iPtrE-iTail)/iSize;	// NOON:
 	TInt len=rem*iSize;
 	if (aCount<=rem)
 		{

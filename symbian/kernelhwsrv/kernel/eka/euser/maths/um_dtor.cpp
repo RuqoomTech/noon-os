@@ -324,7 +324,7 @@ TInt TLex16::Val(TRealX& aVal, TChar aPoint)
 //
 	{
 	
-	HBufC8 *temp=HBufC8::New(iEnd-iNext);
+	HBufC8 *temp=HBufC8::New((TInt)(iEnd-iNext));	// NOON:
 	if (temp==NULL)
 		return(KErrNoMemory);
 	TPtr8 tdes(temp->Des());

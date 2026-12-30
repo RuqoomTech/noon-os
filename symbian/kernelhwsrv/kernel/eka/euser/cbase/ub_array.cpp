@@ -1249,7 +1249,7 @@ EXPORT_C TAny *CArrayPakBase::ExpandL(TInt anIndex,TInt aLength)
 	TInt offset=GetOffset(anIndex);
 	iCacheIndex=anIndex;
 	iCacheOffset=offset;
-	iBase->ExpandL(offset,Align4(aLength+sizeof(TInt)));
+	iBase->ExpandL(offset,Align4(aLength+(TInt)sizeof(TInt)));	// NOON:
 	TInt *pR=(TInt *)iBase->Ptr(offset).Ptr();
 	*pR=aLength;
 	iCount++;

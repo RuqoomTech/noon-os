@@ -202,7 +202,7 @@ TInt CProxyConsole::Construct(const TDesC& aImplDll)
 	TInt r=iLib.Load(aImplDll,type);
 	if (r==KErrNone)
 		{
-		iConsole=(CColorConsoleBase*)(iLib.Lookup(1)());
+		iConsole=(CColorConsoleBase*)(T_IntPtr)(iLib.Lookup(1)());	// NOON:
 		if (!iConsole)
 			r=KErrNoMemory;
 		}

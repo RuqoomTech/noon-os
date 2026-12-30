@@ -42,6 +42,7 @@
 //
 
 #include <e32test.h>
+#include <e32svr.h>	// NOON: for UserSvr
 
 LOCAL_D RTest test(_L("T_LEX")); 
 
@@ -101,25 +102,25 @@ void TLex16::__DbgTest(void* pTLex16Dump) const
 
 LOCAL_C	void TestDes(const TUint16* start1, const TUint16* start2, const TUint16* end1, const TUint16* end2)
 	{
-	TPtrC16 des1(start1, end1-start1);
-	TPtrC16 des2(start2, end2-start2);
+	TPtrC16 des1(start1, (TInt)(end1-start1));	// NOON:
+	TPtrC16 des2(start2, (TInt)(end2-start2));	// NOON:
 	test(des1==des2);
 	}
 LOCAL_C	void TestDes(const TUint8* start1, const TUint8* start2, const TUint8* end1, const TUint8* end2)
 	{
-	TPtrC8 des1(start1, end1-start1);
-	TPtrC8 des2(start2, end2-start2);
+	TPtrC8 des1(start1, (TInt)(end1-start1));	// NOON:
+	TPtrC8 des2(start2, (TInt)(end2-start2));	// NOON:
 	test(des1==des2);
 	}
 LOCAL_C void TestDes(const TUint16* start, const TUint16* end, const TUint16* string)
 	{
-	TPtrC16 des1(start, end-start);
+	TPtrC16 des1(start, (TInt)(end-start));	// NOON:
 	TPtrC16 des2(string);
 	test(des1==des2);
 	}
 LOCAL_C void TestDes(const TUint8* start, const TUint8* end, const TUint8* string)
 	{
-	TPtrC8 des1(start, end-start);
+	TPtrC8 des1(start, (TInt)(end-start));	// NOON:
 	TPtrC8 des2(string);
 	test(des1==des2);
 	}
@@ -1458,6 +1459,9 @@ GLDEF_C void TestTLex<TDesType, TLexType, TLexMarkType, TBufType, DumpType, Mark
 void testLocale()
 	{
 
+#ifdef __AARCH64__	// NOON: the start-up program has done this, once there is one (Phase 4)
+	UserSvr::LocalePropertiesSetDefaults();
+#endif
 	TLocale current;
 	current.Refresh();
 	TLocale loc;

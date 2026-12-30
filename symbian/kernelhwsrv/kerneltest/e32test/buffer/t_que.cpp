@@ -648,7 +648,7 @@ void TestTQue<T>::Test2()
 	test(que->sHead->iPrev==que->sHead);
 	delete que;
 	test.Next(_L("Offset constructor"));
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new VDblQueBase(offset);
 		test(*(que->sOffset)==offset);
@@ -879,7 +879,7 @@ void TestTQue<T>::Test4()
 	que->Reset();
 	test(que->IsEmpty()==TRUE);
 	test.Next(_L("SetOffset"));
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que->SetOffset(offset);
 		test(*(que->sOffset)==offset);
@@ -924,7 +924,7 @@ void TestTQue<T>::Test6()
 	test(*(que->sFirstDelta)==NULL);
 	delete que;
 	test.Next(_L("Offset constructor"));
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new VDeltaQueBase(offset);
 		test(*(que->sOffset)==offset);
@@ -1072,7 +1072,7 @@ void TestTQue<T>::Test10()
 	TInt offset;
 
 	test.Start(_L("Offset constructor"));
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new VDblQue<TDblQueLink>(offset);
 		test(*(que->sOffset)==offset);
@@ -1305,7 +1305,7 @@ void TestTQue<T>::Test15()
 	TInt offset;
 
 	test.Start(_L("Offset constructor"));
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new VPriQue<TPriQueLink>(offset);
 		test(*(que->sOffset)==offset);
@@ -1408,7 +1408,7 @@ void TestTQue<T>::Test18()
 	TInt offset;
 
 	test.Start(_L("Offset constructor"));
-	for (offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new VDeltaQue<TDeltaQueLink>(offset);
 		test(*(que->sOffset)==offset);
@@ -1641,7 +1641,7 @@ void TestTQueIter<T>::Test2()
 	TInt offset;
  	T* iter;
 
-	for(offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new TDblQue<Item>(offset);
 		new(PtrAdd(&item.iLink,offset)) TDblQueLink();	// create the link at this offset
@@ -1829,7 +1829,7 @@ void TestTQueIter<T>::Test6()
 	TInt offset;
  	T* iter;
 
-	for(offset=0;offset<40;offset+=4)
+	for (offset=0;offset<40;offset+=(TInt)sizeof(TAny*))	// NOON:
 		{
 		que=new TDblQue<Item>(offset);
 		iter=new T(*que);

@@ -30,6 +30,10 @@ void RTest::CheckConsoleCreated()
 	if (iConsole == NULL)
 		{
 		TRAPD(r, iConsole = Console::NewL(iTitle, TSize(KConsFullScreen, KConsFullScreen)))
+#ifdef __AARCH64__	// NOON: a test also runs in a ROM that has no loader
+		if (r == KErrNotFound || r == KErrNoMemory)
+			return;
+#endif
 		__ASSERT_ALWAYS(r == KErrNone, ::Panic(ERTestCreateConsole));
 		}
 	}
@@ -482,7 +486,8 @@ EXPORT_C void RTest::Printf(TRefByValue<const TDesC> aFmt,...)
 	// coverity[uninit_use_in_call]
 	buf.AppendFormatList(aFmt, list, &overflow);
 	CheckConsoleCreated();
-	iConsole->Write(buf);
+	if (iConsole)	// NOON: without a console, the debug port only
+		iConsole->Write(buf);
 	
 	if (iLogging)
 		{
@@ -556,7 +561,7 @@ EXPORT_C TInt RTest::CloseHandleAndWaitForDestruction(RHandleBase& aH)
 	// For that reason, wait until Supervisor thread gets to idle, which is the indication
 	// that Complete() function has returned (DThread::Close() was called releasing memory),
 	// in the case that Kernel heap was checked just after current method returns.
-	UserSvr::HalFunction(EHalGroupKernel, EKernelHalSupervisorBarrier, (TAny*)timeout, NULL);
+	UserSvr::HalFunction(EHalGroupKernel, EKernelHalSupervisorBarrier, (TAny*)(T_UintPtr)timeout, NULL);	// NOON:
 	return r;
 	}
 
@@ -573,6 +578,10 @@ EXPORT_C TInt RTest::CompletePostBootSystemTasks()
 	{
 	RLoader l;
 	TInt r = l.Connect();
+#ifdef __AARCH64__	// NOON: a ROM that has no loader has nothing for it to unload
+	if (r == KErrNotFound)
+		return UserSvr::HalFunction(EHalGroupKernel, EKernelHalSupervisorBarrier, 0, 0);
+#endif
 	if(r != KErrNone)
 		{
 		Printf(_L("RTEST: Error %d while connecting to loader.\n"), r);

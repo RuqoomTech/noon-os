@@ -50,7 +50,7 @@ class slabhdr
 };
 
 const TInt KMaxSlabPayload = SLABSIZE - sizeof(slabhdr);
-#define MAXUSEDM4BITS   0x0fc00000
+#define MAXUSEDM4BITS   ((TUint32)KMaxSlabPayload<<18)	// 0x0fc00000 on 32-bit, where the header has 16 bytes. Here it has 32	// NOON:
 #define FLOATING_BIT    0x80000000
 
 inline unsigned HeaderFloating(unsigned h)
@@ -94,7 +94,7 @@ class page
 
 inline page* page::PageFor(slab* s)
 {
-	return reinterpret_cast<page*>((unsigned(s))&~(PAGESIZE-1));
+	return reinterpret_cast<page*>((T_UintPtr(s))&~(T_UintPtr)(PAGESIZE-1));	// NOON:
 }
 
 

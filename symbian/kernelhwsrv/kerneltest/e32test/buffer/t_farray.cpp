@@ -139,7 +139,7 @@ LOCAL_C void testFix(CArrayFix<TBuf<0x10> >& aFix)
 			{
 			end=aFix.End(index2);
 			ptr=&aFix[index2];
-			TInt seglen=end-ptr;
+			TInt seglen=(TInt)(end-ptr);	// NOON:
 			test(seglen==KTestGranularity || seglen==(aFix.Count()-index2));
 			}
 		test(&aFix[index2]==ptr++);
@@ -152,7 +152,7 @@ LOCAL_C void testFix(CArrayFix<TBuf<0x10> >& aFix)
 			{
 			bak=aFix.Back(index3);
 			ptr=&aFix[index3-1]+1;
-			TInt seglen=ptr-bak;
+			TInt seglen=(TInt)(ptr-bak);	// NOON:
 			test(seglen==KTestGranularity || seglen==index3 || seglen==index3%KTestGranularity);
 			}
 		test(&aFix[index3-1]==--ptr);

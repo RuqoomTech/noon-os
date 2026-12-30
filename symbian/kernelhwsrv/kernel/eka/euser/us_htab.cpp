@@ -545,7 +545,7 @@ Calculate a 32 bit hash from a TInt pointer.
 */
 EXPORT_C TUint32 DefaultHash::IntegerPtr(TInt* const& aPtr)
 	{
-	return Integer((TInt)aPtr);
+	return Integer((TInt)(T_IntPtr)aPtr);	// NOON:
 	}
 
 /**
@@ -559,7 +559,7 @@ Calculate a 32 bit hash from a TDesC8 pointer.
 */
 EXPORT_C TUint32 DefaultHash::Des8Ptr(TDesC8* const& aPtr)
 	{
-	return Integer((TInt)aPtr);
+	return Integer((TInt)(T_IntPtr)aPtr);	// NOON:
 	}
 
 /**
@@ -573,7 +573,7 @@ Calculate a 32 bit hash from a TDesC16 pointer.
 */
 EXPORT_C TUint32 DefaultHash::Des16Ptr(TDesC16* const& aPtr)
 	{
-	return Integer((TInt)aPtr);
+	return Integer((TInt)(T_IntPtr)aPtr);	// NOON:
 	}
 
 /**

@@ -29,13 +29,17 @@ struct TestMe
 	TUint32		key2;
 	};
 
+#ifdef __AARCH64__	// NOON: TInt32 is TInt here, and RArray<TInt> lacks what is tested. A larger type has it.
+#define TInt32 TInt64
+#endif
+
 LOCAL_C void fillArray(RArray<TestMe>& arr, TInt size)
 	{
 	TInt32 seed = 1 + Math::Random() % size;
 	TestMe testMe;
 	for(TInt i=0;i<size;i++)
 		{
-		testMe.key1 = seed;
+		testMe.key1 = (TInt)seed;	// NOON:
 		arr.Append(testMe);
 		seed += 2 + Math::Random() % (2 + size%5);
 		}
@@ -80,7 +84,7 @@ LOCAL_C void fillArray(RPointerArray<TUint32>& arr, TInt size)
 
 LOCAL_C TInt simpleOrder(const TInt32& a1, const TInt32& a2)
 	{
-	return a1 - a2;
+	return (TInt)(a1 - a2);	// NOON:
 	}
 
 LOCAL_C TInt simpleOrder2(const TUint32& a1, const TUint32& a2)
@@ -277,7 +281,7 @@ GLDEF_C void DoRArrayTests()
 			test(index==k);
 			if(k<rArr1->Count()-1)
 				{
-				test(KErrNotFound==rArr1->FindInAddressOrder((const TUint32*)(((TUint32)rArr1->operator[](k))/2+((TUint32)rArr1->operator[](k+1))/2 + (((TUint32)rArr1->operator[](k))%2 + ((TUint32)rArr1->operator[](k+1))%2)/2),index));
+				test(KErrNotFound==rArr1->FindInAddressOrder((const TUint32*)(((T_UintPtr)rArr1->operator[](k))/2+((T_UintPtr)rArr1->operator[](k+1))/2 + (((T_UintPtr)rArr1->operator[](k))%2 + ((T_UintPtr)rArr1->operator[](k+1))%2)/2),index));	// NOON:
 				test(index==k+1);
 				}
 			}

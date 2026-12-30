@@ -80,13 +80,16 @@ class NanokernelTest(unittest.TestCase):
 
     def test_ninja_file_lists_every_source_and_ninja_accepts_it(self) -> None:
         plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
+        tests = [lib.target for lib in plan.libs if lib.path.startswith("symbian/kernelhwsrv/kerneltest/e32test/group/")]
+        self.assertEqual(len(tests), 43)
         self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
                                                              "_virt_text.lib", "_virt_selftest.elf", "_virt_crash.elf",
                                                              "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf",
                                                              "_virt_kc_exe.lib", "_virt_ekern.exe", "evar.lib",
                                                              "eext.lib", "edev.lib", "ekll.lib", "_virt_boot.bin",
                                                              "_virt_ecust.dll", "_virt_power.dll", "_virt_kerneltest.dll", "exstart.dll",
-                                                             "_virt_ustart.lib", "_virt_uhello.exe", "_virt_usertest.exe"])
+                                                             "eexe.lib", "edll.lib", "euser.dll", "_virt_ustart.lib",
+                                                             "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe", *tests])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [s for lib in plan.libs for s in lib.sources])

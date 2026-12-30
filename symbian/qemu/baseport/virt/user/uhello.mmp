@@ -1,13 +1,14 @@
-// The first process: it prints one line with system calls alone, without euser.dll (task 3.33).
+// The first process: a normal program, which prints a few lines (task 3.40).
 
 #include <variant.mmh>
 
 target			VariantTarget(uhello,exe)
 targettype		exe
-firstlib		VariantTarget(ustart,lib)
 
 sourcepath		.
 source			hello.cpp
+
+library			euser.lib
 
 OS_LAYER_SYSTEMINCLUDE_SYMBIAN
 

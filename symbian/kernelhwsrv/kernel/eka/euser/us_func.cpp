@@ -156,7 +156,7 @@ const LCharSet* GetLocaleDefaultCharSet()
 
 const LCharSet* GetLocaleCharSet()
 	{
-	const LCharSet* charSet = (const LCharSet*)Exec::GetGlobalUserData(ELocaleDefaultCharSet);
+	const LCharSet* charSet = (const LCharSet*)(T_IntPtr)Exec::GetGlobalUserData(ELocaleDefaultCharSet);	// NOON:
 	if(charSet)
 		return charSet;
 	return &TheCharSet;
@@ -164,7 +164,7 @@ const LCharSet* GetLocaleCharSet()
 
 const LCharSet* GetLocalePreferredCharSet()
 	{
-	const LCharSet* charSet = (const LCharSet*)Exec::GetGlobalUserData(ELocalePreferredCharSet);
+	const LCharSet* charSet = (const LCharSet*)(T_IntPtr)Exec::GetGlobalUserData(ELocalePreferredCharSet);	// NOON:
 	if(charSet)
 		return charSet;
 	return &TheCharSet;
@@ -694,7 +694,7 @@ The length does not include the null terminator.
 	const TUint8 *pS=aString;
 	while (*pS)
 		pS++;
-	return(pS-aString);
+	return((TInt)(pS-aString));	// NOON:
 	}
 
 
@@ -716,7 +716,7 @@ The length does not include the null terminator.
 	const TUint16 *pS=aString;
 	while (*pS)
 		pS++;
-	return(pS-aString);
+	return((TInt)(pS-aString));	// NOON:
 	}
 
 

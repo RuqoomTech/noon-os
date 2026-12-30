@@ -166,7 +166,7 @@ private:
 	inline const SElement* ElementC(TInt aIndex) const
 		{return (const SElement*)(((TUint8*)iElements) + aIndex*iElementSize);}
 	inline TAny* GetKey(const SElement* aElement) const
-		{return iKeyOffset ? ((TUint8*)aElement + iKeyOffset) : (TAny*)((TUint32*)aElement)[1];}
+		{return iKeyOffset ? ((TUint8*)aElement + iKeyOffset) : ((TAny**)aElement)[1];}	// NOON:
 private:
 	TGeneralHashFunction32 iHashFunc;	// generates the hash from a given key
 	TGeneralIdentityRelation iIdFunc;	// compare two keys for equality
@@ -215,6 +215,7 @@ inline TGeneralIdentityRelation RHashTableBase::Defaults<TInt*, RHashTableBase::
 /**
 @internalComponent
 */
+#ifndef __AARCH64__	// NOON: the same type as the one above there (ADR 0013)
 TEMPLATE_SPECIALIZATION class RHashTableBase::Defaults<TInt32*, RHashTableBase::EDefaultSpecifier_Normal>
 	{
 public:
@@ -233,6 +234,7 @@ inline TGeneralHashFunction32 RHashTableBase::Defaults<TInt32*, RHashTableBase::
 */
 inline TGeneralIdentityRelation RHashTableBase::Defaults<TInt32*, RHashTableBase::EDefaultSpecifier_Normal>::Id()
 	{return (TGeneralIdentityRelation)&DefaultIdentity::IntegerPtr;}
+#endif	// NOON:
 
 /**
 @internalComponent
@@ -259,6 +261,7 @@ inline TGeneralIdentityRelation RHashTableBase::Defaults<TUint*, RHashTableBase:
 /**
 @internalComponent
 */
+#ifndef __AARCH64__	// NOON: the same type as the one above there (ADR 0013)
 TEMPLATE_SPECIALIZATION class RHashTableBase::Defaults<TUint32*, RHashTableBase::EDefaultSpecifier_Normal>
 	{
 public:
@@ -276,6 +279,7 @@ inline TGeneralHashFunction32 RHashTableBase::Defaults<TUint32*, RHashTableBase:
 */
 inline TGeneralIdentityRelation RHashTableBase::Defaults<TUint32*, RHashTableBase::EDefaultSpecifier_Normal>::Id()
 	{return (TGeneralIdentityRelation)&DefaultIdentity::IntegerPtr;}
+#endif	// NOON:
 
 /**
 @internalComponent
@@ -344,6 +348,7 @@ inline TGeneralIdentityRelation RHashTableBase::Defaults<TInt, RHashTableBase::E
 /**
 @internalComponent
 */
+#ifndef __AARCH64__	// NOON: the same type as the one above there (ADR 0013)
 TEMPLATE_SPECIALIZATION class RHashTableBase::Defaults<TInt32, RHashTableBase::EDefaultSpecifier_Normal>
 	{
 public:
@@ -362,6 +367,7 @@ inline TGeneralHashFunction32 RHashTableBase::Defaults<TInt32, RHashTableBase::E
 */
 inline TGeneralIdentityRelation RHashTableBase::Defaults<TInt32, RHashTableBase::EDefaultSpecifier_Normal>::Id()
 	{return (TGeneralIdentityRelation)&DefaultIdentity::Integer;}
+#endif	// NOON:
 
 /**
 @internalComponent
@@ -389,6 +395,7 @@ inline TGeneralIdentityRelation RHashTableBase::Defaults<TUint, RHashTableBase::
 /**
 @internalComponent
 */
+#ifndef __AARCH64__	// NOON: the same type as the one above there (ADR 0013)
 TEMPLATE_SPECIALIZATION class RHashTableBase::Defaults<TUint32, RHashTableBase::EDefaultSpecifier_Normal>
 	{
 public:
@@ -407,6 +414,7 @@ inline TGeneralHashFunction32 RHashTableBase::Defaults<TUint32, RHashTableBase::
 */
 inline TGeneralIdentityRelation RHashTableBase::Defaults<TUint32, RHashTableBase::EDefaultSpecifier_Normal>::Id()
 	{return (TGeneralIdentityRelation)&DefaultIdentity::Integer;}
+#endif	// NOON:
 
 
 /**

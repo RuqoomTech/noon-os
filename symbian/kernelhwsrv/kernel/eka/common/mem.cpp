@@ -168,7 +168,7 @@ EXPORT_C TInt memcompare(const TUint8* aLeft, TInt aLeftL, const TUint8* aRight,
 
 
 
-#if defined(__GCC32__) && !defined(__KERNEL_MODE__)
+#if defined(__GCC32__) && !defined(__KERNEL_MODE__) && !defined(__AARCH64__)	// NOON: e32std.inl has it
 /**
 Compares a block of data at one specified location with a block of data at 
 another specified location.

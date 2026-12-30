@@ -254,7 +254,7 @@ enum TAssertTest
 
 TInt AssertThread(TAny* a)
 	{
-	TInt f = (TInt)a;
+	TInt f = (TInt)(T_IntPtr)a;	// NOON:
 	TInt r = f | EAssertTest_Ret;
 	if (f & EAssertTest_Leave)
 		{
@@ -292,7 +292,7 @@ void TestAssert(TInt aTest)
 	{
 	test.Printf(_L("Assert %d\n"), aTest);
 	RThread t;
-	TInt r = t.Create(_L("assert"), &_AssertThread, 0x1000, NULL, (TAny*)aTest);
+	TInt r = t.Create(_L("assert"), &_AssertThread, 0x1000, NULL, (TAny*)(T_IntPtr)aTest);	// NOON:
 	test(r==KErrNone);
 	TRequestStatus s;
 	t.Logon(s);

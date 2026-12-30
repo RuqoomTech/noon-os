@@ -143,7 +143,7 @@ LOCAL_D TInt ThreadEntry(TAny* aDirective)
 
 	myTimer* pTimer=new myTimer(0,ID1);
 	TTime time;
-	switch((TUint)aDirective)
+	switch((TUint)(T_UintPtr)aDirective)	// NOON:
 		{
 	case ERelInvalidTime: // Setting a relative timer with a negative time panics 
 		CActiveScheduler::Install(new myScheduler);
@@ -298,7 +298,7 @@ LOCAL_D TInt Test3ThreadEntry(TAny* aArg)
 	TInt r = timer.CreateLocal();
 	if (r != KErrNone)
 		return r;
-	timer.HighRes(status, (TInt) aArg);
+	timer.HighRes(status, (TInt)(T_IntPtr) aArg);	// NOON:
 	timer.Cancel();
 	User::WaitForRequest(status);
 	timer.Close();
@@ -311,7 +311,7 @@ void TestRTimerHighRes(TInt aInterval, TExitType aExpectedExitType)
 	{
 	RThread thread;
 	TRequestStatus stat;
-	test(thread.Create(_L("myThread"),Test3ThreadEntry,KDefaultStackSize,0x2000,0x2000,(TAny*)aInterval)==KErrNone);
+	test(thread.Create(_L("myThread"),Test3ThreadEntry,KDefaultStackSize,0x2000,0x2000,(TAny*)(T_IntPtr)aInterval)==KErrNone);	// NOON:
 	thread.Logon(stat);
 	thread.Resume();
 	User::WaitForRequest(stat);

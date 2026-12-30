@@ -932,7 +932,7 @@ TInt TCollate::Match(const TUint16 *aCandidate, TInt aCandidateLength,
 			candidate.SetStart(candidateCurrentPos + match);
    			TComparisonResult order = CompareKeySequences(candidate, searchTerm, aMaxLevel, aWildChar, aEscapeChar);
 			if (order == EStringsIdentical)
-				return firstMatch < 0 ? (match + candidateCurrentPos - aCandidate): firstMatch;
+				return firstMatch < 0 ? (TInt)(match + candidateCurrentPos - aCandidate): firstMatch;	// NOON:
 			while (match >= 0)
 				{
 				// We are at the very end of the search term, so this segment must
@@ -943,7 +943,7 @@ TInt TCollate::Match(const TUint16 *aCandidate, TInt aCandidateLength,
 				candidate.SetStart(candidateCurrentPos + match);
 				order = CompareKeySequences(candidate, searchTerm, aMaxLevel, aWildChar, aEscapeChar);
 				if (order == EStringsIdentical)
-					return firstMatch < 0 ? (match + candidateCurrentPos - aCandidate): firstMatch;
+					return firstMatch < 0 ? (TInt)(match + candidateCurrentPos - aCandidate): firstMatch;	// NOON:
 				}
 			return KErrNotFound;
 			}
@@ -1136,7 +1136,7 @@ TInt TCollate::FindKeySequence(TUTF32Iterator& aCandidate, TUTF32Iterator& aSear
             }
 		if(order == ERightIsPrefixOfLeft || order == EStringsIdentical)
 			{
-			aLengthFound = (aCandidate.CurrentPosition() - candidateStart) - matchOffset;
+			aLengthFound = (TInt)(aCandidate.CurrentPosition() - candidateStart) - matchOffset;	// NOON:
 			return matchOffset;
 			}
 
@@ -1145,7 +1145,7 @@ TInt TCollate::FindKeySequence(TUTF32Iterator& aCandidate, TUTF32Iterator& aSear
         ::SkipCombiningCharacters(aCandidate);
         candidateCopy = aCandidate;
 
-		matchOffset = aCandidate.CurrentPosition() - candidateStart;
+		matchOffset = (TInt)(aCandidate.CurrentPosition() - candidateStart);	// NOON:
 
 		aSearchTerm = searchTermCopy;
 		}

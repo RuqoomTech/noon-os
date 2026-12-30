@@ -46,13 +46,13 @@ inline TInt EmulatorFlip(TEmulatorFlip aFlip)
 	{return UserSvr::HalFunction(EHalGroupEmulator,EEmulatorHalSetFlip,(TAny*)aFlip,0);}
 
 inline TInt EmulatorFlip(TEmulatorFlip aFlip, TInt aScreenNo)
-	{return UserSvr::HalFunction(EHalGroupEmulator,EEmulatorHalSetFlip,(TAny*)aFlip,(TAny*)aScreenNo);}
+	{return UserSvr::HalFunction(EHalGroupEmulator,EEmulatorHalSetFlip,(TAny*)aFlip,(TAny*)(T_IntPtr)aScreenNo);}	// NOON:
 
 inline void EmulatorColorDepth(TUint& aDepths)
 	{UserSvr::HalFunction(EHalGroupEmulator,EEmulatorHalColorDepth,(TAny*)&aDepths,0);}
 
 inline void EmulatorColorDepth(TUint& aDepths, TInt aScreenNo)
-	{UserSvr::HalFunction(EHalGroupEmulator,EEmulatorHalColorDepth,(TAny*)&aDepths,(TAny*)aScreenNo);}
+	{UserSvr::HalFunction(EHalGroupEmulator,EEmulatorHalColorDepth,(TAny*)&aDepths,(TAny*)(T_IntPtr)aScreenNo);}	// NOON:
 
 inline void EmulatorDiskSpeed(TInt& aReadSpeed, TInt& aWriteSpeed)
 	{

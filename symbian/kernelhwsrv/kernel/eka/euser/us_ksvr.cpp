@@ -4767,7 +4767,7 @@ Notes:
 	{
 
 	if (aKernel)
-		Exec::KernelHeapDebug(EDbgSetAllocFail,aType,(TAny*)aRate);
+		Exec::KernelHeapDebug(EDbgSetAllocFail,aType,(TAny*)(T_IntPtr)aRate);	// NOON:
 	else
 		GetHeap()->__DbgSetAllocFail(aType,aRate);
 	}

@@ -808,8 +808,8 @@ TInt64 VerifyOptimalCode(const TUint32* aFreq, const TUint32* aCode, TInt aCount
 	smin=smax=aCode[index[0]-aFreq];
 	for (i=1;i<index.Count();++i)
 		{
-		TInt pix=index[i-1]-aFreq;
-		TInt nix=index[i]-aFreq;
+		TInt pix=(TInt)(index[i-1]-aFreq);	// NOON:
+		TInt nix=(TInt)(index[i]-aFreq);	// NOON:
 		TInt pf=aFreq[pix];
 		TInt nf=aFreq[nix];
 		TInt ps=aCode[pix];
@@ -861,8 +861,8 @@ void VerifyCanonicalEncodingL(const TUint32* aCode, const TUint32* aEncode, TInt
 
 	for (i=1;i<index.Count();++i)
 		{
-		TInt pix=index[i-1]-aEncode;
-		TInt nix=index[i]-aEncode;
+		TInt pix=(TInt)(index[i-1]-aEncode);	// NOON:
+		TInt nix=(TInt)(index[i]-aEncode);	// NOON:
 		test (aCode[pix]<=aCode[nix]);				// code lengths are always increasing
 		test (aCode[pix]<aCode[nix] || pix<nix);	// same code length => index order preserved
 
@@ -908,7 +908,7 @@ TInt TestExternalizeL(const TUint32* aCode, TUint8* aExtern, TUint32* aIntern, T
 	{
 	TBitOutput out(aExtern,aCount*4);
 	Huffman::ExternalizeL(out,aCode,aCount);
-	TInt bits=out.BufferedBits()+8*(out.Ptr()-aExtern);
+	TInt bits=out.BufferedBits()+8*(TInt)(out.Ptr()-aExtern);	// NOON:
 	out.PadL(0);
 	TBitInput in(aExtern,bits);
 	TRAPD(r,Huffman::InternalizeL(in,aIntern,aCount));

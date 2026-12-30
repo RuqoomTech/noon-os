@@ -326,7 +326,7 @@ cleanup.
 //
 	if (item+1>=iTop)
 		{
-		TInt size=(TUint8 *)(iTop+KCleanupGranularity)-(TUint8 *)iBase;
+		TInt size=(TInt)((TUint8 *)(iTop+KCleanupGranularity)-(TUint8 *)iBase);	// NOON:
 		TCleanupStackItem *base=(TCleanupStackItem *)User::ReAllocL(iBase,size);
 		iNext=PtrAdd(base,(TUint8 *)item-(TUint8 *)iBase);
 		iBase=base;
@@ -355,7 +355,7 @@ Provides an implementation for Pop() and PopAndDestroy().
 		__ASSERT_ALWAYS(!iNext->IsLevelMarker(),Panic(EClnPopAcrossLevels));
 		if (aDestroy)
 			{
-			TInt offset = iNext - iBase;
+			TInt offset = (TInt)(iNext - iBase);	// NOON:
 			iNext->Cleanup();
 			// Check that there are no extra items on the cleanup stack
 			// (if there are, we will not be deleting the right aCount items)

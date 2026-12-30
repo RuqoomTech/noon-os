@@ -34,7 +34,11 @@ __ASSERT_COMPILE(sizeof(size_t) == sizeof(TUint));	// NOON: malloc_state has siz
 
 // if non zero this causes the iSlabs to be configured only when the chunk size exceeds this level
 #define DELAYED_SLAB_THRESHOLD (64*1024)		// 64KB seems about right based on trace data
+#ifdef __AARCH64__	// NOON: cells are aligned to 16 bytes (ADR 0032)
+#define SLAB_CONFIG 0x888						// Use slabs of size 48, 32 and 16 bytes
+#else	// NOON:
 #define SLAB_CONFIG 0xabe						// Use slabs of size 48, 40, 32, 24, 20, 16, 12, and 8 bytes
+#endif	// NOON:
 
 #ifdef _DEBUG
 #define __SIMULATE_ALLOC_FAIL(s)	if (CheckForSimulatedAllocFail()) {s}
@@ -96,7 +100,7 @@ __ASSERT_COMPILE(sizeof(size_t) == sizeof(TUint));	// NOON: malloc_state has siz
 		  else DoCheckSlab(S, EPartialFullSlab, P), BuildPartialSlabBitmap(B,S,P) 					  
 #define __PAGE_BFR_CHECK(P) \
 		if ( MEMORY_MONITORED ) \
-			if ( (HEAP_TRACE_WORD(P) &  ((1 << iPageSize)-1)) || ((TUint8*)P<iMemBase) || ((TUint8*)(P)>(TUint8*)this))  \
+			if ( (HEAP_TRACE_WORD(P) &  (iPageSize-1)) || ((TUint8*)P<iMemBase) || ((TUint8*)(P)>(TUint8*)this))  \
 				BTraceContext12(BTrace::EHeap, BTrace::EHeapCorruption, HEAP_TRACE_WORD(this), HEAP_TRACE_WORD(P), (TUint32)0), HEAP_PANIC(ETHeapBadCellAddress)	// NOON:
 
 #endif
@@ -337,6 +341,10 @@ TAny* RHybridHeap::operator new(T_Size aSize, TAny* aBase) __NO_THROW	// NOON: w
 void RHybridHeap::Construct(TBool aSingleThread, TBool aDLOnly, TBool aUseAdjust, TInt aAlign)
 {
 	iAlign = aAlign ? aAlign : RHybridHeap::ECellAlignment;
+#ifdef __AARCH64__	// NOON: programs ask for 4 or 8, which is too little for a pointer or for the FPU's registers
+	if (__POWER_OF_2(iAlign) && iAlign<RHybridHeap::ECellAlignment)
+		iAlign = RHybridHeap::ECellAlignment;
+#endif
 	__ASSERT_ALWAYS((TUint32)iAlign>=sizeof(TAny*) && __POWER_OF_2(iAlign), HEAP_PANIC(ETHeapNewBadAlignment));
 
 	// This initialisation cannot be done in RHeap() for compatibility reasons
@@ -697,8 +705,9 @@ Frees all allocated cells on this heap.
 	Lock();
 	if ( !IS_FIXED_HEAP )
 		{
-		if ( GM->iSeg.iSize > (iMinLength - sizeof(*this)) )
-			Unmap(GM->iSeg.iBase + (iMinLength - sizeof(*this)), (GM->iSeg.iSize - (iMinLength - sizeof(*this))));
+		size_t minSize = iMinLength - PtrDiff(iBase, this);	// NOON: was iMinLength - sizeof(*this), as in SysTrim()
+		if ( GM->iSeg.iSize > minSize )	// NOON:
+			Unmap(GM->iSeg.iBase + minSize, GM->iSeg.iSize - minSize);	// NOON:
 		ResetBitmap();
 		if ( !iDLOnly )
 			Init(iSlabConfigBits, iPageThreshold);
@@ -2138,7 +2147,7 @@ void RHybridHeap::FreeSlab(slab* s)
 
 	page* p = page::PageFor(s);
 	unsigned h = p->iSlabs[0].iHeader;
-	int slabix = s - &p->iSlabs[0];
+	int slabix = (int)(s - &p->iSlabs[0]);	// NOON:
 	unsigned pagemap = SlabHeaderPagemap(h);
 	p->iSlabs[0].iHeader = h | (0x100<<slabix);
 	if (pagemap == 0)
@@ -2322,7 +2331,7 @@ void* RHybridHeap::InitNewSlab(slabset& allocator, slab* s)
 //
 {
 	HEAP_ASSERT(allocator.iPartial==0);
-	TInt size = 4 + ((&allocator-&iSlabAlloc[0])<<2);	// infer size from slab allocator address
+	TInt size = 4 + (TInt)((&allocator-&iSlabAlloc[0])<<2);	// infer size from slab allocator address	// NOON:
 	unsigned h = s->iHeader & 0xF00;	// preserve pagemap only
 	h |= (size<<12);					// set size
 	h |= (size-4)<<18;					// set usedminus4 to one object minus 4
@@ -2335,24 +2344,25 @@ void* RHybridHeap::InitNewSlab(slabset& allocator, slab* s)
 
 const unsigned char slab_bitcount[16] = {0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4};
 
+#define SLAB_WASTE(size)	(TUint8)(sizeof(slabhdr) + (KMaxSlabPayload % (size)))	// NOON: was 16 + (1008 % size)
 const unsigned char slab_ext_frag[16] =
 {
 	0,
-	16 + (1008 % 4),
-	16 + (1008 % 8),
-	16 + (1008 % 12),
-	16 + (1008 % 16),
-	16 + (1008 % 20),
-	16 + (1008 % 24),
-	16 + (1008 % 28),
-	16 + (1008 % 32),
-	16 + (1008 % 36),
-	16 + (1008 % 40),
-	16 + (1008 % 44),
-	16 + (1008 % 48),
-	16 + (1008 % 52),
-	16 + (1008 % 56),
-	16 + (1008 % 60)
+	SLAB_WASTE(4),
+	SLAB_WASTE(8),
+	SLAB_WASTE(12),
+	SLAB_WASTE(16),
+	SLAB_WASTE(20),
+	SLAB_WASTE(24),
+	SLAB_WASTE(28),
+	SLAB_WASTE(32),
+	SLAB_WASTE(36),
+	SLAB_WASTE(40),
+	SLAB_WASTE(44),
+	SLAB_WASTE(48),
+	SLAB_WASTE(52),
+	SLAB_WASTE(56),
+	SLAB_WASTE(60)
 };
 
 void RHybridHeap::TreeWalk(slab* const* root, void (*f)(slab*, struct HeapInfo*, SWalkInfo*), struct HeapInfo* i, SWalkInfo* wi)

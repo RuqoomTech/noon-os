@@ -63,7 +63,7 @@ enum {EFuncCreateNeg,EFuncSignalWithoutCreate,EFuncSignalNeg};
 TInt CreateNegativeThread(TAny* aFunc)
 	{
 	RSemaphore sem;
-	switch((TInt)aFunc)
+	switch((TInt)(T_IntPtr)aFunc)	// NOON:
 		{
 	case EFuncCreateNeg:
 		sem.CreateLocal(-1);

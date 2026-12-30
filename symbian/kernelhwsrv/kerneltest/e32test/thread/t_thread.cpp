@@ -305,7 +305,7 @@ TInt InstructionThread(TAny* anInstruction)
 	{
 	__e32_atomic_store_ord32(&IFLAG, 1);
 	RThread::Rendezvous(KErrNone);
-	TInstruction what=(TInstruction)(TInt)anInstruction;
+	TInstruction what=(TInstruction)(TInt)(T_IntPtr)anInstruction;	// NOON:
 	if (what==EInstrPanic)
 		User::Panic(_L("Hello"), KExitPanicNum);
 	if (what==ENormal)
@@ -320,11 +320,11 @@ TInt StartInstructionThread(RThread& aT, const TDesC& aName, TInt aInstruction, 
 	
 	if (aAllocator == NULL)
 		{
-		r = aT.Create(aName, &InstructionThread, KDefaultStackSize, KHeapSize, KHeapSize, (TAny*)aInstruction, aOwnerType);
+		r = aT.Create(aName, &InstructionThread, KDefaultStackSize, KHeapSize, KHeapSize, (TAny*)(T_IntPtr)aInstruction, aOwnerType);	// NOON:
 		}
 	else
 		{
-		r = aT.Create(aName, &InstructionThread, KDefaultStackSize, aAllocator, (TAny*)aInstruction, aOwnerType);
+		r = aT.Create(aName, &InstructionThread, KDefaultStackSize, aAllocator, (TAny*)(T_IntPtr)aInstruction, aOwnerType);	// NOON:
 		}
 
 	if (r!=KErrNone)
@@ -377,7 +377,7 @@ LOCAL_C TInt BadFullNameThread(TAny* aPar)
 	{
 	RThread thread;
 	
-	switch ((TInt)aPar)
+	switch ((TInt)(T_IntPtr)aPar)	// NOON:
 		{
 		case 0:
 			{
@@ -1453,7 +1453,7 @@ void testCreate()
 TInt StackInfoThread(TAny*)
 	{
 	TInt a;
-	RThread::Rendezvous((TInt)&a);  // Complete rendezvous using address of 'a' which is on the stack
+	RThread::Rendezvous((TInt)(T_IntPtr)&a);  // Complete rendezvous using address of 'a' which is on the stack	// NOON:
 	return 0;
 	}
 

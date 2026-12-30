@@ -154,13 +154,13 @@ Do not edit this section by hand; rerun the tool.
 
 | Type | Count |
 | --- | --- |
-| `.cpp` | 1991 |
+| `.cpp` | 1998 |
 | `.mmp` | 1290 |
 | `.h` | 1118 |
 | `.def` | 503 |
 | `.cia` | 159 |
 | `.bat` | 155 |
-| `.inl` | 119 |
+| `.inl` | 120 |
 | `.txt` | 104 |
 | `.oby` | 69 |
 | `.xml` | 57 |
@@ -170,7 +170,7 @@ Do not edit this section by hand; rerun the tool.
 | `.pl` | 37 |
 | `.mmh` | 33 |
 | `.iby` | 31 |
-| total | 6018 |
+| total | 6028 |
 
 ### Includes
 
@@ -178,7 +178,7 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9913 | resolves with matching letter case |
+| exact | 9936 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
@@ -292,7 +292,7 @@ All architectures. An `asm` statement is roughly one hand-written instruction (a
 
 | Construct | Occurrences | Files |
 | --- | --- | --- |
-| `__NAKED__` | 4158 | 186 |
+| `__NAKED__` | 4164 | 187 |
 | `asm` / `__asm` statements | 36926 | 244 |
 | `.cia` files | 159 | 159 |
 | `#pragma arm` / `thumb` | 1 | |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3051 | 2450 | 6500 | 39 | 779 | 3626 |
+| generic | 3061 | 2456 | 6500 | 39 | 773 | 3626 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 119 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -316,13 +316,13 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
 | `TLinAddr` / `TPhysAddr` uses | 5253 | 438 |
-| pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 885 | 167 |
+| pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 879 | 164 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
 
 | Area | RVCT constructs | Pointer casts | Address-type uses |
 | --- | --- | --- | --- |
-| `kernel/eka/euser` | 9632 | 7 | 15 |
+| `kernel/eka/euser` | 9638 | 6 | 15 |
 | `kernel/eka/common` | 4972 | 0 | 6 |
 | `kernel/eka/nkernsmp` | 3918 | 18 | 70 |
 | `kernel/eka/nkern` | 2963 | 13 | 55 |
@@ -372,7 +372,7 @@ Score = 3 x RVCT constructs + 2 x pointer casts + case-only/backslash includes.
 
 ### License headers
 
-EPL v1.0 header (first 40 lines): 5049 files. Source files with another copyright: 62. Source files with no header: 0.
+EPL v1.0 header (first 40 lines): 5059 files. Source files with another copyright: 62. Source files with no header: 0.
 
 Other copyright:
 

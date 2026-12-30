@@ -438,7 +438,7 @@ void TestDowngrade()
 
 TInt PanicEntryPoint(TAny* aArg)
 	{
-	switch (TInt(aArg))
+	switch ((TInt)(T_IntPtr)aArg)	// NOON:
 		{
 		case 0: // Check priority lower bound
 			TheLock.CreateLocal(RReadWriteLock::TReadWriteLockPriority(RReadWriteLock::EWriterPriority-1));
@@ -511,7 +511,7 @@ TBool CreatePanicThread(TInt aTest)
 	TBool finished = EFalse;
 
 	RThread panicThread;
-	TInt ret = panicThread.Create(KNullDesC, PanicEntryPoint, KDefaultStackSize, KMinHeapSize, KMinHeapSize, (TAny*)aTest, EOwnerThread);
+	TInt ret = panicThread.Create(KNullDesC, PanicEntryPoint, KDefaultStackSize, KMinHeapSize, KMinHeapSize, (TAny*)(T_IntPtr)aTest, EOwnerThread);	// NOON:
 	Test(ret == KErrNone, __LINE__);
 	panicThread.Resume();
 
