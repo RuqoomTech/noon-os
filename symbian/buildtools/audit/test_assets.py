@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -200,6 +201,13 @@ class AssetsTest(unittest.TestCase):
 
 
 class HelperTest(unittest.TestCase):
+    def test_interfaces_that_share_a_name(self) -> None:
+        def order(*keys: str) -> list[str]:
+            faces = {key: assets.Interface(key, {"KSame"}) for key in keys}
+            return [f.key for f in assets.interface_order(SimpleNamespace(interfaces=faces))]
+        self.assertEqual(order("0x2", "0x1"), ["0x1", "0x2"])
+        self.assertEqual(order("0x1", "0x2"), ["0x1", "0x2"])
+
     def test_uid_token(self) -> None:
         self.assertEqual(assets.uid_token("KUidFoo"), "KUidFoo")
         self.assertEqual(assets.uid_token("TUid::Uid( K_ALF_SERVICE"), "K_ALF_SERVICE")

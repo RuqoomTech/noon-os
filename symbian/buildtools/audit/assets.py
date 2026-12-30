@@ -398,7 +398,8 @@ def scan(w: deps.Walk, upstream: Path) -> Assets:
 
 # --- Output ------------------------------------------------------------------------------
 def interface_order(a: Assets) -> list[Interface]:
-    return sorted(a.interfaces.values(), key=lambda f: (bool(f.reason), sorted(f.names)[0].lower()))
+    # The UID comes last: two interfaces may share a name.
+    return sorted(a.interfaces.values(), key=lambda f: (bool(f.reason), sorted(f.names)[0].lower(), f.key))
 
 
 def where(a: Assets, real: str) -> str:
