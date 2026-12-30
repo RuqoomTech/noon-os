@@ -27,7 +27,7 @@
 #include "heap_hybrid.h"
 
 #define GM  (&iGlobalMallocState)
-#define __HEAP_CORRUPTED_TRACE(t,p,l) BTraceContext12(BTrace::EHeap, BTrace::EHeapCorruption, (TUint32)t, (TUint32)p, (TUint32)l);
+#define __HEAP_CORRUPTED_TRACE(t,p,l) BTraceContext12(BTrace::EHeap, BTrace::EHeapCorruption, HEAP_TRACE_WORD(t), HEAP_TRACE_WORD(p), HEAP_TRACE_WORD(l));	// NOON:
 #define __HEAP_CORRUPTED_TEST(c,x, p,l) if (!c) { if (iFlags & (EMonitorMemory+ETraceAllocs) )  __HEAP_CORRUPTED_TRACE(this,p,l)  HEAP_PANIC(x); }
 #define __HEAP_CORRUPTED_TEST_STATIC(c,t,x,p,l) if (!c) { if (t && (t->iFlags & (EMonitorMemory+ETraceAllocs) )) __HEAP_CORRUPTED_TRACE(t,p,l) HEAP_PANIC(x); }
 
@@ -51,7 +51,7 @@ TInt RHybridHeap::DebugFunction(TInt aFunc, TAny* a1, TAny* a2)
             break;
             
         case RAllocator::EMarkEnd:
-            __DEBUG_ONLY( r = DoMarkEnd((TInt)a1) );
+            __DEBUG_ONLY( r = DoMarkEnd((TInt)(TIntPtr)a1) );	// NOON: a number, not an address
             break;
             
         case RAllocator::ECheck:
@@ -59,7 +59,7 @@ TInt RHybridHeap::DebugFunction(TInt aFunc, TAny* a1, TAny* a2)
             break;
             
         case RAllocator::ESetFail:
-            __DEBUG_ONLY(DoSetAllocFail((TAllocFail)(TInt)a1, (TInt)a2));
+            __DEBUG_ONLY(DoSetAllocFail((TAllocFail)(TInt)(TIntPtr)a1, (TInt)(TIntPtr)a2));	// NOON:
             break;
 
         case RAllocator::EGetFail:
@@ -70,7 +70,7 @@ TInt RHybridHeap::DebugFunction(TInt aFunc, TAny* a1, TAny* a2)
 #if _DEBUG
             {
             SRAllocatorBurstFail* fail = (SRAllocatorBurstFail*) a2;
-            DoSetAllocFail((TAllocFail)(TInt)a1, fail->iRate, fail->iBurst);
+            DoSetAllocFail((TAllocFail)(TInt)(TIntPtr)a1, fail->iRate, fail->iBurst);	// NOON:
             }
 #endif
             break;
@@ -108,7 +108,7 @@ TInt RHybridHeap::DebugFunction(TInt aFunc, TAny* a1, TAny* a2)
 
 		case RAllocator::EAlignInteger:
 			{
-			r = _ALIGN_UP((TInt)a1, iAlign);
+			r = _ALIGN_UP((TInt)(TIntPtr)a1, iAlign);	// NOON:
 			break;
 			}
 
@@ -514,7 +514,7 @@ TUint32 RHybridHeap::DoMarkEnd(TInt aExpected)
     Unlock();
     
     if (p->iLevelAlloc != aExpected && !iTestData)
-        return (TUint32)(p->iStranded + 1);
+        return HEAP_TRACE_WORD(p->iStranded + 1);	// NOON: the low half of the address
     if (--iNestingLevel == 0)
         iAllocCount = 0;
     return 0;
@@ -1117,7 +1117,7 @@ void RHybridHeap::DoCheckSlab(slab* aSlab, TAllocatorType aSlabType, TAny* aBfr)
 //
 void RHybridHeap::DoCheckCommittedSize(TInt aNPages, mstate aM)
 {
-	TInt total_committed = (aNPages * iPageSize) + aM->iSeg.iSize + (iBase - (TUint8*)this);
+	TInt total_committed = (aNPages * iPageSize) + aM->iSeg.iSize + PtrDiff(iBase, this);	// NOON:
 	__HEAP_CORRUPTED_TEST((total_committed == iChunkSize), ETHeapBadCellAddress,total_committed,iChunkSize);	
 }
 

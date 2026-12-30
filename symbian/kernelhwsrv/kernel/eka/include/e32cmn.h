@@ -2882,6 +2882,9 @@ public:
 	*/
 	struct SDebugCell
 		{
+#ifdef __AARCH64__
+		TInt iSpare[2];	// NOON: the header keeps the cell after it aligned to ECellAlignment
+#endif
 		/**
 		The nested level.
 		*/
@@ -2906,7 +2909,7 @@ public:
 	/**
 	The default cell alignment.
 	*/
-	enum { ECellAlignment = 8 };
+	enum { ECellAlignment = 2 * sizeof(TAny*) };	// NOON: was 8. It is 16 on AArch64 (ADR 0032)
 
 	/**
 	Size of a free cell header.

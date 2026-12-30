@@ -165,7 +165,7 @@ INT = r"T(?:I|Ui)nt"  # TInt or TUint
 PATCHES = [
     Patch("**/*", r"^([^\n\"'/]*operator new(?:\[\])?[ \t]*\([ \t]*)TUint\b"
                   r"(?=[^\n)]*\)[ \t]*(?:__NO_THROW)?[ \t]*;?[ \t]*\r?$)",
-          r"\1T_Size", 18, "operator new must take a 64-bit size"),
+          r"\1T_Size", 17, "operator new must take a 64-bit size"),
     Patch("include/e32hashtab.h",
           rf"^TEMPLATE_SPECIALIZATION class RHashTableBase::Defaults<{INT}32\*?,[^}}]*\}};", "", 4,
           "RHashMap defaults: the same types again"),

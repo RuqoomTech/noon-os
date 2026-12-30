@@ -106,4 +106,50 @@ WaitKeepingRegisters:
     ret
     .size   WaitKeepingRegisters, . - WaitKeepingRegisters
 
+// bool Attempt(void (*function)(void*), void* argument)
+//
+// Calls the function. Returns true when it returns, or false if it calls GiveUp on the way.
+    .globl  Attempt
+    .type   Attempt, %function
+Attempt:
+    stp     x19, x20, [sp, #-96]!       // the registers that a function must keep
+    stp     x21, x22, [sp, #16]
+    stp     x23, x24, [sp, #32]
+    stp     x25, x26, [sp, #48]
+    stp     x27, x28, [sp, #64]
+    stp     x29, x30, [sp, #80]
+    adrp    x9, attemptStack
+    mov     x10, sp
+    str     x10, [x9, :lo12:attemptStack]
+    mov     x9, x0
+    mov     x0, x1
+    blr     x9
+    mov     w0, #1
+1:  ldp     x21, x22, [sp, #16]
+    ldp     x23, x24, [sp, #32]
+    ldp     x25, x26, [sp, #48]
+    ldp     x27, x28, [sp, #64]
+    ldp     x29, x30, [sp, #80]
+    ldp     x19, x20, [sp], #96
+    ret
+    .size   Attempt, . - Attempt
+
+// void GiveUp()
+//
+// Ends the last call of Attempt, from any depth.
+    .globl  GiveUp
+    .type   GiveUp, %function
+GiveUp:
+    adrp    x9, attemptStack
+    ldr     x10, [x9, :lo12:attemptStack]
+    mov     sp, x10                     // back to the frame of Attempt
+    mov     w0, #0
+    b       1b
+    .size   GiveUp, . - GiveUp
+
+    .bss
+    .balign 8
+attemptStack:
+    .skip   8                           // the stack pointer in Attempt
+
     .section .note.GNU-stack, "", %progbits

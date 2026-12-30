@@ -373,7 +373,7 @@ heap cell.
 */
 UEXPORT_C TUint32 RAllocator::__DbgMarkEnd(TInt aCount)
 	{
-	return DebugFunction(EMarkEnd, (TAny*)aCount);
+	return DebugFunction(EMarkEnd, (TAny*)(TIntPtr)aCount);	// NOON: a number, not an address
 	}
 
 
@@ -456,7 +456,7 @@ Notes:
 */
 UEXPORT_C void RAllocator::__DbgSetAllocFail(TAllocFail aType, TInt aRate)
 	{
-	DebugFunction(ESetFail, (TAny*)aType, (TAny*)aRate);
+	DebugFunction(ESetFail, (TAny*)aType, (TAny*)(TIntPtr)aRate);	// NOON:
 	}
 
 
@@ -582,7 +582,7 @@ UEXPORT_C TUint8* RAllocator::Base() const
 
 UEXPORT_C TInt RAllocator::Align(TInt a) const	
 	{
-	return ((RAllocator*)this)->DebugFunction(EAlignInteger, (TAny*)a);
+	return ((RAllocator*)this)->DebugFunction(EAlignInteger, (TAny*)(TIntPtr)a);	// NOON:
 	}
 
 UEXPORT_C TAny* RAllocator::Align(TAny* a) const	

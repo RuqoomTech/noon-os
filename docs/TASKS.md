@@ -87,8 +87,16 @@ kernel already did, and the kernel prints whole addresses
 `TRealX`, in Phase 4 or 5; here the test checks that the right value arrives.
 Check: self-test for every format letter, with more arguments than fit in registers.
 
-**3.7 The heap (decide).** Alignment of 8 or 16 bytes, and block sizes of 32 or 64 bits.
+**3.7a The kernel's heap (decide).** Done: cells aligned to 16 bytes, block sizes of 32 bits
+([ADR 0032](decisions/0032-the-heap.md)).
 Check: the self-test allocates, frees, grows and checks a heap in the nanokernel image.
+
+**3.7b The heap for programs.** After 3.28: the kernel boots without it. The allocators for
+small and for large blocks (`slab.h`, `page_alloc.h`). A page of small blocks counts 1008 bytes
+of room but has 992; cells of 12 and 20 bytes go, because a pointer in one is not aligned;
+`RHybridHeap::Reset` measures from the wrong place, as shrinking did. Try Symbian's own stress
+test, `t_heap2.cpp`.
+Check: self-test, as for the kernel's heap.
 
 **3.8 The ROM format (decide).** 64-bit addresses in `TRomHeader`, `TRomImageHeader` and the
 ROM's file list, and how a DLL's functions are numbered.
@@ -105,8 +113,7 @@ Check: the same calls, numbers and flags as `genexec.pl` gives.
 `memmodel.mmp`, with the flexible memory model, and lists what does not compile.
 Check: a count of files that compile, compared in CI.
 
-**3.11 `common/` and `klib/` compile.** 171 warnings, many of them in the heap's checking
-macros. The text classes (`des8.cpp`, `des16.cpp`) already compile as user code. Collation, the
+**3.11 `common/` and `klib/` compile.** 12 warnings: 3.7a fixed the others. The text classes (`des8.cpp`, `des16.cpp`) already compile as user code. Collation, the
 sorting of text by a country's rules, is still to do: `euser/unicode/collate.cpp` has 4 warnings.
 
 **3.12 `kernel/` compiles, first half.** 140 warnings in all, and the silent bugs in

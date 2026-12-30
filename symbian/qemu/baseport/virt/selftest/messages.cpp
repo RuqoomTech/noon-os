@@ -128,7 +128,6 @@ void K::Fault(K::TFault) { NotHere(__LINE__); }
 void K::PanicKernExec(TInt) { NotHere(__LINE__); }
 DThread* K::ThreadEnterCS() { NotHere(__LINE__); }
 DThread* K::ThreadLeaveCS() { NotHere(__LINE__); }
-void Kern::Printf(const char*, ...) { NotHere(__LINE__); }
 TInt DObject::AsyncClose() { NotHere(__LINE__); }
 void M::DestroyVirtualPinObject(TVirtualPinObject*&) { NotHere(__LINE__); }
 void TClientRequest::Reset() { NotHere(__LINE__); }

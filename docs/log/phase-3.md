@@ -2,6 +2,24 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.7a, the kernel's heap.
+  - Cells are aligned to 16 bytes and block sizes keep 32 bits
+    ([ADR 0032](../decisions/0032-the-heap.md)). The changes are in Symbian's own `heap_hybrid.cpp`,
+    `heap_hybrid.h`, `dla.h`, `debugfunction.cpp`, `alloc.cpp` and `e32cmn.h`.
+  - Two bugs that the compiler says nothing about: a leftover too small to be a block, and a heap
+    that kept one page too many when it shrank.
+  - `selftest/kernelheap.cpp` is new: the size of every cell from 0 to 600 bytes, 20,000 random
+    requests, growing and shrinking, limits, the mutex, trace records, damage that must stop the
+    kernel, and the debug build's help. `Attempt` in `registers.S` lets a test go on after a fault.
+  - Check: the self-test passes 33561 checks in release and 33595 in debug, and everything else as
+    before. Of 43 deliberate mistakes 37 were caught, three of them only after a test was added.
+    The other six change nothing in the kernel's heap: another check covers the same case, or only
+    the heap for programs uses the line.
+  - `lp64.py` counts 336 warnings, before 509.
+  - Not covered: a real chunk and a real mutex (3.24, 3.25). A fixed heap that is full stops the
+    kernel, as in Symbian.
+  - Next: task 3.8. The heap for programs, 3.7b, moves behind 3.28, because the kernel boots
+    without it. Omar asked to go straight through to the boot, without a stop for each plan.
 - 2026-12-30 — Task 3.6b, text formatting.
   - `euser/us_des.cpp` reads its arguments with `VA_ARG`, on every processor, and no longer walks
     through memory ([ADR 0031](../decisions/0031-text-formatting.md)). `include/gcc.h` has a new

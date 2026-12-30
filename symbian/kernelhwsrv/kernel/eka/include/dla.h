@@ -37,7 +37,7 @@
 #include <sys/types.h>  /* For size_t */
 #else
 #ifndef _SIZE_T_DECLARED
-typedef unsigned int size_t;
+typedef unsigned int size_t;	// NOON: 32 bits on AArch64 too, by choice (ADR 0032)
 #define	_SIZE_T_DECLARED
 #endif
 #endif  /* LACKS_SYS_TYPES_H */
@@ -330,7 +330,7 @@ struct mallinfo {
 /* ------------------- size_t and alignment properties -------------------- */
 
 /* The byte and bit size of a size_t */
-#define SIZE_T_SIZE         (sizeof(size_t))
+#define SIZE_T_SIZE         ((size_t)sizeof(size_t))	// NOON: sizeof gives 64 bits, block sizes have 32
 #define SIZE_T_BITSIZE      (sizeof(size_t) << 3)
 
 /* Some constants coerced to size_t */
@@ -348,12 +348,12 @@ struct mallinfo {
 
 /* True if address a has acceptable alignment */
 //#define IS_ALIGNED(A)       (((size_t)((A)) & (CHUNK_ALIGN_MASK)) == 0)
-#define IS_ALIGNED(A)       (((unsigned int)((A)) & (CHUNK_ALIGN_MASK)) == 0)
+#define IS_ALIGNED(A)       (((unsigned int)(TUintPtr)((A)) & (CHUNK_ALIGN_MASK)) == 0)	// NOON:
 
 /* the number of bytes to offset an address to align it */
 #define ALIGN_OFFSET(A)\
-	((((size_t)(A) & CHUNK_ALIGN_MASK) == 0)? 0 :\
-	((MALLOC_ALIGNMENT - ((size_t)(A) & CHUNK_ALIGN_MASK)) & CHUNK_ALIGN_MASK))
+	((((size_t)(TUintPtr)(A) & CHUNK_ALIGN_MASK) == 0)? 0 :\
+	((MALLOC_ALIGNMENT - ((size_t)(TUintPtr)(A) & CHUNK_ALIGN_MASK)) & CHUNK_ALIGN_MASK))	/* NOON: the low bits of an address */
 				
 /* -------------------------- MMAP preliminaries ------------------------- */
 
@@ -504,7 +504,7 @@ typedef unsigned int flag_t;           /* The type of various bit flag sets */
 
 
 /* ------------------- Chunks sizes and alignments ----------------------- */
-#define MCHUNK_SIZE         (sizeof(mchunk))
+#define MCHUNK_SIZE         ((size_t)sizeof(mchunk))	// NOON: sizeof gives 64 bits, block sizes have 32
 
 //#if FOOTERS
 //	#define CHUNK_OVERHEAD      (TWO_SIZE_T_SIZES)
@@ -744,7 +744,7 @@ struct malloc_params {
   that may be needed to place segment records and fenceposts when new
   noncontiguous segments are added.
 */
-#define TOP_FOOT_SIZE  (ALIGN_OFFSET(CHUNK2MEM(0))+PAD_REQUEST(sizeof(struct malloc_segment))+MIN_CHUNK_SIZE)
+#define TOP_FOOT_SIZE  (ALIGN_OFFSET(CHUNK2MEM(0))+PAD_REQUEST((size_t)sizeof(struct malloc_segment))+MIN_CHUNK_SIZE)	// NOON: size_t, as above
 
 #define SYS_ALLOC_PADDING (TOP_FOOT_SIZE + MALLOC_ALIGNMENT)
 /* -------------------------------  Hooks -------------------------------- */

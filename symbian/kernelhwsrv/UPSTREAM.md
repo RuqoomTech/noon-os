@@ -89,6 +89,7 @@ section.
 | `common/des8.cpp`, `common/des16.cpp`, `euser/us_lex8.cpp`, `euser/us_lex16.cpp`, `euser/unicode/Compare.cpp`, `euser/unicode/CompareImp.inl` | 3.6a | Distances in a text are cut to 32 bits on purpose; alignment checks on whole addresses |
 | `euser/unicode/FoldDecomp.inl`, `euser/unicode/perl/FoldAndDecompTables.pl` | 3.6a | A table of `unsigned long` is now `unsigned int`: 16 KB, not 32 |
 | `euser/us_des.cpp`, `include/gcc.h` | 3.6b | Text formatting reads its arguments with `VA_ARG`; new macro `VA_COPY` (ADR 0031) |
+| `include/dla.h`, `include/heap_hybrid.h`, `include/e32cmn.h`, `common/heap_hybrid.cpp`, `common/debugfunction.cpp`, `common/alloc.cpp` | 3.7a | The heap: cells aligned to 16 bytes on 64-bit, block sizes stay 32-bit; whole addresses; two bug fixes (ADR 0032) |
 | `kernel/sutils.cpp` | 3.6b | `Kern::AppendFormat` prints whole addresses |
 | `include/nkern/nkern.h` | 1.4a | Two overloads left out on AArch64, where they would clash |
 | `nkern/nkerns.cpp` | 1.4a | Trace data and two alignment checks keep whole pointers |

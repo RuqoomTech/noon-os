@@ -27,6 +27,8 @@
 #endif
 #include "heap_hybrid.h"
 
+__ASSERT_COMPILE(sizeof(size_t) == sizeof(TUint));	// NOON: malloc_state has sizes too (ADR 0032)
+
 // enables btrace code compiling into 
 #define ENABLE_BTRACE
 
@@ -82,20 +84,20 @@
 #define __DL_BFR_CHECK(M,P) \
 		  if ( MEMORY_MONITORED ) \
              if ( !IS_ALIGNED(P) || ((TUint8*)(P)<M->iSeg.iBase) || ((TUint8*)(P)>(M->iSeg.iBase+M->iSeg.iSize))) \
-                  BTraceContext12(BTrace::EHeap, BTrace::EHeapCorruption, (TUint32)this, (TUint32)P, (TUint32)0), HEAP_PANIC(ETHeapBadCellAddress); \
+                  BTraceContext12(BTrace::EHeap, BTrace::EHeapCorruption, HEAP_TRACE_WORD(this), HEAP_TRACE_WORD(P), (TUint32)0), HEAP_PANIC(ETHeapBadCellAddress); \
 			 else DoCheckInuseChunk(M, MEM2CHUNK(P)) 
 
 #ifndef __KERNEL_MODE__
 
 #define __SLAB_BFR_CHECK(S,P,B) \
 	  if ( MEMORY_MONITORED ) \
-		  if ( ((TUint32)P & 0x3) || ((TUint8*)P<iMemBase) || ((TUint8*)(P)>(TUint8*)this))  \
-			   BTraceContext12(BTrace::EHeap, BTrace::EHeapCorruption, (TUint32)this, (TUint32)P, (TUint32)S), HEAP_PANIC(ETHeapBadCellAddress); \
+		  if ( (HEAP_TRACE_WORD(P) & 0x3) || ((TUint8*)P<iMemBase) || ((TUint8*)(P)>(TUint8*)this))  \
+			   BTraceContext12(BTrace::EHeap, BTrace::EHeapCorruption, HEAP_TRACE_WORD(this), HEAP_TRACE_WORD(P), HEAP_TRACE_WORD(S)), HEAP_PANIC(ETHeapBadCellAddress); \
 		  else DoCheckSlab(S, EPartialFullSlab, P), BuildPartialSlabBitmap(B,S,P) 					  
 #define __PAGE_BFR_CHECK(P) \
 		if ( MEMORY_MONITORED ) \
-			if ( ((TUint32)P &  ((1 << iPageSize)-1)) || ((TUint8*)P<iMemBase) || ((TUint8*)(P)>(TUint8*)this))  \
-				BTraceContext12(BTrace::EHeap, BTrace::EHeapCorruption, (TUint32)this, (TUint32)P, (TUint32)0), HEAP_PANIC(ETHeapBadCellAddress)
+			if ( (HEAP_TRACE_WORD(P) &  ((1 << iPageSize)-1)) || ((TUint8*)P<iMemBase) || ((TUint8*)(P)>(TUint8*)this))  \
+				BTraceContext12(BTrace::EHeap, BTrace::EHeapCorruption, HEAP_TRACE_WORD(this), HEAP_TRACE_WORD(P), (TUint32)0), HEAP_PANIC(ETHeapBadCellAddress)	// NOON:
 
 #endif
 
@@ -121,7 +123,7 @@ The constant can be changed at ROM build time using patchdata OBY keyword.
 
 @deprecated Patching this constant no longer has any effect.
 */
-#ifdef __X86GCC__	// For X86GCC we dont use the proper data import attribute
+#if defined(__X86GCC__) || defined(__AARCH64__)	// NOON: AArch64 too. For X86GCC we dont use the proper data import attribute
 #undef IMPORT_D		// since the constants are not really imported. GCC doesn't 
 #define IMPORT_D	// allow imports from self.
 #endif
@@ -324,7 +326,7 @@ and we only use DL allocator.
 	Construct(aSingleThread, ETrue, ETrue, aAlign);
 	}
 
-TAny* RHybridHeap::operator new(TUint aSize, TAny* aBase) __NO_THROW
+TAny* RHybridHeap::operator new(T_Size aSize, TAny* aBase) __NO_THROW	// NOON: was TUint
 {
 	__ASSERT_ALWAYS(aSize>=sizeof(RHybridHeap), HEAP_PANIC(ETHeapNewBadSize));
 	RHybridHeap* h = (RHybridHeap*)aBase;
@@ -383,7 +385,7 @@ void RHybridHeap::Construct(TBool aSingleThread, TBool aDLOnly, TBool aUseAdjust
 	traceData[1] = iMaxLength;
 	traceData[2] = iGrowBy;
 	traceData[3] = iAlign;
-	BTraceContextN(BTrace::ETest1, 90, (TUint32)this, 11, traceData, sizeof(traceData));
+	BTraceContextN(BTrace::ETest1, 90, HEAP_TRACE_WORD(this), 11, traceData, sizeof(traceData));	// NOON:
 #endif
 	
 }
@@ -445,7 +447,7 @@ void RHybridHeap::Init(TInt aBitmapSlab, TInt aPagePower)
     __INIT_COUNTERS(0);
 	//	memset(&mparams,0,sizeof(mparams));
 	
-	InitDlMalloc(iTop - iBase, 0);
+	InitDlMalloc((size_t)(iTop - iBase), 0);	// NOON: a heap's length fits 32 bits
 	
 #ifndef __KERNEL_MODE__	
 	SlabInit();
@@ -470,7 +472,7 @@ void RHybridHeap::Init(TInt aBitmapSlab, TInt aPagePower)
 	traceData[0] = aBitmapSlab;
 	traceData[1] = aPagePower;
 	traceData[2] = GM->iTrimCheck;
-	BTraceContextN(BTrace::ETest1, 90, (TUint32)this, 0, traceData, sizeof(traceData));
+	BTraceContextN(BTrace::ETest1, 90, HEAP_TRACE_WORD(this), 0, traceData, sizeof(traceData));	// NOON:
 #endif
 #else
 	(void)aBitmapSlab;
@@ -528,10 +530,10 @@ TAny* RHybridHeap::Alloc(TInt aSize)
 			traceData[0] = AllocLen(addr);
 			traceData[1] = aSize - __DEBUG_HDR_SIZE;
 			traceData[2] = 0;
-			BTraceContextN(BTrace::EHeap, BTrace::EHeapAlloc, (TUint32)this, (TUint32)addr, traceData, sizeof(traceData));
+			BTraceContextN(BTrace::EHeap, BTrace::EHeapAlloc, HEAP_TRACE_WORD(this), HEAP_TRACE_WORD(addr), traceData, sizeof(traceData));	// NOON:
 			}
 		else
-			BTraceContext8(BTrace::EHeap, BTrace::EHeapAllocFail, (TUint32)this, (TUint32)(aSize - __DEBUG_HDR_SIZE));			
+			BTraceContext8(BTrace::EHeap, BTrace::EHeapAllocFail, HEAP_TRACE_WORD(this), (TUint32)(aSize - __DEBUG_HDR_SIZE));	// NOON:
 		}
 #endif
 	return addr;
@@ -600,10 +602,10 @@ TAny* RHybridHeap::Alloc(TInt aSize)
 		    traceData[0] = AllocLen(addr);
 		    traceData[1] = aSize - __DEBUG_HDR_SIZE;
 			traceData[2] = aSubAllocator;
-		    BTraceContextN(BTrace::EHeap, BTrace::EHeapAlloc, (TUint32)this, (TUint32)addr, traceData, sizeof(traceData));
+		    BTraceContextN(BTrace::EHeap, BTrace::EHeapAlloc, HEAP_TRACE_WORD(this), HEAP_TRACE_WORD(addr), traceData, sizeof(traceData));	// NOON:
 			}
 		else
-			BTraceContext8(BTrace::EHeap, BTrace::EHeapAllocFail, (TUint32)this, (TUint32)(aSize - __DEBUG_HDR_SIZE));			
+			BTraceContext8(BTrace::EHeap, BTrace::EHeapAllocFail, HEAP_TRACE_WORD(this), (TUint32)(aSize - __DEBUG_HDR_SIZE));	// NOON:
 		}
 #endif
 	
@@ -681,7 +683,7 @@ void RHybridHeap::Free(TAny* aPtr)
 		{
 		TUint32 traceData;
 		traceData = aSubAllocator;
-		BTraceContextN(BTrace::EHeap, BTrace::EHeapFree, (TUint32)this, (TUint32)__GET_USER_DATA_BFR(aPtr), &traceData, sizeof(traceData));
+		BTraceContextN(BTrace::EHeap, BTrace::EHeapFree, HEAP_TRACE_WORD(this), HEAP_TRACE_WORD(__GET_USER_DATA_BFR(aPtr)), &traceData, sizeof(traceData));	// NOON:
 		}
 #endif
 }
@@ -842,11 +844,11 @@ TAny* RHybridHeap::ReAlloc(TAny* aPtr, TInt aSize, TInt aMode )
 			TUint32 traceData[3];
 			traceData[0] = AllocLen(retval);
 			traceData[1] = aSize - __DEBUG_HDR_SIZE;
-			traceData[2] = (TUint32)aPtr;
-			BTraceContextN(BTrace::EHeap, BTrace::EHeapReAlloc,(TUint32)this, (TUint32)retval, traceData, sizeof(traceData));
+			traceData[2] = HEAP_TRACE_WORD(aPtr);	// NOON:
+			BTraceContextN(BTrace::EHeap, BTrace::EHeapReAlloc,HEAP_TRACE_WORD(this), HEAP_TRACE_WORD(retval), traceData, sizeof(traceData));	// NOON:
 			}
   		else
-  		    BTraceContext12(BTrace::EHeap, BTrace::EHeapReAllocFail, (TUint32)this, (TUint32)aPtr, (TUint32)(aSize - __DEBUG_HDR_SIZE));
+  		    BTraceContext12(BTrace::EHeap, BTrace::EHeapReAllocFail, HEAP_TRACE_WORD(this), HEAP_TRACE_WORD(aPtr), (TUint32)(aSize - __DEBUG_HDR_SIZE));	// NOON:
 		}
 #endif
 	return retval;
@@ -1397,10 +1399,11 @@ int RHybridHeap::SysTrim(mstate m, size_t pad)
 		if (m->iTopSize > pad)
 			{
 			extra = Floor(m->iTopSize - pad, iPageSize);
-			if ( (m->iSeg.iSize - extra) < (iMinLength - sizeof(*this)) )			  
+			size_t minSize = iMinLength - PtrDiff(iBase, this);	// NOON: was iMinLength - sizeof(*this). iBase is aligned to 16, the object's size to 8
+			if ( (m->iSeg.iSize - extra) < minSize )	// NOON:
 				{
-				if ( m->iSeg.iSize > (iMinLength - sizeof(*this)) )				  
-					extra = Floor(m->iSeg.iSize - (iMinLength - sizeof(*this)), iPageSize); /* do not shrink heap below min length */
+				if ( m->iSeg.iSize > minSize )	// NOON:
+					extra = Floor(m->iSeg.iSize - minSize, iPageSize); /* do not shrink heap below min length */	// NOON:
 				else extra = 0;
 				}
 			
@@ -1526,8 +1529,8 @@ void* RHybridHeap::DlMalloc(size_t bytes)
 				HEAP_ASSERT(CHUNKSIZE(p) == SMALL_INDEX2SIZE(i));
 				UnlinkFirstSmallChunk(GM, b, p, i);
 				rsize = SMALL_INDEX2SIZE(i) - nb;
-				/* Fit here cannot be remainderless if 4byte sizes */
-				if (SIZE_T_SIZE != 4 && rsize < MIN_CHUNK_SIZE)
+				/* Fit here cannot be remainderless if 4byte sizes */	// NOON: only if pointers have 4 too
+				if (rsize < MIN_CHUNK_SIZE)	// NOON: was SIZE_T_SIZE != 4 && rsize < MIN_CHUNK_SIZE
 					SET_INUSE_AND_PINUSE(GM, p, SMALL_INDEX2SIZE(i));
 				else
 					{
@@ -1821,7 +1824,7 @@ void* RHybridHeap::Map(void* p, TInt sz)
 
 #ifdef __KERNEL_MODE__
 
-	TInt r = ((DChunk*)iChunkHandle)->Adjust(iChunkSize + iOffset + sz);
+	TInt r = ((DChunk*)(TIntPtr)iChunkHandle)->Adjust(iChunkSize + iOffset + sz);	// NOON: a kernel address widens again (ADR 0023)
 	if (r < 0)
 		return 0;
 
@@ -1879,7 +1882,7 @@ void* RHybridHeap::Map(void* p, TInt sz)
 		traceData[3] = sz;
 		traceData[4] = iChunkSize;
 		traceData[5] = iHighWaterMark;
-		BTraceContextN(BTrace::ETest1, 90, (TUint32)this, 33, traceData, sizeof(traceData));
+		BTraceContextN(BTrace::ETest1, 90, HEAP_TRACE_WORD(this), 33, traceData, sizeof(traceData));	// NOON:
 		}
 #endif
 
@@ -1897,7 +1900,7 @@ void RHybridHeap::Unmap(void* p, TInt sz)
 #if defined(_DEBUG)		
 	TInt r =
 #endif				
-   ((DChunk*)iChunkHandle)->Adjust(iChunkSize + iOffset - sz);
+   ((DChunk*)(TIntPtr)iChunkHandle)->Adjust(iChunkSize + iOffset - sz);	// NOON:
 	HEAP_ASSERT(r >= 0);
 	
 #else
@@ -3306,9 +3309,9 @@ EXPORT_C TInt UserHeap::CreateThreadHeap(SStdEpocThreadCreateInfo& aInfo, RHeap*
 	if (aInfo.iFlags & ETraceHeapAllocs)
 		{
 		aHeap->iFlags |= RHeap::ETraceAllocs;
-    	BTraceContext8(BTrace::EHeap, BTrace::EHeapCreate,(TUint32)aHeap, RHybridHeap::EAllocCellSize);
+    	BTraceContext8(BTrace::EHeap, BTrace::EHeapCreate,HEAP_TRACE_WORD(aHeap), RHybridHeap::EAllocCellSize);	// NOON:
 		TInt chunkId = ((RHandleBase&)((RHybridHeap*)aHeap)->iChunkHandle).BTraceId();
-		BTraceContext8(BTrace::EHeap, BTrace::EHeapChunkCreate, (TUint32)aHeap, chunkId);
+		BTraceContext8(BTrace::EHeap, BTrace::EHeapChunkCreate, HEAP_TRACE_WORD(aHeap), chunkId);	// NOON:
 		}
 	if (aInfo.iFlags & EMonitorHeapMemory)
 		aHeap->iFlags |= RHeap::EMonitorMemory;

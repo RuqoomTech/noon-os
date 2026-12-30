@@ -12,7 +12,8 @@ All code is now under `symbian/`, and originals are updated in place
 Symbian's own nanokernel tests run in QEMU, all that apply to one core.
 Messages between programs can carry 64-bit pointers. Symbian's text classes run as user code,
 and text formatting reads its arguments the 64-bit way.
-Next: task 3.7, the heap, which starts with a decision.
+The kernel's heap works in 64-bit.
+Next: task 3.8, the ROM format, and then straight on until the kernel boots (3.28).
 
 ## Phase 3 tasks
 
@@ -29,6 +30,7 @@ Next: task 3.7, the heap, which starts with a decision.
 | 3.5 | Message arguments | Done | [ADR 0029](decisions/0029-message-arguments.md); [log/phase-3.md](log/phase-3.md) |
 | 3.6a | Text classes compile as user code | Done | [ADR 0030](decisions/0030-user-code.md); [log/phase-3.md](log/phase-3.md) |
 | 3.6b | Text formatting | Done | [ADR 0031](decisions/0031-text-formatting.md); [log/phase-3.md](log/phase-3.md) |
+| 3.7a | The kernel's heap | Done | [ADR 0032](decisions/0032-the-heap.md); [log/phase-3.md](log/phase-3.md) |
 
 ## Phase 2 gate review
 
@@ -105,8 +107,7 @@ Phase 3 is 39 to 75, both guesses.
 ## Open questions
 
 **Phase 3**
-- Which heap alignment, 8 or 16 bytes, and are its block sizes 32-bit or 64-bit? Settle it
-  before `euser` is built. See [lp64-notes.md](research/lp64-notes.md).
+- None.
 
 **Later phases**
 - What does SymOS (an EKA2-based system for the Raspberry Pi) really contain, and can its

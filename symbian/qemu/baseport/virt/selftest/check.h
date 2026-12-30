@@ -17,6 +17,9 @@ TUint64 Daif();                                 // the interrupt masks
 extern "C" TUint64 MixRegisters(TUint64 rounds);
 extern "C" void RudeInterrupt();
 constexpr TUint64 kRounds = 5000;
+// Calls the function. Returns false if it did not return but called GiveUp.
+extern "C" bool Attempt(void (*function)(void*), void* argument);
+extern "C" [[noreturn]] void GiveUp();
 
 // Waits until the tick count has gone up by this much, but not for more than a second.
 bool WaitForTicks(unsigned ticks);
@@ -34,7 +37,8 @@ void TestThreads();
 // arrays.cpp
 void TestArrays();
 
-// A small heap for code that needs one, until Symbian's own heap builds (task 3.7).
+// A small heap for the tests of other code. Unlike Symbian's, it notices at once when a cell is
+// written past its end, and its release build can refuse memory too.
 namespace heap {
 void* Alloc(TInt size);                         // nullptr if there is no room. Not zeroed
 void* ReAlloc(void* cell, TInt size);
@@ -48,6 +52,7 @@ extern bool full;                               // set it to make every request 
 
 // handles.cpp and messages.cpp. Both need the scheduler.
 void TestHandles();
+extern const void* lastMutex;                   // that the stand-in for Kern::MutexWait was given
 void TestMessages();
 
 // text.cpp and format.cpp: user code, so the floating-point registers must be on.
@@ -56,3 +61,6 @@ void TestFormat();
 
 // kernelformat.cpp. It uses the text classes that text.mmp builds as user code.
 void TestKernelFormat();
+
+// kernelheap.cpp
+void TestKernelHeap();

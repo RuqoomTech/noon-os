@@ -586,6 +586,7 @@ extern "C" void KernelMain() {
     TestArrays();
     TestHandles();
     TestMessages();
+    TestKernelHeap();
     TestUserCode();
     TestTrace();
 

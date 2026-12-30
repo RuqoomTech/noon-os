@@ -1,7 +1,7 @@
 // Checks of the nanokernel on QEMU's virt board (tasks 2.1, 2.3 to 2.6), of the memory map
-// (tasks 3.1 to 3.3), of Symbian's arrays, handle table (task 3.4) , messages (task 3.5) and
-// trace output (task 3.6b), and of its text classes and formatting (tasks 3.6a and 3.6b), which
-// are user code and come from text.mmp.
+// (tasks 3.1 to 3.3), of Symbian's arrays, handle table (task 3.4), messages (task 3.5), trace
+// output (task 3.6b) and kernel heap (task 3.7a), and of its text classes and formatting (tasks
+// 3.6a and 3.6b), which are user code and come from text.mmp.
 
 #define STANDALONE_NANOKERNEL
 macro			__STANDALONE_NANOKERNEL__
@@ -17,12 +17,13 @@ sourcepath		..
 source			start.S mmu.cpp serial.cpp board.cpp standin.cpp exception.cpp interrupt.cpp timer.cpp tick.cpp
 sourcepath		.
 source			main.cpp mapping.cpp memorymap.cpp threads.cpp registers.S
-source			arrays.cpp handles.cpp messages.cpp kernelformat.cpp
+source			arrays.cpp handles.cpp messages.cpp kernelformat.cpp kernelheap.cpp
 
 userinclude		.. ../../../../kernelhwsrv/kernel/eka/include/memmodel/epoc/flexible
 
-// For arrays.cpp, handles.cpp, messages.cpp and kernelformat.cpp, which compile a file of the
-// full kernel each.
+// For arrays.cpp, handles.cpp, messages.cpp, kernelformat.cpp and kernelheap.cpp, which compile
+// files of the full kernel.
+userinclude		../../../../kernelhwsrv/kernel/eka/include
 userinclude		../../../../kernelhwsrv/kernel/eka/include/kernel
 systeminclude	../../../../kernelhwsrv/kernel/eka/include/memmodel/epoc
 systeminclude	../../../../kernelhwsrv/kernel/eka/include/memmodel/epoc/flexible

@@ -28,6 +28,7 @@ This page describes the code on the date above, except this section.
 | 3.4 | The arrays and handle tables, items 2 and 3 under "What needs a new design"; all three `half-view` bugs; `operator new` in 5 of 39 places | 670 warnings on 596 lines; 273 silent places |
 | 3.4a | The memory functions in `common/mem.cpp` | 665 warnings on 592 lines; 273 silent places |
 | 3.5 | Message arguments, item 1 under "What needs a new design", with the size of `RMessageK` ([ADR 0029](../decisions/0029-message-arguments.md)) | 636 warnings on 567 lines; 273 silent places |
+| 3.7a | The heap, item 8 under "What needs a new design" ([ADR 0032](../decisions/0032-the-heap.md)), without the part that only programs use | 336 warnings on 313 lines; 260 silent places |
 
 One thing here was wrong: `RPointerArray` could not be left alone. It cut addresses when it
 sorted or searched in address order ([ADR 0026](../decisions/0026-arrays-and-handle-tables.md)).

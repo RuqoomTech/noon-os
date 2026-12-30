@@ -11,7 +11,7 @@
 #include "kernpriv.h"
 
 // --- What stands in for the kernel ---------------------------------------------------
-static int locks;                               // of the handle mutex
+static int locks;                               // of the handle mutex, or the kernel heap's
 static int closed;                              // calls of DObject::Close
 static void (*afterCopy)();                     // runs after each copy of slots
 
@@ -34,8 +34,11 @@ static TAny* CopySlots(TAny* to, const TAny* from, TInt size) {
 
 DMutex* RObjectIx::HandleMutex;
 
-TInt Kern::MutexWait(DMutex&) {
-    ::Check(++locks == 1, "the handle mutex was free", __LINE__);
+const void* lastMutex;
+
+TInt Kern::MutexWait(DMutex& mutex) {
+    lastMutex = &mutex;
+    ::Check(++locks == 1, "the mutex was free", __LINE__);
     return KErrNone;
 }
 

@@ -36,10 +36,10 @@
 #define NTREEBINS         (32U)
 
 #ifndef MALLOC_ALIGNMENT
-	#define MALLOC_ALIGNMENT ((TUint)8U)
+	#define MALLOC_ALIGNMENT ((TUint)RHeap::ECellAlignment)	// NOON: was 8
 #endif  /* MALLOC_ALIGNMENT */
 
-#define CHUNK_OVERHEAD      (sizeof(TUint))
+#define CHUNK_OVERHEAD      ((TUint)sizeof(TUint))	// NOON: sizeof gives 64 bits, block sizes have 32 (ADR 0032)
 
 typedef unsigned int bindex_t;
 typedef unsigned int binmap_t;
@@ -349,17 +349,20 @@ private:
 #endif // __KERNEL_MODE__	
 };
 
+// NOON: a trace record has room for 32 bits of an address, which still name it (ADR 0023)
+#define HEAP_TRACE_WORD(x) ((TUint32)(TUintPtr)(x))
+
 #define HEAP_ASSERT(x) __ASSERT_DEBUG(x, HEAP_PANIC(ETHeapBadCellAddress))
 
 template <class T> inline T Floor(const T addr, unsigned aln)
-{return T((unsigned(addr))&~(aln-1));}
+{return T((TUintPtr)(addr) & ~((TUintPtr)aln-1));}	// NOON: these five were in 32 bits
 template <class T> inline T Ceiling(T addr, unsigned aln)
-{return T((unsigned(addr)+(aln-1))&~(aln-1));}
+{return T(((TUintPtr)(addr)+(aln-1)) & ~((TUintPtr)aln-1));}	// NOON:
 template <class T> inline unsigned LowBits(T addr, unsigned aln)
-{return unsigned(addr)&(aln-1);}
+{return (unsigned)((TUintPtr)(addr)&(aln-1));}	// NOON:
 template <class T1, class T2> inline int PtrDiff(const T1* a1, const T2* a2)
-{return reinterpret_cast<const unsigned char*>(a1) - reinterpret_cast<const unsigned char*>(a2);}
-template <class T> inline T Offset(T addr, unsigned ofs)
-{return T(unsigned(addr)+ofs);}
+{return (int)(reinterpret_cast<const unsigned char*>(a1) - reinterpret_cast<const unsigned char*>(a2));}	// NOON: a distance in a heap fits 32 bits
+template <class T> inline T Offset(T addr, TIntPtr ofs)	// NOON: was unsigned. It can be negative
+{return T((TUintPtr)(addr)+ofs);}	// NOON:
 
 #endif //__HEAP_HYBRID_H__
