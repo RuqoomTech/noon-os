@@ -178,7 +178,7 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9936 | resolves with matching letter case |
+| exact | 9937 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
@@ -293,7 +293,7 @@ All architectures. An `asm` statement is roughly one hand-written instruction (a
 | Construct | Occurrences | Files |
 | --- | --- | --- |
 | `__NAKED__` | 4164 | 187 |
-| `asm` / `__asm` statements | 36926 | 244 |
+| `asm` / `__asm` statements | 36927 | 245 |
 | `.cia` files | 159 | 159 |
 | `#pragma arm` / `thumb` | 1 | |
 | armcc keywords (`__value_in_regs`, `__packed`, `__swi`, ...) | 7 | |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3061 | 2456 | 6500 | 39 | 773 | 3626 |
+| generic | 3061 | 2456 | 6501 | 39 | 773 | 3626 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 119 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |

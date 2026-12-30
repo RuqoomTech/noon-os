@@ -1,0 +1,26 @@
+// hal.dll: what a program can ask about this board (task 4.1). It follows
+// symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/hal/hal.mmp.
+
+#include <variant.mmh>
+
+target			VariantTarget(hal,dll)
+targettype		dll
+linkas			hal.dll
+noexportlibrary
+
+sourcepath		../../../../kernelhwsrv/halservices/hal/src
+source			hal_main.cpp userhal.cpp
+
+// Made by symbian/buildtools/sbsv3/halcfg.py from config.hcf and values.hda.
+sourcepath		/epoc32/build/generatedcpp/hal
+source			VariantTarget(values,cpp) VariantTarget(config,cpp)
+
+OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+
+library			euser.lib
+
+deffile			../../../../kernelhwsrv/halservices/hal/~/hal.def
+
+uid				0x1000008d 0x100039e8
+vendorid		0x70000001
+capability		all

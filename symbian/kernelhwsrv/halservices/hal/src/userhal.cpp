@@ -251,7 +251,7 @@ TInt ProcessKeyboardInfo(TInt /*aDeviceNumber*/, TInt aAttrib, TBool /*aSet*/, T
 TInt GetKeyboardClickPresent(TInt /*aDeviceNumber*/, TInt /*aAttrib*/, TBool /*aSet*/, TAny* aInOut)
 	{
 	TInt state=0;
-	TInt r=UserSvr::HalFunction(EHalGroupSound, ESoundHalKeyClickEnabled, (TAny*)state, NULL);
+	TInt r=UserSvr::HalFunction(EHalGroupSound, ESoundHalKeyClickEnabled, &state, NULL);	// NOON: was its value, 0
 	*(TInt*)aInOut=(r==KErrNone)?1:0;  // if there is a clicking device we should be able to get its state
 	return KErrNone;
 	}
@@ -276,14 +276,14 @@ TInt ProcessKeyboardClickVolume(TInt /*aDeviceNumber*/, TInt /*aAttrib*/, TBool 
 	TInt r;
 	if (aSet)
 		{
-		TInt vol=(TInt)aInOut;
+		TInt vol=(TInt)(T_IntPtr)aInOut;	// NOON: widened
 		TInt volMax=0;
-		r=UserSvr::HalFunction(EHalGroupSound, ESoundHalKeyClickVolumeMax, (TAny*)volMax, NULL);
+		r=UserSvr::HalFunction(EHalGroupSound, ESoundHalKeyClickVolumeMax, &volMax, NULL);	// NOON: was its value, 0
 		if (r!=KErrNone)
 			return r;
 		if (vol<0 || vol>volMax)
 			return KErrArgument;
-		return UserSvr::HalFunction(EHalGroupSound, ESoundHalSetKeyClickLoud, (TAny*)vol, NULL);
+		return UserSvr::HalFunction(EHalGroupSound, ESoundHalSetKeyClickLoud, (TAny*)(T_IntPtr)vol, NULL);	// NOON: widened
 		}
 	TBool state;
 	r=UserSvr::HalFunction(EHalGroupSound, ESoundHalKeyClickLoud, (TAny*)&state, NULL);
@@ -299,8 +299,8 @@ TInt ProcessDisplayContrast(TInt aDeviceNumber, TInt /*aAttrib*/, TBool aSet, TA
 	{
 	if (aSet)
 		{
-		TInt x=(TInt)aInOut;
-		return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalSetDisplayContrast, (TAny*)x, NULL, aDeviceNumber);
+		TInt x=(TInt)(T_IntPtr)aInOut;	// NOON: widened
+		return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalSetDisplayContrast, (TAny*)(T_IntPtr)x, NULL, aDeviceNumber);	// NOON: widened
 		}
 	return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalDisplayContrast, aInOut, NULL, aDeviceNumber);
 	}
@@ -310,8 +310,8 @@ TInt ProcessDisplayBrightness(TInt aDeviceNumber, TInt /*aAttrib*/, TBool aSet, 
 	{
 	if (aSet)
 		{
-		TInt x=(TInt)aInOut;
-		return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalSetDisplayBrightness, (TAny*)x, NULL, aDeviceNumber);
+		TInt x=(TInt)(T_IntPtr)aInOut;	// NOON: widened
+		return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalSetDisplayBrightness, (TAny*)(T_IntPtr)x, NULL, aDeviceNumber);	// NOON: widened
 		}
 	return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalDisplayBrightness, aInOut, NULL, aDeviceNumber);
 	}
@@ -325,9 +325,9 @@ TInt ProcessDisplayPaletteEntry(TInt aDeviceNumber, TInt __DEBUG_ONLY(aAttrib), 
 
 	if (aSet)
 		{
-		TInt entry =  ((TInt)aInOut >> 24) & 0xFF;
-		TInt color = ((TInt)aInOut) & 0xFFFFFF;
-		return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalSetPaletteEntry, (TAny*)entry, (TAny*)color, aDeviceNumber);
+		TInt entry =  ((TInt)(T_IntPtr)aInOut >> 24) & 0xFF;	// NOON: widened
+		TInt color = ((TInt)(T_IntPtr)aInOut) & 0xFFFFFF;	// NOON: widened
+		return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalSetPaletteEntry, (TAny*)(T_IntPtr)entry, (TAny*)(T_IntPtr)color, aDeviceNumber);	// NOON: widened
 		}
 	TInt e = (*(TInt*)aInOut) & 0xFF;
 	return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalPaletteEntry, &e, aInOut, aDeviceNumber);
@@ -354,8 +354,8 @@ TInt ProcessDisplayState(TInt aDeviceNumber, TInt __DEBUG_ONLY(aAttrib), TBool a
 
 	if (aSet)
 		{
-		TBool on = (TBool)aInOut;
-		return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalSetState, (TAny*)on, NULL, aDeviceNumber);
+		TBool on = (TBool)(T_IntPtr)aInOut;	// NOON: widened
+		return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalSetState, (TAny*)(T_IntPtr)on, NULL, aDeviceNumber);	// NOON: widened
 		}
 	return UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalState, aInOut, NULL, aDeviceNumber);
 	
@@ -575,7 +575,7 @@ TInt ProcessPenDisplayOnState(TInt /*aDeviceNumber*/, TInt /*aAttrib*/, TBool aS
 TInt GetPenClickPresent(TInt /*aDeviceNumber*/, TInt /*aAttrib*/, TBool /*aSet*/, TAny* aInOut)
 	{
 	TInt state=0;
-	TInt r=UserSvr::HalFunction(EHalGroupSound, ESoundHalPointerClickEnabled, (TAny*)state, NULL);
+	TInt r=UserSvr::HalFunction(EHalGroupSound, ESoundHalPointerClickEnabled, &state, NULL);	// NOON: was its value, 0
 	*(TInt*)aInOut=(r==KErrNone)?1:0;  // if there is a clicking device we should be able to get its state
 	return KErrNone;
 	}
@@ -600,14 +600,14 @@ TInt ProcessPenClickVolume(TInt /*aDeviceNumber*/, TInt /*aAttrib*/, TBool aSet,
 	TInt r;
 	if (aSet)
 		{
-		TInt vol=(TInt)aInOut;
+		TInt vol=(TInt)(T_IntPtr)aInOut;	// NOON: widened
 		TInt volMax=0;
-		r=UserSvr::HalFunction(EHalGroupSound, ESoundHalPointerClickVolumeMax, (TAny*)volMax, NULL);
+		r=UserSvr::HalFunction(EHalGroupSound, ESoundHalPointerClickVolumeMax, &volMax, NULL);	// NOON: was its value, 0
 		if (r!=KErrNone)
 			return r;
 		if (vol<0 || vol>volMax)	
 			return KErrArgument;
-		return UserSvr::HalFunction(EHalGroupSound, ESoundHalSetPointerClickLoud, (TAny*)vol, NULL);
+		return UserSvr::HalFunction(EHalGroupSound, ESoundHalSetPointerClickLoud, (TAny*)(T_IntPtr)vol, NULL);	// NOON: widened
 		}
 	TBool state;
 	r=UserSvr::HalFunction(EHalGroupSound, ESoundHalPointerClickLoud, (TAny*)&state, NULL);
@@ -712,10 +712,10 @@ TInt ProcessMouseSpeed(TInt /*aDeviceNumber*/, TInt /*aAttrib*/, TBool aSet, TAn
 	{
 	if (aSet)
 		{
-		TInt speed=(TInt)aInOut;
+		TInt speed=(TInt)(T_IntPtr)aInOut;	// NOON: widened
 		if (speed<0 || speed>255)
 			return KErrArgument;
-		return UserSvr::HalFunction(EHalGroupMouse, EMouseHalSetMouseSpeed, (TAny*)speed, NULL);
+		return UserSvr::HalFunction(EHalGroupMouse, EMouseHalSetMouseSpeed, (TAny*)(T_IntPtr)speed, NULL);	// NOON: widened
 		}
 	return UserSvr::HalFunction(EHalGroupMouse, EMouseHalMouseSpeed, aInOut, NULL);
 	}
@@ -725,10 +725,10 @@ TInt ProcessMouseAcceleration(TInt /*aDeviceNumber*/, TInt /*aAttrib*/, TBool aS
 	{
 	if (aSet)
 		{
-		TInt acc=(TInt)aInOut;
+		TInt acc=(TInt)(T_IntPtr)aInOut;	// NOON: widened
 		if (acc<0 || acc>255)
 			return KErrArgument;
-		return UserSvr::HalFunction(EHalGroupMouse, EMouseHalSetMouseAcceleration, (TAny*)acc, NULL);
+		return UserSvr::HalFunction(EHalGroupMouse, EMouseHalSetMouseAcceleration, (TAny*)(T_IntPtr)acc, NULL);	// NOON: widened
 		}
 	return UserSvr::HalFunction(EHalGroupMouse, EMouseHalMouseAcceleration, aInOut, NULL);
 	}
@@ -943,7 +943,7 @@ TInt DigitiserOrientation(TInt aDeviceNumber, TInt /*aAttrib*/, TBool aSet, TAny
 	if (aSet)
 		{
 		//Set
-		if ( ((TInt)aInOut) < 0 || ((TInt)aInOut) > HALData::EDigitiserOrientation_270) 
+		if ( ((TInt)(T_IntPtr)aInOut) < 0 || ((TInt)(T_IntPtr)aInOut) > HALData::EDigitiserOrientation_270) 	// NOON: widened
 			return KErrArgument;
 		return UserSvr::HalFunction(EHalGroupDigitiser, EDigitiserOrientation, aInOut, (TAny*)ETrue, aDeviceNumber);
 		}

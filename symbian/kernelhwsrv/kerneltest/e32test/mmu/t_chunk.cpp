@@ -147,7 +147,7 @@ TInt ThreadEntry(TAny* aDirective)
 //
 	{
 
-	switch((TUint)aDirective)
+	switch((TUint)(T_UintPtr)aDirective)	// NOON: widened
 		{
 	case ENormal:
 		{

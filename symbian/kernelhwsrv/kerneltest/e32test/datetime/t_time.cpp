@@ -55,6 +55,7 @@
 #include <e32test.h>
 #include <e32debug.h>
 #include <hal.h>
+#include <e32svr.h>	// NOON: for UserSvr
 
 LOCAL_D RTest test(_L("T_TIME"));
 
@@ -2380,6 +2381,9 @@ GLDEF_C TInt E32Main()
 	test.Start(_L("Testing TDateTime classes"));
 	TestTTime T;
 
+#ifdef __AARCH64__	// NOON: the start-up program has done this, once there is one (Phase 4)
+	UserSvr::LocalePropertiesSetDefaults();
+#endif
 	TLocale savedLocale;
 
 	TLocale b;

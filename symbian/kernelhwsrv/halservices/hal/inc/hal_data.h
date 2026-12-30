@@ -1184,6 +1184,7 @@ public:
 		EManufacturer_Cirrus=0x00000007,
 		EManufacturer_Linkup=0x00000008,
 		EManufacturer_TexasInstruments=0x00000009,
+		EManufacturer_NoonOs=0x4E4F4F4E,	// NOON: added, "NOON"; Symbian gave no number to us
 		// New manufacturers must obtain an official UID to identify themselves
 		};
 
@@ -1213,6 +1214,7 @@ public:
 		ECPU_ARM,
 		ECPU_MCORE,
 		ECPU_X86,
+		ECPU_AARCH64,	// NOON: added
 		};
 
 
@@ -1231,6 +1233,7 @@ public:
 		ECPUABI_MSVC,
 		ECPUABI_ARM5T,
 		ECPUABI_X86,
+		ECPUABI_AARCH64,	// NOON: added
 		};
 
 

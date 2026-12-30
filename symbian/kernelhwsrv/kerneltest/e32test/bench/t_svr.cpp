@@ -283,16 +283,16 @@ void CMySession::ServiceL(const RMessage2& aMessage)
 		switch(arg)
 			{
 			case 0:
-				des = (TDes*)aMessage.Int0();
+				des = (TDes*)aMessage.Ptr0();	// NOON: was Int0()
 				break;
 			case 1:
-				des = (TDes*)aMessage.Int1();
+				des = (TDes*)aMessage.Ptr1();	// NOON: was Int1()
 				break;
 			case 2:
-				des = (TDes*)aMessage.Int2();
+				des = (TDes*)aMessage.Ptr2();	// NOON: was Int2()
 				break;
 			case 3:
-				des = (TDes*)aMessage.Int3();
+				des = (TDes*)aMessage.Ptr3();	// NOON: was Int3()
 				break;
 			default:
 				r = KErrGeneral;

@@ -129,12 +129,22 @@ section.
 | `benchmark.cpp` | 3.4d | The compiler cannot remove the loop that is timed |
 | `fastmutex.cpp` | 3.4c | Whole addresses. With one core: no wait for a thread that does not exist, a random delay before each interruption, fewer rounds, no tests that move a thread to another core |
 
+| `include/gcc.h`, `include/e32def.h` | 4.1 | `IMPORT_D` without `dllimport`; `_FOFF` is a `TInt` again |
+| `euser/us_htab.cpp` | 4.1 | A set of pointers no longer writes past its element |
+
+| File in `halservices/hal/` | Task | Change |
+| --- | --- | --- |
+| `inc/hal_data.h` | 4.1 | Names for AArch64 and for Noon OS |
+| `src/hal_main.cpp`, `src/userhal.cpp` | 4.1 | Numbers in the place of addresses are widened; the click volume's limit is read |
+
 | File in `kerneltest/e32test/` | Task | Change |
 | --- | --- | --- |
 | `active/`: `t_cact`, `t_ctimer`; `buffer/`: `ANY_PTR_ARR`, `t_farray`, `t_huff`, `t_lex`; `heap/`: `t_heap`, `t_heap2`, `t_heappagealloc`, `t_heapstress`; `prime/`: `t_rwlock`, `t_sem`; `system/t_trap`, `thread/t_thread.cpp` | 3.41 | Whole addresses |
 | `buffer/bin_srch.cpp` | 3.41 | An array of `TInt64`: `TInt32` is `TInt` here, and that array lacks what is tested |
 | `buffer/t_que.cpp`, `t_sque.cpp` | 3.41 | Links at offsets in steps of a pointer's size |
 | `buffer/t_lex.cpp` | 3.41 | Sets the system's language settings, as a start-up program does |
+| `buffer/t_buf`, `t_hashtab`, `bench/t_svr`, `mmu/t_chunk.cpp`, `mmu/d_gobble.h`, `freeram.h` | 4.1 | Whole addresses; `TRealX` goes to `Format` as plain bytes |
+| `datetime/t_time.cpp`, `prime/t_timer.cpp` | 4.1 | Language settings as in `t_lex`; a status is read again in each turn of a loop |
 | `heap/t_heap.cpp`, `t_heapstress.cpp` | 3.41 | A heap starts at a multiple of 16; a tenth of the time |
 | `group/t_messge.mmp` | 3.41 | Local variables start at zero: the test compares some that nothing has set |
 

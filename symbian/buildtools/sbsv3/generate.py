@@ -44,7 +44,9 @@ from symbuild import BuildFileError  # noqa: E402
 REPO = Path(__file__).resolve().parents[3]
 KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's headers
 # Other folders whose files a board's bld.inf may name.
-MORE_FOLDERS = ("symbian/kernelhwsrv/kerneltest/e32test",)
+MORE_FOLDERS = ("symbian/kernelhwsrv/halservices/hal", "symbian/kernelhwsrv/kerneltest/e32test")
+# The bld.inf files in them whose headers are exported too.
+MORE_EXPORTS = ("symbian/kernelhwsrv/halservices/hal/bld.inf",)
 
 # What the .mmp files test. AARCH64 is ours, as MARM and X86 were for ARM and x86. EPOC32 means a
 # real device, not the emulator.
@@ -56,6 +58,7 @@ COMMON_FLAGS = [
     "--target=aarch64-none-elf",
     "-mcpu=cortex-a55",  # ADR 0010
     "-ffreestanding",
+    "-ferror-limit=0",  # list every error of a file
     "-nostdlibinc",  # never pick up the PC's own headers
     "-mstrict-align",  # unaligned accesses fault (ADR 0024)
     "-O2",
@@ -103,6 +106,11 @@ PREINCLUDE = "epoc32/include/gcc.h"  # Symbian's header for GCC, included before
 EXEC_LIST = "kernel/execs.txt"
 EXEC_HEADERS = {"-e": "epoc32/include/platform/exec_enum.h", "-u": "epoc32/include/platform/exec_user.h",
                 "-k": "epoc32/include/platform/kernel/exec_kernel.h"}
+# Made by halcfg.py from the settings in a board's folder hal/, for its hal.dll. Symbian's own build
+# ran halcfg.pl, and put the two files here.
+HAL_HEADER = "symbian/kernelhwsrv/halservices/hal/inc/hal_data.h"
+HAL_SOURCES = {"values.hda": ("epoc32/build/generatedcpp/hal/_{}_values.cpp", ""),
+               "config.hcf": ("epoc32/build/generatedcpp/hal/_{}_config.cpp", "-x")}
 LIBRARY_TYPES = ("klib", "lib")
 # Programs that run in the ROM, with the library that holds the entry point. Symbian's build
 # added it by itself too, except for the kernel, whose .mmp file names one with FIRSTLIB.
@@ -126,6 +134,7 @@ class Plan:
     libs: list[symbuild.ExactMmp] = field(default_factory=list)  # and programs
     exports: dict[str, str] = field(default_factory=dict)  # epoc32 path -> source file
     execs: str = ""  # the list of system calls, if the kernel has one
+    hal: dict[str, tuple[str, str]] = field(default_factory=dict)  # settings -> epoc32 path, option
     roms: list[str] = field(default_factory=list)  # .oby files
     rom_parts: list[str] = field(default_factory=list)  # the .iby files beside them
     missing_sources: list[str] = field(default_factory=list)
@@ -164,13 +173,22 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
               variant: str = "release") -> Plan:
     index = index_files(root, [kernel, board, *(folder for folder in MORE_FOLDERS if (root / folder).is_dir())])
     read_bld_inf(root, f"{kernel}/bld.inf", index, defines)
+    for inf in MORE_EXPORTS:
+        if (root / inf).is_file():
+            read_bld_inf(root, inf, index, defines)
+    hal: dict[str, tuple[str, str]] = {}
+    if index.exact.get(f"{board}/hal/values.hda"):
+        for name, (path, option) in HAL_SOURCES.items():
+            hal[f"{board}/hal/{name}"] = made = (path.format(PurePosixPath(board).name), option)
+            index.add(made[0], made[0])  # so that an .mmp can name it
     mmps = read_bld_inf(root, f"{board}/bld.inf", index, defines).mmps
     if not mmps:
         raise BuildFileError(f"{board}/bld.inf: lists no .mmp files")
 
     plan = Plan(out, variant, f"{board}/{PurePosixPath(board).name}.ld")
+    plan.hal = hal
     for path, source in index.exact.items():
-        if path.startswith("epoc32/"):
+        if path.startswith("epoc32/") and path != source:
             if len(index.folded[path.lower()]) > 1:  # they would overwrite each other on Windows
                 raise BuildFileError(f"exports differ only in letter case: {index.folded[path.lower()]}")
             plan.exports[path] = source
@@ -276,6 +294,9 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         + " ".join(f"{option} {out}/{path}" for option, path in EXEC_HEADERS.items()),
         "  description = GENEXEC $in",
         "  restat = 1",
+        "rule halcfg",
+        f"  command = {command(tools['python'], 'symbian/buildtools/sbsv3/halcfg.py')} $option {HAL_HEADER} $in $out",
+        "  description = HALCFG $in",
         "rule cxx",
         f"  command = {command(tools['clang'], *common, *CXX_FLAGS, '-include', f'{out}/{PREINCLUDE}')}"
         " $flags -MMD -MF $out.d -c $in -o $out",
@@ -311,6 +332,9 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
     generated = [esc(f"{out}/{path}") for path in EXEC_HEADERS.values()] if plan.execs else []
     if generated:
         lines.append(f"build {' '.join(generated)}: genexec {esc(plan.execs)} | symbian/buildtools/sbsv3/genexec.py")
+    lines += [f"build {esc(built(path))}: halcfg {esc(source)} | {HAL_HEADER} symbian/buildtools/sbsv3/halcfg.py "
+              f"{' '.join(esc(other) for other in plan.hal if other != source)}\n  option = {option}"
+              for source, (path, option) in plan.hal.items()]
     lines.append("build headers: phony "
                  + " $\n    ".join([*(esc(f"{out}/{path}") for path in plan.exports), *generated]))
     ready: list[str] = []
@@ -332,7 +356,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
             needs = f" | {KNOWN_WARNINGS}" if rule == "cxx" else ""
             extra = [*(OWN_CXX_FLAGS if source.startswith(OWN_CODE) else []), *lib.options] if rule == "cxx" else []
             own = f" {command(*extra)}" if extra else ""
-            lines += [f"build {esc(obj)}: {rule} {esc(source)}{needs} || headers", f"  flags = ${name}_flags" + own]
+            lines += [f"build {esc(obj)}: {rule} {esc(built(source))}{needs} || headers", f"  flags = ${name}_flags" + own]
         target = esc(f"{out}/{lib.target}")
         if lib.targettype in ROM_TYPES:
             first = esc(f"{out}/{lib.first_library}") if lib.first_library else ""
@@ -379,6 +403,7 @@ def write_plan(root: Path, plan: Plan, tools: dict[str, str | Path]) -> Path:
     exports = "".join(f"{source}\t{plan.out}/{path}\n" for path, source in plan.exports.items())
     if plan.execs:  # nothing to copy, but epoc32/ may keep them
         exports += "".join(f"\t{plan.out}/{path}\n" for path in EXEC_HEADERS.values())
+    exports += "".join(f"\t{plan.out}/{path}\n" for path, _ in plan.hal.values())
     write_if_changed(out / "exports.txt", exports)
     write_if_changed(out / "programs.json", programs_json(root, plan))
     if write_if_changed(out / "build.ninja", ninja_text(plan, tools)):

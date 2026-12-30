@@ -43,7 +43,7 @@ public:
 	inline TInt Open()
 		{ return DoCreate(KGobblerLddName(),TVersion(0,1,1),KNullUnit,NULL,NULL); }
 	inline TUint32 GobbleRAM(TUint32 aLeave)
-		{ return (TUint32)DoControl(EControlGobbleRAM, (TAny*)aLeave, 0);}
+		{ return (TUint32)DoControl(EControlGobbleRAM, (TAny*)(T_UintPtr)aLeave, 0);}	// NOON: widened
 #endif
 	};
 

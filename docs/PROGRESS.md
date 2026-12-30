@@ -11,7 +11,13 @@ All code is under `symbian/`, and originals are updated in place
 ([ADR 0027](decisions/0027-one-source-tree.md)).
 **The full kernel runs a normal Symbian program in QEMU**: `run.py kernel`. Symbian's own tests of
 the user library pass: `run.py e32test`.
-Next: task 4.1, `hal.dll`, and then straight on.
+Next: task 4.2, the file server compiles, and then straight on.
+
+## Phase 4 tasks
+
+| # | Task | Status | Notes |
+| --- | --- | --- | --- |
+| 4.1 | `hal.dll` | Done | `halcfg.py`; [log/phase-4.md](log/phase-4.md) |
 
 ## Phase 3 gate review
 

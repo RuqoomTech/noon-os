@@ -36,7 +36,11 @@
 
 // Visibility
 #define IMPORT_C
+#ifdef __AARCH64__	// NOON: ELF has no such attribute, as for functions
+#define IMPORT_D IMPORT_C
+#else
 #define IMPORT_D __attribute__((dllimport))
+#endif
 #define EXPORT_C __attribute__((dllexport))
 #define EXPORT_D 
 #ifdef GCC4_OR_LATER // this would be nice... use in conjunction with -fvisibility=hidden

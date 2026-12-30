@@ -31,6 +31,7 @@ src:*heap_hybrid.cpp
 src:*sinit.cpp
 src:*skernel.cpp
 [unused-but-set-variable]
+src:*/kerneltest/*
 src:*sipc.cpp
 src:*mdatapaging.cpp
 [overloaded-virtual]
@@ -43,4 +44,27 @@ src:*mpager.h
 [logical-op-parentheses]
 src:*ramalloc.cpp
 [shift-op-parentheses]
+src:*page_alloc.h
+src:*heap_hybrid.cpp
 src:*ramalloc.cpp
+
+# Symbian's own tests, read in tasks 3.41 and 4.1: values that are set and never used, and addresses
+# of variables that have no value yet, where only the address matters.
+[uninitialized-const-pointer]
+src:*/kerneltest/*
+[uninitialized-const-reference]
+src:*/kerneltest/*
+[unused-value]
+src:*/kerneltest/*
+[unused-variable]
+src:*/kerneltest/*
+[unused-const-variable]
+src:*/kerneltest/*
+[unused-function]
+src:*/kerneltest/*
+[self-assign]
+src:*/kerneltest/*
+[delete-non-abstract-non-virtual-dtor]
+src:*/kerneltest/*
+[c++11-compat-deprecated-writable-strings]
+src:*/kerneltest/*

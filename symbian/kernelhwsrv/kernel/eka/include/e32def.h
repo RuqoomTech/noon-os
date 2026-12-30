@@ -458,7 +458,7 @@ the link object from the start of a list element.
 #if __GNUC__ < 4
 #define _FOFF(c,f)			_FOFF_DYNAMIC(c,f)
 #else
-#define _FOFF(c,f)			(__builtin_offsetof(c,f))
+#define _FOFF(c,f)			((TInt)__builtin_offsetof(c,f))	// NOON: a TInt, as above; it was unsigned long, and -_FOFF(c,f) huge
 #endif
 #endif
 

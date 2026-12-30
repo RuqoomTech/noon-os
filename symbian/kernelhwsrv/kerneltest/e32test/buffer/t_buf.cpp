@@ -76,6 +76,15 @@
 #include <e32svr.h>
 #include <collate.h> 
 
+// NOON: Clang refuses to pass a class with constructors to Format(). This has the same bytes.
+struct TRealXBytes {TUint32 iWords[sizeof(TRealX)/sizeof(TUint32)];};
+inline TRealXBytes TREALX_ARG(const TRealX& aValue)
+	{
+	TRealXBytes bytes;
+	Mem::Copy(&bytes, &aValue, sizeof(bytes));
+	return bytes;
+	}
+
 #ifdef __VC32__
     // Solve compilation problem caused by non-English locale
     #pragma setlocale("english")
@@ -1386,7 +1395,7 @@ GLDEF_C void TestTBuf<T,S,DESTEMPLATE>::Test14()
 #pragma push
 #pragma diag_suppress 1446 
 #endif
-	Test14_ReorderedParameterFormatting(dummyParameter, 0x20ac, 11, 3, 13.89543, zeroTerminatedString, '!', TInt64(199), 2, &b, 6, 30005, TRealX(0.125), 0x8bdd);
+	Test14_ReorderedParameterFormatting(dummyParameter, 0x20ac, 11, 3, 13.89543, zeroTerminatedString, '!', TInt64(199), 2, &b, 6, 30005, TREALX_ARG(0.125), 0x8bdd);
 #ifdef __ARMCC__
 #pragma pop
 #endif
@@ -1602,35 +1611,35 @@ LOCAL_C void testFormat()
 #pragma push
 #pragma diag_suppress 1446 
 #endif
-	aa.Format(_L("x%- 5Fx"), TRealX(6.2345678));
+	aa.Format(_L("x%- 5Fx"), TREALX_ARG(6.2345678));
 	test(aa==_L("x6.234568x"));
-	aa.Format(_L("x%+ 5Fx"), TRealX(6.2345678));
+	aa.Format(_L("x%+ 5Fx"), TREALX_ARG(6.2345678));
 	test(aa==_L("x6.234568x"));
-	aa.Format(_L("x% 5Fx"), TRealX(6.2345678));
+	aa.Format(_L("x% 5Fx"), TREALX_ARG(6.2345678));
 	test(aa==_L("x6.234568x"));
-	aa.Format(_L("x%= 5Fx"), TRealX(6.2345678));
+	aa.Format(_L("x%= 5Fx"), TREALX_ARG(6.2345678));
 	test(aa==_L("x6.234568x"));
-	aa.Format(_L("x%- 10Fx"), TRealX(6.2345));
+	aa.Format(_L("x%- 10Fx"), TREALX_ARG(6.2345));
 	test(aa==_L("x6.234500  x"));
-	aa.Format(_L("x%+ 10Fx"), TRealX(6.2345));
+	aa.Format(_L("x%+ 10Fx"), TREALX_ARG(6.2345));
 	test(aa==_L("x  6.234500x"));
-	aa.Format(_L("x% 10Fx"), TRealX(6.2345));
+	aa.Format(_L("x% 10Fx"), TREALX_ARG(6.2345));
 	test(aa==_L("x  6.234500x"));
-	aa.Format(_L("x%+010Fx"), TRealX(6.2345));
+	aa.Format(_L("x%+010Fx"), TREALX_ARG(6.2345));
 	test(aa==_L("x006.234500x"));
-	aa.Format(_L("x%+10Fx"), TRealX(6.2345));
+	aa.Format(_L("x%+10Fx"), TREALX_ARG(6.2345));
 	test(aa==_L("x  6.234500x"));
-	aa.Format(_L("x%10Fx"), TRealX(6.2345));
+	aa.Format(_L("x%10Fx"), TREALX_ARG(6.2345));
 	test(aa==_L("x  6.234500x"));
-	aa.Format(_L("x%010Fx"), TRealX(6.2345));
+	aa.Format(_L("x%010Fx"), TREALX_ARG(6.2345));
 	test(aa==_L("x006.234500x"));
-	aa.Format(_L("x%= 10Fx"), TRealX(6.2345));
+	aa.Format(_L("x%= 10Fx"), TREALX_ARG(6.2345));
 	test(aa==_L("x 6.234500 x"));
-	aa.Format(_L("x%10Fx"), TRealX(12345352342.545));
+	aa.Format(_L("x%10Fx"), TREALX_ARG(12345352342.545));
 	test(aa==_L("x12,345,352,342.545000x"));
-	aa.Format(_L("x%20.9Fx"), TRealX(1.0123456789));
+	aa.Format(_L("x%20.9Fx"), TREALX_ARG(1.0123456789));
 	test(aa==_L("x         1.012345679x"));
-	aa.Format(_L("x%5.1Fx"), TRealX(1.99));
+	aa.Format(_L("x%5.1Fx"), TREALX_ARG(1.99));
 	test(aa==_L("x  2.0x"));
 #ifdef __ARMCC__	
 #pragma pop
@@ -1932,8 +1941,8 @@ GLDEF_C void SurrogateAware1()
     b=_L("abcd");
     // Cannot define these on GCC (X86).
 	#if !(defined(__GCC32__) && defined(__X86__))
-    c=_L("‡·‚„‰ÂÁËÈÍÎÏÌÓÔÒÚÛÙıˆ˘˙˚¸˝");
-    d=_L("¿¡¬√ƒ≈«»… ÀÃÕŒœ—“”‘’÷Ÿ⁄€‹›");
+    c=_L("\xe0" "\xe1" "\xe2" "\xe3" "\xe4" "\xe5" "\xe7" "\xe8" "\xe9" "\xea" "\xeb" "\xec" "\xed" "\xee" "\xef" "\xf1" "\xf2" "\xf3" "\xf4" "\xf5" "\xf6" "\xf9" "\xfa" "\xfb" "\xfc" "\xfd");	// NOON: the same characters as numbers; the file is Latin-1
+    d=_L("\xc0" "\xc1" "\xc2" "\xc3" "\xc4" "\xc5" "\xc7" "\xc8" "\xc9" "\xca" "\xcb" "\xcc" "\xcd" "\xce" "\xcf" "\xd1" "\xd2" "\xd3" "\xd4" "\xd5" "\xd6" "\xd9" "\xda" "\xdb" "\xdc" "\xdd");	// NOON: the same characters as numbers; the file is Latin-1
     #else
     c=_L("aaaaaaceeeeiiiinooooouuuuy");
     d=_L("AAAAAACEEEEIIIINOOOOOUUUUY");

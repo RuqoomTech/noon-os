@@ -46,7 +46,8 @@ QEMU_ARGS = ["-machine", "virt-11.1", "-cpu", "cortex-a55", "-smp", "1", "-m", "
 # Symbian's tests measure time. With the PC's clock, a busy PC makes them fail. Here QEMU counts
 # instructions instead, 2^4 ns for each, and skips the time when the core sleeps (ADR 0028).
 NKTEST_ARGS = ["-icount", "shift=4,sleep=off"]
-SLOW_TESTS = ("t_tbma", "t_memcpy")  # of e32test: they only calculate, and that is faster with the PC's clock
+# Of e32test: they only calculate, and that is faster with the PC's clock.
+SLOW_TESTS = ("t_tbma", "t_memcpy")
 TIMEOUTS = {"nktest": 120.0, "e32test": 120.0}  # seconds; every other program gets 10
 
 
@@ -217,10 +218,10 @@ def run_kernel_crashes(elf: Path, timeout: float, show_all: bool) -> int:
     return failed
 
 
-def run_e32test(elf: Path, timeout: float, only: str | None) -> int:
+def run_e32test(elf: Path, timeout: float, only: list[str]) -> int:
     """Symbian's own tests, each on its own machine and four at once."""
     listing = (HERE / "rom/e32test.oby").read_text(encoding="utf-8")
-    names = [only] if only else re.findall(r"^file=\s+(t_\w+)\.exe", listing, re.M)
+    names = list(only) or re.findall(r"^file=\s+(t_\w+)\.exe", listing, re.M)
     names.sort(key=lambda name: name not in SLOW_TESTS)         # they decide how long it all takes
 
     def run(name: str) -> tuple[str, str, str | None]:
@@ -353,7 +354,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("program", nargs="?", default="nanokernel",
                         choices=["nanokernel", "selftest", "nktest", "crash", "hello", *ROMS])
-    parser.add_argument("test", nargs="?", help="with e32test: run only this one")
+    parser.add_argument("test", nargs="*", help="with e32test: run only these")
     parser.add_argument("--debug", action="store_true", help="the debug build")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
     parser.add_argument("--check-map", action="store_true", help="compare the stubs with the map")

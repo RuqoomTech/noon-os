@@ -2094,7 +2094,7 @@ void TestHash(TInt* aIn, TUint32 aExpected)
 	{
 	THashFunction32<TInt*> hf(&DefaultHash::IntegerPtr);
 	TUint32 out = hf.Hash(aIn);
-	test(aExpected == mp((TUint32)aIn));
+	test(aExpected == mp((TUint32)(T_UintPtr)aIn));	// NOON: widened
 	if (out != aExpected)
 		{
 		test.Printf(_L("Hashing %08x Expected %08x Got %08x\n"), aIn, aExpected, out);
@@ -2106,7 +2106,7 @@ void TestHash(TDesC8* aIn, TUint32 aExpected)
 	{
 	THashFunction32<TDesC8*> hf(&DefaultHash::Des8Ptr);
 	TUint32 out = hf.Hash(aIn);
-	test(aExpected == mp((TUint32)aIn));
+	test(aExpected == mp((TUint32)(T_UintPtr)aIn));	// NOON: widened
 	if (out != aExpected)
 		{
 		test.Printf(_L("Hashing %08x Expected %08x Got %08x\n"), aIn, aExpected, out);
@@ -2118,7 +2118,7 @@ void TestHash(TDesC16* aIn, TUint32 aExpected)
 	{
 	THashFunction32<TDesC16*> hf(&DefaultHash::Des16Ptr);
 	TUint32 out = hf.Hash(aIn);
-	test(aExpected == mp((TUint32)aIn));
+	test(aExpected == mp((TUint32)(T_UintPtr)aIn));	// NOON: widened
 	if (out != aExpected)
 		{
 		test.Printf(_L("Hashing %08x Expected %08x Got %08x\n"), aIn, aExpected, out);
@@ -2131,7 +2131,7 @@ void TestHash(TInt aIn, TUint32 aExpected)
 	{
 	THashFunction32<TInt> hf(&DefaultHash::Integer);
 	TUint32 out = hf.Hash(aIn);
-	test(aExpected == mp((TUint32)aIn));
+	test(aExpected == mp((TUint32)(T_UintPtr)aIn));	// NOON: widened
 	if (out != aExpected)
 		{
 		test.Printf(_L("Hashing %08x Expected %08x Got %08x\n"), aIn, aExpected, out);

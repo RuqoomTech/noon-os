@@ -83,6 +83,9 @@ void PrintTime()
 
 TBool RequestIsComplete(TRequestStatus& s)
 	{
+#ifdef __AARCH64__	// NOON: or Clang reads the status once, and waits for ever
+	__asm__ __volatile__("" : : : "memory");
+#endif
 	return s != KRequestPending;
 	}
 

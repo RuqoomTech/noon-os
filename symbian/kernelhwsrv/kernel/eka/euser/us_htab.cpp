@@ -179,7 +179,7 @@ EXPORT_C TInt RHashTableBase::PtrInsert(const TAny* aKey, const TAny* aValue)
 	if (r==KErrNone)
 		{
 		e[1] = aKey;
-		if (iElementSize>=12)
+		if (iElementSize>=(TInt)(3*sizeof(TAny*)))	// NOON: was 12, and a set of pointers wrote into the next element
 			e[2] = aValue;
 		}
 	return r;
@@ -190,7 +190,7 @@ EXPORT_C void RHashTableBase::PtrInsertL(const TAny* aKey, const TAny* aValue)
 	const TAny** e;
 	User::LeaveIfError(Insert(aKey, (TAny*&)e));
 	e[1] = aKey;
-	if (iElementSize>=12)
+	if (iElementSize>=(TInt)(3*sizeof(TAny*)))	// NOON: was 12, and a set of pointers wrote into the next element
 		e[2] = aValue;
 	}
 

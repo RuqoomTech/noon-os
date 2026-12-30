@@ -35,7 +35,7 @@ TInt FreeRam(TInt aIdleTimeoutMs = 0)
 	{
 	// wait for any async cleanup in the supervisor to finish first...
 	TInt r = UserSvr::HalFunction(EHalGroupKernel, EKernelHalSupervisorBarrier,
-								  (TAny*)aIdleTimeoutMs, 0);
+								  (TAny*)(T_IntPtr)aIdleTimeoutMs, 0);	// NOON: widened
 	if (r != KErrNone)
 		return r;
 

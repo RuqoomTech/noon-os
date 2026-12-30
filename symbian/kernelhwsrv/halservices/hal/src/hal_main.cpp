@@ -215,7 +215,7 @@ EXPORT_C TInt HAL::Set(TInt aDeviceNumber, HAL::TAttribute aAttribute, TInt aVal
 		return KErrNotSupported;
 	THalImplementation f=HalInternal::Implementation[aAttribute];
 	if (f)
-		return (*f)(aDeviceNumber,aAttribute,ETrue,(TAny*)aValue);
+		return (*f)(aDeviceNumber,aAttribute,ETrue,(TAny*)(T_IntPtr)aValue);	// NOON: widened
 	return HalInternal::WriteWord(aAttribute,aValue);
 	}
 
