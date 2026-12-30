@@ -2,6 +2,21 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.3, the nanokernel in the top half. Stage A is done.
+  - Every program runs at Symbian's addresses: code in the ROM area, data and the stack in
+    kernel data, devices in the device area
+    ([ADR 0025](../decisions/0025-programs-in-the-top-half.md)).
+  - `start.S` jumps to the top half and switches the bottom half off. The nanokernel's own code
+    did not change.
+  - The self-test checks every page of code and data, where the program runs, and that the
+    physical addresses no longer work. The crash case for the top half became one for the
+    bottom half.
+  - Check: 5824 checks pass in release and 5837 in debug, with the demo, hello and all 15 crash
+    cases. Of 40 deliberate mistakes, 38 were caught, one of them by the linker script and one
+    only after a check of TTBR0_EL1 was added. The other two, not dropping old translations and
+    not clearing `.bss`, make no difference in QEMU.
+  - Not covered: real caches, as in 3.2.
+  - Next: task 3.4.
 - 2026-12-30 — Task 3.2, MMU and caches on.
   - `noon/baseport/virt/mmu.cpp` builds the tables and switches on. `start.S` calls it before
     anything else ([ADR 0024](../decisions/0024-mmu-on.md)).

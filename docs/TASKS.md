@@ -57,7 +57,8 @@ itself, before the first atomic function runs ([ADR 0024](decisions/0024-mmu-on.
 Check: the demo, self-test and crash checks pass. A new crash case writes to read-only
 memory, and a null pointer now crashes.
 
-**3.3 The nanokernel in the top half.** Link it at its final address and jump there.
+**3.3 The nanokernel in the top half.** Done: every program is linked at Symbian's addresses
+and jumps there ([ADR 0025](decisions/0025-programs-in-the-top-half.md)).
 Check: as in 3.2, with every reported address in the top half.
 
 ## Stage B — 64-bit designs

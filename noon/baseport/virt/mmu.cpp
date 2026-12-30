@@ -1,30 +1,35 @@
-// Page tables for the start of every program, and the switch-on (ADR 0024).
+// Page tables for the start of every program, and the switch-on (ADR 0024, ADR 0025).
 //
-// Each address maps to itself. Whatever is not listed here is not mapped, so using it is a
-// crash. The ROM's bootstrap replaces these tables later in Phase 3.
+// They map the four chunks in mmu.h. Whatever is not listed there is not mapped, so using it
+// is a crash. The ROM's bootstrap replaces these tables later in Phase 3.
+//
+// This file runs with the MMU off, so virt.ld links it at its physical address. It must not
+// call other files, and it finds its own tables with Physical().
 //
 // Addresses: docs/research/qemu-virt.md. Table entries: docs/research/memory-map.md.
 
 #include "mmu.h"
 
-#include <memmodel/epoc/flexible/aarch64/mmboot.h>
-
-// virt.ld. All on a page boundary.
-extern "C" const char __image_start[], __text_end[], __rodata_end[];
+// virt.ld. All on a page boundary, in the top half.
+extern "C" const char __code_start[], __text_end[], __rodata_end[];
 
 namespace {
 
-constexpr TUint64 kDevices[] = {0x08000000, 0x09000000};    // interrupt controller, serial port
-constexpr TUint64 kRam = 0x40000000;
-constexpr TUint64 kRamSize = 128 * 1024 * 1024;             // -m in run.py
-
 constexpr unsigned kEntries = KPagesInPDE;                  // in one table
+constexpr unsigned kLevel1Entries = KLevel1TableSize / sizeof(TUint64);
 
-// Level 1 covers 2 GB, 1 GB for each entry. The lower one has the devices, the upper one RAM.
-alignas(KLevel1TableSize) TUint64 level1[KLevel1TableSize / sizeof(TUint64)];
-alignas(KPageSize) TUint64 lowerGigabyte[kEntries];
-alignas(KPageSize) TUint64 upperGigabyte[kEntries];
-alignas(KPageSize) TUint64 imagePages[kEntries];               // the 2 MB that hold the program
+// The top half. Level 1 covers 2 GB, 1 GB for each entry: the first has the ROM area, the
+// second the devices and kernel data.
+alignas(KLevel1TableSize) TUint64 topLevel1[kLevel1Entries];
+alignas(KPageSize) TUint64 romGigabyte[kEntries];
+alignas(KPageSize) TUint64 kernelGigabyte[kEntries];
+alignas(KPageSize) TUint64 codePages[kEntries];
+alignas(KPageSize) TUint64 dataPages[kEntries];
+
+// The bottom half maps code and data to their physical addresses, so that the processor can go
+// on when the MMU comes on. start.S switches it off after the jump to the top half.
+alignas(KLevel1TableSize) TUint64 temporaryLevel1[kLevel1Entries];
+alignas(KPageSize) TUint64 temporaryGigabyte[kEntries];
 
 constexpr TUint64 kDevice = TUint64(virt::kMemoryStronglyOrdered) << KA64PteAttrShift |
                             KA64PteValid | KA64PteAF | KA64PtePXN | KA64PteUXN;
@@ -35,12 +40,11 @@ constexpr TUint64 kData = kConstants & ~KA64PteRO;
 
 // Fields of TCR_EL1.
 constexpr TUint64 kHalfSize = 64 - KHalfAddressBits;
-constexpr TUint64 kLowerHalf = kHalfSize |                  // T0SZ
-                               1 << 8 | 1 << 10 |           // IRGN0, ORGN0: read tables cached,
-                               3 << 12;                     // SH0: inner shareable. TG0 0: 4 KB
-constexpr TUint64 kUpperHalf = kHalfSize << 16 |            // T1SZ
-                               1 << 23 |                    // EPD1: nothing is mapped there yet
-                               2ul << 30;                   // TG1: 4 KB
+constexpr TUint64 kTableAccess = 1 << 0 | 1 << 2 |          // IRGN, ORGN: read tables cached,
+                                 3 << 4;                    // SH: inner shareable
+constexpr TUint64 kBottomHalf = kHalfSize | kTableAccess << 8;          // T0SZ. TG0 0: 4 KB
+constexpr TUint64 kTopHalf = kHalfSize << 16 | kTableAccess << 24 |     // T1SZ
+                             2ul << 30;                                 // TG1: 4 KB
 // The remaining fields are 0. IPS: physical addresses of 32 bits. AS: ASIDs of 8 bits.
 
 // Bits of SCTLR_EL1.
@@ -53,32 +57,47 @@ TUint64 AddressOf(const void* pointer) {
     return reinterpret_cast<TUintPtr>(pointer);
 }
 
+TUint64 Physical(const void* data) {
+    return AddressOf(data) - virt::kDataAddress + virt::kDataPhysical;
+}
+
 TUint64 PointTo(const void* table) {
-    return AddressOf(table) | KA64PdeValid | KA64PdePageTable;
+    return Physical(table) | KA64PdeValid | KA64PdePageTable;
 }
 
 unsigned Index(TUint64 address, TInt shift) {
-    return (address >> shift) & (kEntries - 1);
+    const unsigned entries = shift == KLevel1Shift ? 2 : kEntries;
+    return (address >> shift) & (entries - 1);
+}
+
+// The entry for an address in one of the tables above, where it can be written now.
+TUint64& Entry(TUint64* table, TUint64 address, TInt shift) {
+    return reinterpret_cast<TUint64*>(Physical(table))[Index(address, shift)];
 }
 
 void BuildTables() {
-    level1[0] = PointTo(lowerGigabyte);
-    level1[1] = PointTo(upperGigabyte);
-    for (TUint64 address : kDevices) {
-        lowerGigabyte[Index(address, KChunkShift)] = address | kDevice;
+    using namespace virt;
+    Entry(topLevel1, kCodeAddress, KLevel1Shift) = PointTo(romGigabyte);
+    Entry(topLevel1, kDataAddress, KLevel1Shift) = PointTo(kernelGigabyte);
+    Entry(romGigabyte, kCodeAddress, KChunkShift) = PointTo(codePages);
+    Entry(kernelGigabyte, kDataAddress, KChunkShift) = PointTo(dataPages);
+    Entry(kernelGigabyte, kInterruptAddress, KChunkShift) = kInterruptPhysical | kDevice;
+    Entry(kernelGigabyte, kSerialAddress, KChunkShift) = kSerialPhysical | kDevice;
+
+    // The pages before __code_start hold this file and start.S. They are not mapped.
+    for (TUint64 page = AddressOf(__code_start); page < AddressOf(__rodata_end); page += KPageSize) {
+        const TUint64 access = page < AddressOf(__text_end) ? kCode : kConstants;
+        Entry(codePages, page, KPageShift) =
+            (page - kCodeAddress + kCodePhysical) | access | KA64PtePage;
     }
-    for (TUint64 address = kRam; address < kRam + kRamSize; address += KChunkSize) {
-        upperGigabyte[Index(address, KChunkShift)] = address | kData;
+    for (TUint64 offset = 0; offset < KChunkSize; offset += KPageSize) {
+        Entry(dataPages, kDataAddress + offset, KPageShift) =
+            (kDataPhysical + offset) | kData | KA64PtePage;
     }
 
-    // The program's own 2 MB again, page by page.
-    const TUint64 image = AddressOf(__image_start);
-    upperGigabyte[Index(image, KChunkShift)] = PointTo(imagePages);
-    for (TUint64 page = image; page < image + KChunkSize; page += KPageSize) {
-        const TUint64 access = page < AddressOf(__text_end) ? kCode
-                             : page < AddressOf(__rodata_end) ? kConstants : kData;
-        imagePages[Index(page, KPageShift)] = page | access | KA64PtePage;
-    }
+    Entry(temporaryLevel1, kCodePhysical, KLevel1Shift) = PointTo(temporaryGigabyte);
+    Entry(temporaryGigabyte, kCodePhysical, KChunkShift) = kCodePhysical | kCode;
+    Entry(temporaryGigabyte, kDataPhysical, KChunkShift) = kDataPhysical | kData;
 }
 
 }  // namespace
@@ -93,15 +112,16 @@ extern "C" void MmuOn() {
         "msr mair_el1, %0\n"
         "msr tcr_el1, %1\n"
         "msr ttbr0_el1, %2\n"
-        "msr ttbr1_el1, xzr\n"
+        "msr ttbr1_el1, %3\n"
         "tlbi vmalle1\n"                        // forget old translations
         "ic iallu\n"                            //   and old instructions
         "dsb sy\n"                              // the tables are in memory, and both are done
         "isb\n"
-        "msr sctlr_el1, %3\n"
+        "msr sctlr_el1, %4\n"
         "isb"                                   // the next instruction is fetched through them
         : : "r"(virt::kTypeStronglyOrdered << (8 * virt::kMemoryStronglyOrdered) |
                 virt::kTypeCached << (8 * virt::kMemoryCached)),
-            "r"(kLowerHalf | kUpperHalf), "r"(level1), "r"(control)
+            "r"(kBottomHalf | kTopHalf), "r"(Physical(temporaryLevel1)),
+            "r"(Physical(topLevel1)), "r"(control)
         : "memory");
 }

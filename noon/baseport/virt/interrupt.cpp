@@ -3,19 +3,20 @@
 // The source of every address and register below is in docs/research/qemu-virt.md.
 
 #include "interrupt.h"
+#include "mmu.h"
 
 #include <stdint.h>
 
 namespace {
 
 // The distributor decides which interrupts are on.
-constexpr uintptr_t kDistributor = 0x08000000;
+constexpr uintptr_t kDistributor = virt::kInterruptAddress;
 constexpr uintptr_t kDistControl = 0x000;       // GICD_CTLR
 constexpr uintptr_t kDistEnable = 0x100;        // GICD_ISENABLER0: write 1 to switch on
 constexpr uintptr_t kDistDisable = 0x180;       // GICD_ICENABLER0: write 1 to switch off
 
 // The CPU interface hands them to the core.
-constexpr uintptr_t kCpuInterface = 0x08010000;
+constexpr uintptr_t kCpuInterface = virt::kInterruptAddress + 0x10000;
 constexpr uintptr_t kCpuControl = 0x000;        // GICC_CTLR
 constexpr uintptr_t kCpuPriorityMask = 0x004;   // GICC_PMR
 constexpr uintptr_t kCpuAcknowledge = 0x00C;    // GICC_IAR

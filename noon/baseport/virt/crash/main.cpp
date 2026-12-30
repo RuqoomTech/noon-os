@@ -1,19 +1,23 @@
 // Crashes on purpose, to check the exception report.
 //
-// run.py writes the number of the crash to kCaseAddress before the program starts, and
+// run.py writes the number of the crash to kCasePhysical before the program starts, and
 // knows what each report must say. Keep CASES in run.py in the same order.
 
 #include <aarch64.h>
 
 #include "interrupt.h"
+#include "mmu.h"
 #include "serial.h"
 #include "timer.h"
 
 namespace {
 
-constexpr TUintPtr kCaseAddress = 0x47000000;   // RAM that the program does not use
-constexpr TUintPtr kNowhere = 0x50000000;       // after the end of RAM (128 MB), not mapped
-constexpr TUintPtr kDeviceGap = 0x09100000;     // mapped with the serial port, but nothing is there
+// The last page of the data area. virt.ld keeps it free.
+constexpr TUint64 kCasePhysical = 0x405ff000;
+constexpr TUintPtr kCaseAddress = kCasePhysical - virt::kDataPhysical + virt::kDataAddress;
+
+constexpr TUintPtr kNowhere = 0x50000000;       // in the bottom half, where nothing is mapped
+constexpr TUintPtr kDeviceGap = virt::kSerialAddress + 0x100000;    // mapped, but nothing is there
 
 TUint64 number = 0x1122334455667788;
 TUint32 instruction = 0xD65F03C0;               // ret, in memory for data
@@ -95,9 +99,9 @@ extern const TUint32 constant = 1;              // extern, so that Clang assumes
     asm volatile("blr %0" : : "r"(&instruction) : "x30");
 }
 
-// The top half has no tables yet.
-[[gnu::noinline]] void CrashTopHalf() {
-    static_cast<void>(*reinterpret_cast<volatile TUint32*>(0xFFFFFFFF80000000));
+// Where the program is in RAM. Start-up used this address, then switched the bottom half off.
+[[gnu::noinline]] void CrashBottomHalf() {
+    static_cast<void>(*reinterpret_cast<volatile TUint32*>(virt::kCodePhysical));
 }
 
 [[gnu::noinline]] void CrashNoDevice() {
@@ -107,7 +111,7 @@ extern const TUint32 constant = 1;              // extern, so that Clang assumes
 void (*const cases[])() = {CrashWrite, CrashRead, CrashUnaligned, CrashJump, CrashJumpUnaligned,
                            CrashStack, CrashBreakpoint, CrashRegisters, CrashInterrupt,
                            CrashNull, CrashWriteConstant, CrashWriteCode, CrashRunData,
-                           CrashTopHalf, CrashNoDevice};
+                           CrashBottomHalf, CrashNoDevice};
 
 }  // namespace
 

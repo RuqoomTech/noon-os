@@ -37,8 +37,8 @@ QEMU_ARGS = ["-machine", "virt-11.1", "-cpu", "cortex-a55", "-smp", "1", "-m", "
 
 # The deliberate crashes: name, what the report must say, and whether pc lies in the function
 # that crashed (after a bad jump, lr does). The same order as in crash/main.cpp, which reads
-# its case number from CASE_ADDRESS.
-CASE_ADDRESS = 0x47000000
+# its case number from CASE_ADDRESS, a physical address.
+CASE_ADDRESS = 0x405FF000
 CASES = [
     ("CrashWrite", ["bad memory access, writing, not mapped", "address 0x0000000050000010"], "pc"),
     ("CrashRead", ["bad memory access, reading, not mapped", "address 0x0000000050000020"], "pc"),
@@ -54,8 +54,8 @@ CASES = [
     ("CrashWriteConstant", ["bad memory access, writing, not permitted"], "pc"),
     ("CrashWriteCode", ["bad memory access, writing, not permitted"], "pc"),
     ("CrashRunData", ["cannot run code there, not permitted"], "lr"),
-    ("CrashTopHalf", ["bad memory access, reading, not mapped", "address 0xffffffff80000000"], "pc"),
-    ("CrashNoDevice", ["bad memory access, reading, nothing at that address", "address 0x0000000009100000"], "pc"),
+    ("CrashBottomHalf", ["bad memory access, reading, not mapped", "address 0x0000000040200000"], "pc"),
+    ("CrashNoDevice", ["bad memory access, reading, nothing at that address", "address 0xffffffffc6300000"], "pc"),
 ]
 
 

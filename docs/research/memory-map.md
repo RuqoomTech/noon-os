@@ -5,9 +5,9 @@ Task 3.1, 2026-12-29. The header is
 decisions are in [ADR 0023](../decisions/0023-memory-map.md). This page gives every constant
 of Symbian's x86 and ARM headers an AArch64 value or a reason to go.
 
-The checks in `noon/baseport/virt/selftest/memorymap.cpp` are done by the compiler. Task 3.2
-uses the table entries and the 2 GB halves in QEMU, but still with addresses that map to
-themselves. The addresses of the map itself have not run yet.
+The checks in `noon/baseport/virt/selftest/memorymap.cpp` are done by the compiler. Since
+task 3.3, programs in QEMU run in the ROM, kernel data and device areas. The other areas have
+not been used yet.
 
 ## The map
 

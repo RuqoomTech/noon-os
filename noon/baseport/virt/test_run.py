@@ -69,7 +69,7 @@ class CrashTest(unittest.TestCase):
         listed = re.search(r"cases\[\]\)\(\) = \{(.*?)\}", code, re.S)
         assert listed
         self.assertEqual(re.findall(r"\w+", listed[1]), [name for name, _, _ in run.CASES])
-        self.assertIn(f"kCaseAddress = {run.CASE_ADDRESS:#x};", code)
+        self.assertIn(f"kCasePhysical = {run.CASE_ADDRESS:#x};", code)
 
     def test_text_without_a_report_has_no_places(self) -> None:
         self.assertEqual(run.places(Path("none.elf"), "Noon nanokernel\npc 0x0000000000000010\n"), {})

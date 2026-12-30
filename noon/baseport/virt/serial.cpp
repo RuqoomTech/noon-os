@@ -3,13 +3,14 @@
 // The source of every address and register below is in docs/research/qemu-virt.md.
 
 #include "serial.h"
+#include "mmu.h"
 
 #include <stdint.h>
 
 namespace {
 
 // PL011 serial port.
-constexpr uintptr_t kUartBase = 0x09000000;
+constexpr uintptr_t kUartBase = virt::kSerialAddress;
 constexpr uintptr_t kUartData = 0x000;          // UARTDR
 constexpr uintptr_t kUartFlags = 0x018;         // UARTFR
 constexpr uintptr_t kUartLineControl = 0x02C;   // UARTLCR_H

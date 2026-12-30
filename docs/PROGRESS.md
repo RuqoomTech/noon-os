@@ -6,8 +6,8 @@ SPDX-License-Identifier: Apache-2.0
 # Noon OS — Progress
 
 Current phase: **3 — The full kernel**. Gate: a user program starts and prints in QEMU.
-The 42 tasks are in [TASKS.md](TASKS.md). Next: task 3.3, the nanokernel in the top
-half.
+The 42 tasks are in [TASKS.md](TASKS.md). Stage A, the MMU, is done.
+Next: task 3.4, arrays and handle tables.
 
 ## Phase 3 tasks
 
@@ -15,6 +15,7 @@ half.
 | --- | --- | --- | --- |
 | 3.1 | The memory map | Done | [memory-map.md](research/memory-map.md); [ADR 0023](decisions/0023-memory-map.md); [log/phase-3.md](log/phase-3.md) |
 | 3.2 | MMU and caches on | Done | [ADR 0024](decisions/0024-mmu-on.md); [log/phase-3.md](log/phase-3.md) |
+| 3.3 | The nanokernel in the top half | Done | [ADR 0025](decisions/0025-programs-in-the-top-half.md); [log/phase-3.md](log/phase-3.md) |
 
 ## Phase 2 gate review
 

@@ -1,7 +1,7 @@
 # ADR 0024 — The MMU and caches at start-up
 
 Date: 2026-12-30
-Status: Accepted
+Status: Accepted. ADR 0025 replaces the mapping: what is mapped, and where
 
 Every program for the virt board now switches the MMU and the caches on before any Symbian
 code runs, as ADR 0016 asked. Each address maps to itself until task 3.3.

@@ -91,7 +91,7 @@ reading it works until then. `mmu.cpp` leaves it unmapped.
 
 ## MMU and caches
 
-Set by `noon/baseport/virt/mmu.cpp` (ADR 0024). Table entries are in
+Set by `noon/baseport/virt/mmu.cpp` (ADR 0024, ADR 0025). Table entries are in
 [memory-map.md](memory-map.md). Section numbers are of the Arm manual, DDI 0487 N.a [9].
 
 | Register | Value | Meaning |
@@ -99,15 +99,26 @@ Set by `noon/baseport/virt/mmu.cpp` (ADR 0024). Table entries are in
 | MAIR_EL1, D24.2.128 | Type 0: `0x00`; type 3: `0xFF` | Strongly ordered (Device-nGnRnE); cached, write-back. The numbers are Symbian's `TMemoryType` |
 | TCR_EL1, D24.2.200 | T0SZ and T1SZ 33 | 2 GB for each half |
 | | TG0 `00`, TG1 `10` | 4 KB pages |
-| | IRGN0 `01`, ORGN0 `01`, SH0 `11` | Tables are read through the caches |
-| | EPD1 1 | The upper half has no tables yet |
+| | IRGN `01`, ORGN `01`, SH `11`, for both halves | Tables are read through the caches |
+| | EPD0 0, then 1 | `start.S` switches the bottom half off after the jump to the top half |
 | | IPS 0, AS 0 | 32-bit physical addresses, 8-bit ASIDs |
 | SCTLR_EL1, D24.2.181 | Bits 0, 1, 2 and 12 | MMU, alignment check, data cache, instruction cache |
 
 `AT S1E1R` and `AT S1E1W` ask the processor to translate an address for reading or writing,
 and PAR_EL1 holds the answer. QEMU also gives the memory type there. The self-test uses this.
 
-A device address where no device is, such as `0x09100000`, gives "nothing at that address".
+A device address where no device is, such as physical `0x09100000`, gives "nothing at that
+address".
+
+| What | Address in the program | Physical |
+| --- | --- | --- |
+| Code and constants | `0xFFFFFFFF80000000` | `0x40200000` |
+| Data and the stack | `0xFFFFFFFFC8000000` | `0x40400000` |
+| Interrupt controller | `0xFFFFFFFFC6000000` | `0x08000000` |
+| Serial port | `0xFFFFFFFFC6200000` | `0x09000000` |
+
+QEMU loads an ELF file at its physical addresses and starts it at `_start`, which is linked at
+its physical address too.
 
 ## Where a program can be loaded
 
