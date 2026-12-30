@@ -3810,7 +3810,7 @@ The function assumes that object pointers in the array are in address order.
 @return The index of the matching object pointer within the array or KErrNotFound 
         if no suitable object pointer can be found.
 */
-	{ return RPointerArrayBase::FindIsqUnsigned((TUint)anEntry); }
+	{ return RPointerArrayBase::FindIsqUnsigned((T_UintPtr)anEntry); }	// NOON: was TUint
 
 
 
@@ -3857,7 +3857,7 @@ The function assumes that object pointers in the array are in address order.
 @return KErrNone, if a matching object pointer is found.
         KErrNotFound, if no suitable object pointer can be found.
 */
-	{ return RPointerArrayBase::BinarySearchUnsigned((TUint)anEntry,anIndex); }
+	{ return RPointerArrayBase::BinarySearchUnsigned((T_UintPtr)anEntry,anIndex); }	// NOON: was TUint
 
 
 
@@ -3920,7 +3920,7 @@ The function assumes that object pointers in the array are in address order.
         
 @see TArrayFindMode
 */
-	{ return RPointerArrayBase::FindIsqUnsigned((TUint)anEntry, aMode); }
+	{ return RPointerArrayBase::FindIsqUnsigned((T_UintPtr)anEntry, aMode); }	// NOON: was TUint
 
 
 
@@ -3995,7 +3995,7 @@ The function assumes that object pointers in the array are in address order.
         
 @see TArrayFindMode
 */
-	{ return RPointerArrayBase::BinarySearchUnsigned((TUint)anEntry,anIndex,aMode); }
+	{ return RPointerArrayBase::BinarySearchUnsigned((T_UintPtr)anEntry,anIndex,aMode); }	// NOON: was TUint
 
 
 
@@ -4062,7 +4062,7 @@ address order.
         to insert a duplicate entry; otherwise one of the other system wide
         error codes.
 */
-	{ return RPointerArrayBase::InsertIsqUnsigned((TUint)anEntry,EFalse); }
+	{ return RPointerArrayBase::InsertIsqUnsigned((T_UintPtr)anEntry,EFalse); }	// NOON: was TUint
 
 
 
@@ -4114,7 +4114,7 @@ address order.
 @return KErrNone, if the insertion is successful, otherwise one of the system 
         wide error codes.
 */
-	{ return RPointerArrayBase::InsertIsqUnsigned((TUint)anEntry,ETrue); }
+	{ return RPointerArrayBase::InsertIsqUnsigned((T_UintPtr)anEntry,ETrue); }	// NOON: was TUint
 
 
 
@@ -4531,7 +4531,7 @@ The function assumes that pointers in the array are in address order.
 @return The index of the matching pointer within the array or KErrNotFound 
         if no suitable pointer can be found.
 */
-	{ return RPointerArrayBase::FindIsqUnsigned((TUint)anEntry); }
+	{ return RPointerArrayBase::FindIsqUnsigned((T_UintPtr)anEntry); }	// NOON: was TUint
 
 
 
@@ -4555,7 +4555,7 @@ The function assumes that pointers in the array are in address order.
 @return KErrNone, if a matching pointer is found.
         KErrNotFound, if no suitable pointer can be found.
 */
-	{ return RPointerArrayBase::BinarySearchUnsigned((TUint)anEntry,anIndex); }
+	{ return RPointerArrayBase::BinarySearchUnsigned((T_UintPtr)anEntry,anIndex); }	// NOON: was TUint
 
 
 
@@ -4585,7 +4585,7 @@ The function assumes that pointers in the array are in address order.
         
 @see TArrayFindMode
 */
-	{ return RPointerArrayBase::FindIsqUnsigned((TUint)anEntry, aMode); }
+	{ return RPointerArrayBase::FindIsqUnsigned((T_UintPtr)anEntry, aMode); }	// NOON: was TUint
 
 
 
@@ -4624,7 +4624,7 @@ The function assumes that pointers in the array are in address order.
         
 @see TArrayFindMode
 */
-	{ return RPointerArrayBase::BinarySearchUnsigned((TUint)anEntry,anIndex,aMode); }
+	{ return RPointerArrayBase::BinarySearchUnsigned((T_UintPtr)anEntry,anIndex,aMode); }	// NOON: was TUint
 
 
 
@@ -4646,7 +4646,7 @@ address order.
         to insert a duplicate entry; otherwise one of the other system wide
         error codes.
 */
-	{ return RPointerArrayBase::InsertIsqUnsigned((TUint)anEntry,EFalse); }
+	{ return RPointerArrayBase::InsertIsqUnsigned((T_UintPtr)anEntry,EFalse); }	// NOON: was TUint
 
 
 
@@ -4668,7 +4668,7 @@ address order.
 @return KErrNone, if the insertion is successful, otherwise one of the system 
         wide error codes.
 */
-	{ return RPointerArrayBase::InsertIsqUnsigned((TUint)anEntry,ETrue); }
+	{ return RPointerArrayBase::InsertIsqUnsigned((T_UintPtr)anEntry,ETrue); }	// NOON: was TUint
 
 
 
@@ -5734,7 +5734,7 @@ Constructs and returns a generic array.
 
 
 inline RArray<TInt>::RArray()
-	: RPointerArrayBase()
+	: RArrayBase(sizeof(TInt))	// NOON:
 /**
 Constructs an array object for an array of signed integers with
 default granularity. 
@@ -5747,7 +5747,7 @@ The default granularity is 8.
 
 
 inline RArray<TInt>::RArray(TInt aGranularity)
-	: RPointerArrayBase(aGranularity)
+	: RArrayBase(sizeof(TInt),aGranularity)	// NOON:
 /**
 Constructs an array object for an array of signed integers with the specified 
 granularity.
@@ -5778,7 +5778,7 @@ specified minimum growth step and exponential growth factor.
 @panic USER 193, if aFactor<=257 or aFactor>32767.
 */
 inline RArray<TInt>::RArray(TInt aMinGrowBy, TInt aFactor)
-	: RPointerArrayBase(aMinGrowBy, aFactor)
+	: RArrayBase(sizeof(TInt),aMinGrowBy,0,aFactor)	// NOON:
 	{}
 
 
@@ -5790,7 +5790,7 @@ Closes the array and frees all memory allocated to the array.
 	
 The function must be called before this array object goes out of scope. 
 */
-	{RPointerArrayBase::Close();}
+	{RArrayBase::Close();}	// NOON:
 
 
 
@@ -5801,7 +5801,7 @@ Gets the number of signed integers in the array.
 	
 @return The number of signed integers in the array.
 */
-	{ return RPointerArrayBase::Count(); }
+	{ return RArrayBase::Count(); }	// NOON:
 
 
 
@@ -5824,7 +5824,7 @@ expression where the reference cannot be modified.
 @panic USER 130, if anIndex is negative, or is greater than the number of 
 	   entries currently in the array.
 */
-	{return (const TInt&)At(anIndex);}
+	{return *(const TInt*)At(anIndex);}	// NOON:
 
 
 
@@ -5847,7 +5847,7 @@ expression where the reference can be modified.
 @panic USER 130, if anIndex is negative, or is greater than the number of 
 	   entries currently in the array.
 */
-	{return (TInt&)At(anIndex);}
+	{return *(TInt*)At(anIndex);}	// NOON:
 
 
 
@@ -5861,7 +5861,7 @@ Appends a signed integer onto the array.
 @return KErrNone, if the insertion is successful, otherwise one of the system 
 	    wide error codes.
 */
-	{ return RPointerArrayBase::Append((const TAny*)anEntry); }
+	{ return RArrayBase::Append(&anEntry); }	// NOON:
 
 
 
@@ -5881,7 +5881,7 @@ Inserts a signed integer into the array at the specified position.
 @panic USER 131, if aPos is negative, or is greater than the number of entries
        currently in the array.
 */
-	{ return RPointerArrayBase::Insert((const TAny*)anEntry,aPos); }
+	{ return RArrayBase::Insert(&anEntry,aPos); }	// NOON:
 
 
 
@@ -5898,7 +5898,7 @@ Removes the signed integer at the specified position from the array.
 @panic USER 130, if anIndex is negative or is greater than the number of
        entries currently in the array.
 */
-	{RPointerArrayBase::Remove(anIndex);}
+	{RArrayBase::Remove(anIndex);}	// NOON:
 
 
 
@@ -5911,7 +5911,7 @@ After a call to this function, the memory allocated to the array is just
 sufficient for its entries. Subsequently adding a new signed integer to the
 array always results in a re-allocation of memory.
 */
-	{RPointerArrayBase::Compress();}
+	{RArrayBase::Compress();}	// NOON:
 
 
 
@@ -5926,7 +5926,7 @@ resets the internal state so that it is ready to be reused.
 This array object can be allowed to go out of scope after a call to this
 function.
 */
-	{RPointerArrayBase::Reset();}
+	{RArrayBase::Reset();}	// NOON:
 
 
 
@@ -5944,7 +5944,7 @@ is no assumption about the order of entries in the array.
 @return The index of the first matching signed integer within the array.
         KErrNotFound, if no matching entry can be found.
 */
-	{ return RPointerArrayBase::Find((const TAny*)anEntry); }
+	{ return RArrayBase::Find(&anEntry); }	// NOON:
 
 
 
@@ -5962,7 +5962,7 @@ is no assumption about the order of entries in the array.
 @return The index of the last matching signed integer within the array.
         KErrNotFound, if no matching entry can be found.
 */
-	{ return RPointerArrayBase::FindReverse((const TAny*)anEntry); }
+	{ return RArrayBase::FindReverse(&anEntry); }	// NOON:
 
 
 
@@ -5979,7 +5979,7 @@ The function assumes that the array is in signed integer order.
 @return The index of the matching signed integer within the array or KErrNotFound, 
         if no match can be found.
 */
-	{ return RPointerArrayBase::FindIsqSigned(anEntry); }
+	{ return RArrayBase::FindIsqSigned(&anEntry); }	// NOON:
 
 
 
@@ -6004,7 +6004,7 @@ The function assumes that the array is in signed integer order.
 @return KErrNone if a matching signed integer is found.
         KErrNotFound if no  match can be found.
 */
-	{ return RPointerArrayBase::BinarySearchSigned(anEntry,anIndex); }
+	{ return RArrayBase::BinarySearchSigned(&anEntry,anIndex); }	// NOON:
 
 
 
@@ -6035,7 +6035,7 @@ The function assumes that the array is in signed integer order.
 
 @see TArrayFindMode         
 */
-	{ return RPointerArrayBase::FindIsqSigned(anEntry,aMode); }
+	{ return RArrayBase::FindIsqSigned(&anEntry,aMode); }	// NOON:
 
 
 
@@ -6073,7 +6073,7 @@ The function assumes that the array is in signed integer order.
         
 @see TArrayFindMode
 */
-	{ return RPointerArrayBase::BinarySearchSigned(anEntry,anIndex,aMode); }
+	{ return RArrayBase::BinarySearchSigned(&anEntry,anIndex,aMode); }	// NOON:
 
 
 
@@ -6095,7 +6095,7 @@ integer order.
         to insert a duplicate entry; otherwise one of the other system wide
         error codes.
 */
-	{ return RPointerArrayBase::InsertIsqSigned(anEntry,EFalse); }
+	{ return RArrayBase::InsertIsqSigned(&anEntry,EFalse); }	// NOON:
 
 
 
@@ -6118,14 +6118,14 @@ integer order.
 @return KErrNone, if the insertion is successful, otherwise one of the system 
         wide error codes.
 */
-	{ return RPointerArrayBase::InsertIsqSigned(anEntry,ETrue); }
+	{ return RArrayBase::InsertIsqSigned(&anEntry,ETrue); }	// NOON:
 
 
 
 
 #ifndef __KERNEL_MODE__
 inline RArray<TInt>::RArray(TInt* aEntries, TInt aCount)
-	: RPointerArrayBase((TAny**)aEntries, aCount)
+	: RArrayBase(sizeof(TInt),aEntries,aCount)	// NOON:
 /**
 C++ constructor with a pointer to the first array entry in a 
 pre-existing array, and the number of entries in that array.
@@ -6152,7 +6152,7 @@ for its contained entries. Adding new signed integers to the array does not
 result in a re-allocation of memory until the total number of entries reaches 
 a multiple of the granularity.
 */
-	{RPointerArrayBase::GranularCompress();}
+	{RArrayBase::GranularCompress();}	// NOON:
 
 
 
@@ -6170,7 +6170,7 @@ integers exceeds the specified count.
 @return	KErrNone		If the operation completed successfully
 @return KErrNoMemory	If the requested amount of memory could not be allocated
 */
-	{ return RPointerArrayBase::DoReserve(aCount); }
+	{ return RArrayBase::DoReserve(aCount); }	// NOON:
 
 
 
@@ -6198,7 +6198,7 @@ Constructs and returns a generic array.
 
 
 inline RArray<TUint>::RArray()
-	: RPointerArrayBase()
+	: RArrayBase(sizeof(TUint))	// NOON:
 /**
 Default C++ constructor.
 
@@ -6213,7 +6213,7 @@ The default granularity of the array is 8.
 
 
 inline RArray<TUint>::RArray(TInt aGranularity)
-	: RPointerArrayBase(aGranularity)
+	: RArrayBase(sizeof(TUint),aGranularity)	// NOON:
 /**
 Constructs an array object for an array of unsigned integers with the specified 
 granularity.
@@ -6244,7 +6244,7 @@ specified minimum growth step and exponential growth factor.
 @panic USER 193, if aFactor<=257 or aFactor>32767.
 */
 inline RArray<TUint>::RArray(TInt aMinGrowBy, TInt aFactor)
-	: RPointerArrayBase(aMinGrowBy, aFactor)
+	: RArrayBase(sizeof(TUint),aMinGrowBy,0,aFactor)	// NOON:
 	{}
 
 
@@ -6256,7 +6256,7 @@ Closes the array and frees all memory allocated to the array.
 	
 The function must be called before this array object goes out of scope.
 */
-	{RPointerArrayBase::Close();}
+	{RArrayBase::Close();}	// NOON:
 
 
 
@@ -6267,7 +6267,7 @@ Gets the number of unsigned integers in the array.
 
 @return The number of unsigned integers in the array.
 */
-	{return RPointerArrayBase::Count(); }
+	{return RArrayBase::Count(); }	// NOON:
 
 
 
@@ -6290,7 +6290,7 @@ expression where the reference cannot be modified.
 @panic USER 130, if anIndex is negative, or is greater than the number of
        entries currently in the array.
 */
-	{return (const TUint&)At(anIndex);}
+	{return *(const TUint*)At(anIndex);}	// NOON:
 
 
 
@@ -6313,7 +6313,7 @@ expression where the reference can be modified.
 @panic USER 130, if anIndex is negative, or is greater than the number of
        entries currently in the array.
 */
-	{return (TUint&)At(anIndex);}
+	{return *(TUint*)At(anIndex);}	// NOON:
 
 
 
@@ -6326,7 +6326,7 @@ Appends an unsigned integer onto the array.
 @return KErrNone, if the insertion is successful, otherwise one of the system 
         wide error codes.
 */
-	{ return RPointerArrayBase::Append((const TAny*)anEntry); }
+	{ return RArrayBase::Append(&anEntry); }	// NOON:
 
 
 
@@ -6347,7 +6347,7 @@ Inserts an unsigned integer into the array at the specified position.
 @panic USER 131, if aPos is negative, or is greater than the number of entries
        currently in the array.
 */
-	{ return RPointerArrayBase::Insert((const TAny*)anEntry,aPos); }
+	{ return RArrayBase::Insert(&anEntry,aPos); }	// NOON:
 
 
 
@@ -6365,7 +6365,7 @@ Removes the unsigned integer at the specified position from the array.
 @panic USER 130, if anIndex is negative, or is greater than the number of
        entries currently in the array.
 */
-	{RPointerArrayBase::Remove(anIndex);}
+	{RArrayBase::Remove(anIndex);}	// NOON:
 
 
 
@@ -6378,7 +6378,7 @@ After a call to this function, the memory allocated to the array is just
 sufficient for its entries. Subsequently adding a new unsigned integer to the
 array always results in a re-allocation of memory.
 */
-	{RPointerArrayBase::Compress();}
+	{RArrayBase::Compress();}	// NOON:
 
 
 
@@ -6393,7 +6393,7 @@ internal state so that it is ready to be reused.
 This array object can be allowed to go out of scope after a call to
 this function.
 */
-	{RPointerArrayBase::Reset();}
+	{RArrayBase::Reset();}	// NOON:
 
 
 
@@ -6411,7 +6411,7 @@ is no assumption about the order of entries in the array.
 @return The index of the first matching unsigned integer within the array.
         KErrNotFound, if no matching entry can be found.
 */
-	{ return RPointerArrayBase::Find((const TAny*)anEntry); }
+	{ return RArrayBase::Find(&anEntry); }	// NOON:
 
 
 
@@ -6429,7 +6429,7 @@ is no assumption about the order of entries in the array.
 @return The index of the last matching unsigned integer within the array.
         KErrNotFound, if no matching entry can be found.
 */
-	{ return RPointerArrayBase::FindReverse((const TAny*)anEntry); }
+	{ return RArrayBase::FindReverse(&anEntry); }	// NOON:
 
 
 
@@ -6448,7 +6448,7 @@ integer order.
      	array;
 		KErrNotFound, if no suitable entry can be found.
 */
-	{ return RPointerArrayBase::FindIsqUnsigned(anEntry); }
+	{ return RArrayBase::FindIsqUnsigned(&anEntry); }	// NOON:
 
 
 
@@ -6477,7 +6477,7 @@ integer order.
 @return KErrNone, if a matching unsigned integer is found. 
         KErrNotFound, if no suitable entry can be found.
 */
-	{ return RPointerArrayBase::BinarySearchUnsigned(anEntry,anIndex); }
+	{ return RArrayBase::BinarySearchUnsigned(&anEntry,anIndex); }	// NOON:
 
 
 
@@ -6507,7 +6507,7 @@ The function assumes that the array is in unsigned integer order.
         
 @see TArrayFindMode
 */
-	{ return RPointerArrayBase::FindIsqUnsigned(anEntry,aMode); }
+	{ return RArrayBase::FindIsqUnsigned(&anEntry,aMode); }	// NOON:
 
 
 
@@ -6542,7 +6542,7 @@ The function assumes that the array is in unsigned integer order.
 
 @see TArrayFindMode
 */
-	{ return RPointerArrayBase::BinarySearchUnsigned(anEntry,anIndex,aMode); }
+	{ return RArrayBase::BinarySearchUnsigned(&anEntry,anIndex,aMode); }	// NOON:
 
 
 
@@ -6564,7 +6564,7 @@ integer order.
         to insert a duplicate entry; otherwise one of the other system wide
         error codes.
 */
-	{ return RPointerArrayBase::InsertIsqUnsigned(anEntry,EFalse); }
+	{ return RArrayBase::InsertIsqUnsigned(&anEntry,EFalse); }	// NOON:
 
 
 
@@ -6587,14 +6587,14 @@ integer order.
 @return KErrNone, if the insertion is successful, otherwise one of the system 
         wide error codes.
 */
-	{ return RPointerArrayBase::InsertIsqUnsigned(anEntry,ETrue); }
+	{ return RArrayBase::InsertIsqUnsigned(&anEntry,ETrue); }	// NOON:
 
 
 
 
 #ifndef __KERNEL_MODE__
 inline RArray<TUint>::RArray(TUint* aEntries, TInt aCount)
-	: RPointerArrayBase((TAny**)aEntries, aCount)
+	: RArrayBase(sizeof(TUint),aEntries,aCount)	// NOON:
 /**
 C++ constructor with a pointer to the first array entry in a 
 pre-existing array, and the number of entries in that array.
@@ -6623,7 +6623,7 @@ for its contained entries. Adding new unsigned integers to the array does not
 result in a re-allocation of memory until the total number of entries reaches 
 a multiple of the granularity.
 */
-	{RPointerArrayBase::GranularCompress();}
+	{RArrayBase::GranularCompress();}	// NOON:
 
 
 
@@ -6641,7 +6641,7 @@ integers exceeds the specified count.
 @return	KErrNone		If the operation completed successfully
 @return KErrNoMemory	If the requested amount of memory could not be allocated
 */
-	{ return RPointerArrayBase::DoReserve(aCount); }
+	{ return RArrayBase::DoReserve(aCount); }	// NOON:
 
 
 

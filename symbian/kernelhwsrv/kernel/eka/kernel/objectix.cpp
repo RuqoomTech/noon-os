@@ -154,7 +154,7 @@ DObject* RObjectIx::At(TInt aHandle, TInt aUniqueID, TUint32* aAttr)
 		{
 		SSlot* slot = iSlots + ix;
 		TUint32 attr = slot->iUsed.iAttr;
-		TUint32 objr = slot->iUsed.iObjR;
+		T_UintPtr objr = slot->iUsed.iObjR;	// NOON: was TUint32
 		if (objr>=EObjROccupied && ((attr&0x3FFF)==(TUint)in))
 			{
 			// slot occupied and instance value matches
@@ -163,18 +163,18 @@ DObject* RObjectIx::At(TInt aHandle, TInt aUniqueID, TUint32* aAttr)
 				// object of correct type (if type specified)
 				if (aAttr != NULL)
 					{
-					*aAttr = (objr<<31)|(attr>>20);
+					*aAttr = ((TUint32)objr<<31)|(attr>>20);	// NOON:
 					}
 
 #ifdef __HANDLES_USE_RW_SPIN_LOCK__
 // If handle lookup protected only by RW spin lock, must take a reference on the object
-				DObject* obj = (DObject*)(objr & EObjRObjMask);
+				DObject* obj = ObjectIn(objr);	// NOON:
 				if (obj->Open()==KErrNone)
 					{
 					pO = obj;
 					}
 #else
-				pO = (DObject*)(objr & EObjRObjMask);
+				pO = ObjectIn(objr);	// NOON:
 #endif
 				}
 			}
@@ -207,26 +207,26 @@ DObject* RObjectIx::At(TInt aHandle, TInt aUniqueID, TUint32 aRequiredAttr)
 		{
 		SSlot* slot = iSlots + ix;
 		TUint32 attr = slot->iUsed.iAttr;
-		TUint32 objr = slot->iUsed.iObjR;
+		T_UintPtr objr = slot->iUsed.iObjR;	// NOON: was TUint32
 		if (objr>=EObjROccupied && ((attr&0x3FFF)==(TUint)in))
 			{
 			// slot occupied and instance value matches
 			if (!aUniqueID || ((attr>>14)&0x3F) == (TUint)aUniqueID)
 				{
 				// object of correct type (if type specified)
-				TUint32 xattr = (objr<<31)|(attr>>20);
+				TUint32 xattr = ((TUint32)objr<<31)|(attr>>20);	// NOON:
 				if (!(aRequiredAttr &~ xattr))
 					{
 					// all required attributes present
 #ifdef __HANDLES_USE_RW_SPIN_LOCK__
 // If handle lookup protected only by RW spin lock, must take a reference on the object
-					DObject* obj = (DObject*)(objr & EObjRObjMask);
+					DObject* obj = ObjectIn(objr);	// NOON:
 					if (obj->Open()==KErrNone)
 						{
 						pO = obj;
 						}
 #else
-					pO = (DObject*)(objr & EObjRObjMask);
+					pO = ObjectIn(objr);	// NOON:
 #endif
 					}
 				}
@@ -564,7 +564,7 @@ TInt RObjectIx::DoAdd(DObject* aObj, TUint32 aAttr, SSlot* aSlot)
 		{
 		// populate the slot or the temporary storage
 		slot->iUsed.iAttr = in | (ot<<14) | (aAttr<<20);
-		slot->iUsed.iObjR = TUint32(aObj) | (aAttr>>31);
+		slot->iUsed.iObjR = (T_UintPtr)aObj | (aAttr>>31);	// NOON: was TUint32
 		}
 	ReleaseWriteLock();
 
@@ -591,7 +591,7 @@ TInt RObjectIx::DoRemove(TInt aHandle, DObject*& aObj, TUint32& aAttr)
 	TInt in = HandleInstance(aHandle);
 	SSlot* slot = 0;
 	TUint32 attr = 0;
-	TUint32 objr = 0;
+	T_UintPtr objr = 0;	// NOON: was TUint32
 
 	AcquireWriteLock();
 	if (iState==ETerminated)
@@ -615,8 +615,8 @@ TInt RObjectIx::DoRemove(TInt aHandle, DObject*& aObj, TUint32& aAttr)
 		return KErrBadHandle;
 		}
 
-	aObj = (DObject*)(objr & EObjRObjMask);
-	TUint32 xattr = (objr<<31)|(attr>>20);
+	aObj = ObjectIn(objr);	// NOON:
+	TUint32 xattr = ((TUint32)objr<<31)|(attr>>20);	// NOON:
 	aAttr = xattr;
 
 	slot->iFree.iRsvd &= EObjRRsvd;		// mark slot as free
@@ -1063,7 +1063,7 @@ TInt RObjectIx::Grow(TInt aReserve, SSlot* aSlotData)
 			modList.iBitMap[i] &= ~(1u<<ix);
 			ix += (i<<5);
 			// copy affected block of slots
-			wordmove(newSlots + (ix<<iModListShift), iSlots + (ix<<iModListShift), sizeof(SSlot)<<iModListShift);
+			wordmove(newSlots + (ix<<iModListShift), iSlots + (ix<<iModListShift), (TUint)sizeof(SSlot)<<iModListShift);	// NOON:
 			}
 		}
 	// exit loop with write lock held, no outstanding modifications to copy

@@ -7110,7 +7110,7 @@ integers exceeds the specified count.
 @leave KErrNoMemory	If the requested amount of memory could not be allocated
 */
 inline void RArray<TInt>::ReserveL(TInt aCount)
-	{ User::LeaveIfError(RPointerArrayBase::DoReserve(aCount)); }
+	{ User::LeaveIfError(RArrayBase::DoReserve(aCount)); }	// NOON:
 
 
 
@@ -7348,7 +7348,7 @@ integers exceeds the specified count.
 @leave KErrNoMemory	If the requested amount of memory could not be allocated
 */
 inline void RArray<TUint>::ReserveL(TInt aCount)
-	{ User::LeaveIfError(RPointerArrayBase::DoReserve(aCount)); }
+	{ User::LeaveIfError(RArrayBase::DoReserve(aCount)); }	// NOON:
 
 
 

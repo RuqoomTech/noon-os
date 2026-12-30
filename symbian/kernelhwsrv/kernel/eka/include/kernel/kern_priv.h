@@ -288,7 +288,7 @@ private:
 	// queue numbers
 	enum {EQFree=-6, EQAltFree=-5, EQTempFree=-4, EQRsvd=-3, EQAltRsvd=-2, EQTempRsvd=-1};
 	// iObjR, iRsvd fields
-	enum {EObjROccupied=4u, EObjRObjMask=0xfffffffcu, EObjRRsvd=1u};
+	enum {EObjROccupied=4u, EObjRFlags=3u, EObjRRsvd=1u};	// NOON: was EObjRObjMask, 32 bits
 	// states
 	enum {ENormal=0u, ETidying=1u, EFindingLast=2u, ECounting=3u, ESearching=4u, ETerminated=5u};
 	struct	SSlotQLink
@@ -298,12 +298,12 @@ private:
 		};
 	struct	SFreeSlot : public SSlotQLink
 		{
-		TUint32		iRsvd;	// 0 for normal, 1 for reserved slot
+		T_UintPtr	iRsvd;	// 0 for normal, 1 for reserved slot; must cover iObjR. NOON: was TUint32
 		};
 	struct	SUsedSlot
 		{
 		TUint32		iAttr;	// bits 0-13 = instance (nonzero), bits 14-19 = object type, bits 20-31 = handle attributes
-		TUint32		iObjR;	// pointer to object (nonzero), bit 0=1 if reserved slot
+		T_UintPtr	iObjR;	// pointer to object (nonzero), bit 0=1 if reserved slot. NOON: was TUint32 (ADR 0026)
 		};
 	union SSlot
 		{
@@ -348,8 +348,10 @@ private:
 		{ NKern::UnlockSystem(); }
 #endif
 private:
+	static inline DObject* ObjectIn(T_UintPtr aObjR)	// NOON:
+		{ return (DObject*)(aObjR & ~(T_UintPtr)EObjRFlags); }	// NOON:
 	static inline DObject* Occupant(SSlot* aS)
-		{ return (DObject*)(aS->iUsed.iObjR & EObjRObjMask); }
+		{ return ObjectIn(aS->iUsed.iObjR); }	// NOON:
 	static inline TBool IsReserved(SSlot* aS)
 		{ return aS->iUsed.iObjR & EObjRRsvd; }
 	static inline TBool IsFreeReserved(SSlot* aS)

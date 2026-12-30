@@ -2,6 +2,23 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.4, arrays and handle tables.
+  - `RArray<TInt>` and `RArray<TUint>` have 4-byte entries again. `RPointerArray` and the handle
+    table keep whole addresses ([ADR 0026](../decisions/0026-arrays-and-handle-tables.md)).
+  - Two bugs that the 64-bit notes did not list: the size limit of a pointer array was twice
+    what the heap accepts, and sorting an `RArray` could keep an entry with a pointer at an
+    address that is not a multiple of 8.
+  - Two missing AArch64 functions, `__e32_atomic_cas_rlx32` and `__e32_bit_count_32`.
+    `operator new` takes a 64-bit size in 5 more places, which the kernel's headers need.
+  - The self-test compiles Symbian's `array.cpp` and `objectix.cpp` and compares them with
+    plain lists, using addresses that share their low half. It fills the largest handle table,
+    and changes a table in the middle of its copy to a larger one.
+  - Check: 14889 checks pass in release and 14902 in debug, with the demo, hello and all 15
+    crash cases. All 26 deliberate mistakes were caught, one by the compiler and two only after
+    a test was added for each.
+  - Not covered: the kernel's own heap, mutex and objects, which do not build yet. The test has
+    stand-ins, and one thread, so real concurrent use of a handle table is not tested.
+  - Next: task 3.5.
 - 2026-12-30 — Task 3.3, the nanokernel in the top half. Stage A is done.
   - Every program runs at Symbian's addresses: code in the ROM area, data and the stack in
     kernel data, devices in the device area

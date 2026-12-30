@@ -172,7 +172,7 @@ protected:
 	virtual TInt Extension_(TUint aExtensionId, TAny*& a0, TAny* a1);
 
 public:
-	TAny* operator new(TUint aSize, TAny* aBase) __NO_THROW;
+	TAny* operator new(T_Size aSize, TAny* aBase) __NO_THROW;	// NOON: was TUint
 	void operator delete(TAny*, TAny*);
 	
 private:

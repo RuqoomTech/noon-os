@@ -66,8 +66,9 @@ Check: as in 3.2, with every reported address in the top half.
 Six of the nine designs in `research/lp64-notes.md`, which everything after them uses.
 Page tables are 3.1 and 3.23, saved registers are 3.29, and language DLLs wait for Phase 5.
 
-**3.4 Arrays and handle tables.** 4-byte entries for `RArray<TInt>` and `RArray<TUint>`,
-whole addresses in the handle table, and the sort in `common/array.cpp`.
+**3.4 Arrays and handle tables.** Done: `RArray<TInt>` and `RArray<TUint>` have 4-byte
+entries, and `RPointerArray` and the handle table keep whole addresses
+([ADR 0026](decisions/0026-arrays-and-handle-tables.md)).
 Check: self-test, with addresses above 4 GB.
 
 **3.5 Message arguments (decide).** 64-bit slots in `TIpcArgs`, `RMessage2` and `RMessageK`,

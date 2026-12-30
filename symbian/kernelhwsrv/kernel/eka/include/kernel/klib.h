@@ -59,9 +59,9 @@ public:
 	inline virtual ~DBase()=0;
 	IMPORT_C static void Delete(DBase* aPtr);
 	IMPORT_C void AsyncDelete();
-	inline TAny* operator new(TUint aSize, TAny *aBase) __NO_THROW;
-	IMPORT_C TAny* operator new(TUint aSize) __NO_THROW;
-	IMPORT_C TAny* operator new(TUint aSize,TUint anExtraSize) __NO_THROW;
+	inline TAny* operator new(T_Size aSize, TAny *aBase) __NO_THROW;	// NOON: was TUint
+	IMPORT_C TAny* operator new(T_Size aSize) __NO_THROW;	// NOON: was TUint
+	IMPORT_C TAny* operator new(T_Size aSize,TUint anExtraSize) __NO_THROW;	// NOON: was TUint
 private:
 	DBase(const DBase&);
 	DBase& operator=(const DBase&);
@@ -586,7 +586,7 @@ extern "C" IMPORT_C void pagecpy(TAny* aTrg, const TAny* aSrc);
 */
 extern "C" IMPORT_C TInt memicmp(const TAny* aLeft, const TAny* aRight, TUint aLength);
 
-inline TAny* DBase::operator new(TUint aSize, TAny* aBase) __NO_THROW
+inline TAny* DBase::operator new(T_Size aSize, TAny* aBase) __NO_THROW	// NOON: was TUint
 /**
 Allocates the object from the kernel heap at a specified location, and then
 initialises its contents to binary zeroes.

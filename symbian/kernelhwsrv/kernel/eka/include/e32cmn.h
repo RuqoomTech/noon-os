@@ -5127,8 +5127,7 @@ enum TArrayFindMode
 /**
 @internalComponent
 
-Base class used in the derivation of RPointerArray, RArray<TInt>,
-and RArray<TUint>. 
+Base class used in the derivation of RPointerArray.	// NOON: RArray<TInt> and RArray<TUint> now use RArrayBase (ADR 0026)
 
 The base class is inherited privately.
 
@@ -5154,20 +5153,20 @@ protected:
 	IMPORT_C TInt Find(const TAny* anEntry, TGeneralIdentityRelation anIdentity) const;
 	IMPORT_C TInt FindReverse(const TAny* aEntry) const;
 	IMPORT_C TInt FindReverse(const TAny* aEntry, TGeneralIdentityRelation aIdentity) const;
-	IMPORT_C TInt FindIsqSigned(TInt anEntry) const;
-	IMPORT_C TInt FindIsqUnsigned(TUint anEntry) const;
+	IMPORT_C TInt FindIsqSigned(T_IntPtr anEntry) const;	// NOON: was TInt
+	IMPORT_C TInt FindIsqUnsigned(T_UintPtr anEntry) const;	// NOON: was TUint
 	IMPORT_C TInt FindIsq(const TAny* anEntry, TGeneralLinearOrder anOrder) const;
-	IMPORT_C TInt FindIsqSigned(TInt anEntry, TInt aMode) const;
-	IMPORT_C TInt FindIsqUnsigned(TUint anEntry, TInt aMode) const;
+	IMPORT_C TInt FindIsqSigned(T_IntPtr anEntry, TInt aMode) const;	// NOON: was TInt
+	IMPORT_C TInt FindIsqUnsigned(T_UintPtr anEntry, TInt aMode) const;	// NOON: was TUint
 	IMPORT_C TInt FindIsq(const TAny* anEntry, TGeneralLinearOrder anOrder, TInt aMode) const;
-	IMPORT_C TInt InsertIsqSigned(TInt anEntry, TBool aAllowRepeats);
-	IMPORT_C TInt InsertIsqUnsigned(TUint anEntry, TBool aAllowRepeats);
+	IMPORT_C TInt InsertIsqSigned(T_IntPtr anEntry, TBool aAllowRepeats);	// NOON: was TInt
+	IMPORT_C TInt InsertIsqUnsigned(T_UintPtr anEntry, TBool aAllowRepeats);	// NOON: was TUint
 	IMPORT_C TInt InsertIsq(const TAny* anEntry, TGeneralLinearOrder anOrder, TBool aAllowRepeats);
-	IMPORT_C TInt BinarySearchSigned(TInt anEntry, TInt& anIndex) const;
-	IMPORT_C TInt BinarySearchUnsigned(TUint anEntry, TInt& anIndex) const;
+	IMPORT_C TInt BinarySearchSigned(T_IntPtr anEntry, TInt& anIndex) const;	// NOON: was TInt
+	IMPORT_C TInt BinarySearchUnsigned(T_UintPtr anEntry, TInt& anIndex) const;	// NOON: was TUint
 	IMPORT_C TInt BinarySearch(const TAny* anEntry, TInt& anIndex, TGeneralLinearOrder anOrder) const;
-	IMPORT_C TInt BinarySearchSigned(TInt anEntry, TInt& anIndex, TInt aMode) const;
-	IMPORT_C TInt BinarySearchUnsigned(TUint anEntry, TInt& anIndex, TInt aMode) const;
+	IMPORT_C TInt BinarySearchSigned(T_IntPtr anEntry, TInt& anIndex, TInt aMode) const;	// NOON: was TInt
+	IMPORT_C TInt BinarySearchUnsigned(T_UintPtr anEntry, TInt& anIndex, TInt aMode) const;	// NOON: was TUint
 	IMPORT_C TInt BinarySearch(const TAny* anEntry, TInt& anIndex, TGeneralLinearOrder anOrder, TInt aMode) const;
 #ifndef __KERNEL_MODE__
 	IMPORT_C RPointerArrayBase(TAny** aEntries, TInt aCount);
@@ -5337,7 +5336,7 @@ Array of raw pointers.
 The array is a simple and efficient specialized array of TAny pointers offering
 standard array behaviour.
 
-The derivation from RPointerArrayBase is private.
+The derivation from RArrayBase is private.	// NOON: now RArrayBase (ADR 0026)
 */
 TEMPLATE_SPECIALIZATION class RPointerArray<TAny> : private RPointerArrayBase
 	{
@@ -5633,9 +5632,9 @@ public:
 A simple and efficient specialized array of signed integers offering standard 
 array behaviour.
 
-Note that derivation from RPointerArrayBase is private.
+Note that derivation from RArrayBase is private.	// NOON: now RArrayBase (ADR 0026)
 */
-TEMPLATE_SPECIALIZATION class RArray<TInt> : private RPointerArrayBase
+TEMPLATE_SPECIALIZATION class RArray<TInt> : private RArrayBase	// NOON: was RPointerArrayBase, with 8-byte entries (ADR 0026)
 	{
 public:
 	inline RArray();
@@ -5691,9 +5690,9 @@ Array of unsigned integers.
 The array is a simple and efficient specialized array of unsigned integers 
 offering standard array behaviour.
 
-The derivation from RPointerArrayBase is private.
+The derivation from RArrayBase is private.	// NOON: now RArrayBase (ADR 0026)
 */
-TEMPLATE_SPECIALIZATION class RArray<TUint> : private RPointerArrayBase
+TEMPLATE_SPECIALIZATION class RArray<TUint> : private RArrayBase	// NOON: was RPointerArrayBase, with 8-byte entries (ADR 0026)
 	{
 public:
 	inline RArray();

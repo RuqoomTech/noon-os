@@ -468,6 +468,8 @@ extern "C" void KernelMain() {
     TestTimer();
     TestTicks();
     TestThreads();
+    TestArrays();
+    TestHandles();
     TestTrace();
 
     virt::Print("Self-test: ");

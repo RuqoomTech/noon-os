@@ -165,7 +165,7 @@ INT = r"T(?:I|Ui)nt"  # TInt or TUint
 PATCHES = [
     Patch("**/*", r"^([^\n\"'/]*operator new(?:\[\])?[ \t]*\([ \t]*)TUint\b"
                   r"(?=[^\n)]*\)[ \t]*(?:__NO_THROW)?[ \t]*;?[ \t]*\r?$)",
-          r"\1T_Size", 39, "operator new must take a 64-bit size"),
+          r"\1T_Size", 34, "operator new must take a 64-bit size"),
     Patch("include/e32std.h", rf"^[ \t]*inline TInt Val\({INT} ?&[^\n]*;[^\n]*$", "", 4,
           "TLex::Val: TInt and TInt32 are now the same type"),
     Patch("include/e32std.inl",

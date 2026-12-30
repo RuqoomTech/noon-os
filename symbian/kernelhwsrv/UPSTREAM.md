@@ -76,6 +76,10 @@ section.
 | `include/e32atomics.h` | 1.4a | AArch64 pointer atomics use the 64-bit functions |
 | `include/e32btrace.h` | 1.4a | Trace words through `BTRACE_WORD`; the handler's `a3` and `NextRecord` keep whole pointers |
 | `include/e32cmn.h`, `include/e32cmn.inl`, `include/nkern/nklib.h` | 1.4a | `operator new` takes `T_Size` |
+| `include/kernel/klib.h`, `include/heap_hybrid.h` | 3.4 | `operator new` takes `T_Size` |
+| `include/e32cmn.h`, `include/e32cmn.inl`, `include/e32std.inl` | 3.4 | `RArray<TInt>` and `RArray<TUint>` have 4-byte entries; `RPointerArray` compares whole addresses (ADR 0026) |
+| `common/array.cpp` | 3.4 | One number sort for every type; whole addresses; aligned sort buffer (ADR 0026) |
+| `include/kernel/kern_priv.h`, `kernel/objectix.cpp` | 3.4 | Handle table slots hold whole addresses (ADR 0026) |
 | `include/nkern/nkern.h` | 1.4a | Two overloads left out on AArch64, where they would clash |
 | `nkern/nkerns.cpp` | 1.4a | Trace data and two alignment checks keep whole pointers |
 | `nkern/nkern_ext.mmh` | 1.5a | AArch64 branches, as in `nkern_int.mmh` |
@@ -93,4 +97,4 @@ New files, by Noon OS:
 | `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4 to 2.7 | First setup, `SetIrqHandler`, `BTrace::Out`, `BTrace::OutX`, idle |
 | `nkern/aarch64/ncsched.cpp`, `ncsched.S` | 1.5a, 2.1, 2.4, 2.6, 2.7 | Interrupts off and on, kernel lock, start and end of an interrupt, thread switch (ADR 0021) |
 | `nkern/aarch64/vectors.S` | 2.2, 2.4, 2.7 | Exception vectors (ADR 0017), interrupt entry (ADR 0019) |
-| `common/aarch64/atomics.cpp`, `cmem.cpp` | 1.5a, 2.1, 3.2 | Atomic, bit and memory functions |
+| `common/aarch64/atomics.cpp`, `cmem.cpp` | 1.5a, 2.1, 3.2, 3.4 | Atomic, bit and memory functions |

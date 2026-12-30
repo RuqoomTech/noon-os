@@ -26,3 +26,20 @@ void TestMapping();
 
 // threads.cpp. Starts the scheduler, which stays on.
 void TestThreads();
+
+// arrays.cpp
+void TestArrays();
+
+// A small heap for code that needs one, until Symbian's own heap builds (task 3.7).
+namespace heap {
+void* Alloc(TInt size);                         // nullptr if there is no room. Not zeroed
+void* ReAlloc(void* cell, TInt size);
+void Free(void* cell);
+[[noreturn]] void Stop(const char* why, TInt number);
+extern int cells;                               // how many are in use
+extern TInt bytes;                              // and their total size
+extern bool full;                               // set it to make every request fail
+}  // namespace heap
+
+// handles.cpp. Needs the scheduler.
+void TestHandles();

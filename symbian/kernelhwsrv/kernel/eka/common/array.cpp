@@ -119,7 +119,7 @@ TInt CalculateArraySizeAfterShrink(TInt aOrigSize, TInt aGranularity, TInt aUsed
 
 TInt RPointerArrayBase::Grow()
 	{
-	TInt newAlloc = CalculateArraySizeAfterGrow(iAllocated, iGranularity, KMaxTInt >> 2);
+	TInt newAlloc = CalculateArraySizeAfterGrow(iAllocated, iGranularity, KMaxTInt/(TInt)sizeof(TAny*));	// NOON: was KMaxTInt >> 2
 	if (newAlloc < 0)
 		return newAlloc;
 	TAny** pA = (TAny**)STD_CLASS::ReAlloc(iEntries, newAlloc*sizeof(TAny*));
@@ -253,12 +253,12 @@ EXPORT_C TInt RPointerArrayBase::Find(const TAny* anEntry, TGeneralIdentityRelat
 	return KErrNotFound;
 	}
 
-EXPORT_C TInt RPointerArrayBase::BinarySearchSigned(TInt anEntry, TInt& anIndex) const
+EXPORT_C TInt RPointerArrayBase::BinarySearchSigned(T_IntPtr anEntry, TInt& anIndex) const	// NOON: was TInt
 	{
 	return BinarySearchSigned(anEntry, anIndex, EArrayFindMode_Any);
 	}
 
-EXPORT_C TInt RPointerArrayBase::BinarySearchSigned(TInt anEntry, TInt& anIndex, TInt aMode) const
+EXPORT_C TInt RPointerArrayBase::BinarySearchSigned(T_IntPtr anEntry, TInt& anIndex, TInt aMode) const	// NOON: was TInt
 	{
 	__ASSERT_DEBUG(TUint(aMode)<TUint(EArrayFindMode_Limit), Panic(EBadArrayFindMode));
 	TInt l=0;
@@ -267,7 +267,7 @@ EXPORT_C TInt RPointerArrayBase::BinarySearchSigned(TInt anEntry, TInt& anIndex,
 	while(r>l)
 		{
 		TInt m=(l+r)>>1;
-		TInt h=(TInt)iEntries[m];
+		T_IntPtr h=(T_IntPtr)iEntries[m];	// NOON: was TInt
 		if (anEntry==h)
 			{
 			if (aMode == EArrayFindMode_Any)
@@ -290,12 +290,12 @@ EXPORT_C TInt RPointerArrayBase::BinarySearchSigned(TInt anEntry, TInt& anIndex,
 	return ret;
 	}
 
-EXPORT_C TInt RPointerArrayBase::BinarySearchUnsigned(TUint anEntry, TInt& anIndex) const
+EXPORT_C TInt RPointerArrayBase::BinarySearchUnsigned(T_UintPtr anEntry, TInt& anIndex) const	// NOON: was TUint
 	{
 	return BinarySearchUnsigned(anEntry, anIndex, EArrayFindMode_Any);
 	}
 
-EXPORT_C TInt RPointerArrayBase::BinarySearchUnsigned(TUint anEntry, TInt& anIndex, TInt aMode) const
+EXPORT_C TInt RPointerArrayBase::BinarySearchUnsigned(T_UintPtr anEntry, TInt& anIndex, TInt aMode) const	// NOON: was TUint
 	{
 	__ASSERT_DEBUG(TUint(aMode)<TUint(EArrayFindMode_Limit), Panic(EBadArrayFindMode));
 	TInt l=0;
@@ -304,7 +304,7 @@ EXPORT_C TInt RPointerArrayBase::BinarySearchUnsigned(TUint anEntry, TInt& anInd
 	while(r>l)
 		{
 		TUint m=(l+r)>>1;
-		TUint h=(TUint)iEntries[m];
+		T_UintPtr h=(T_UintPtr)iEntries[m];	// NOON: was TUint
 		if (anEntry==h)
 			{
 			if (aMode == EArrayFindMode_Any)
@@ -359,12 +359,12 @@ EXPORT_C TInt RPointerArrayBase::BinarySearch(const TAny* anEntry, TInt& anIndex
 	return ret;
 	}
 
-EXPORT_C TInt RPointerArrayBase::FindIsqSigned(TInt anEntry) const
+EXPORT_C TInt RPointerArrayBase::FindIsqSigned(T_IntPtr anEntry) const	// NOON: was TInt
 	{
 	return FindIsqSigned(anEntry, EArrayFindMode_Any);
 	}
 
-EXPORT_C TInt RPointerArrayBase::FindIsqUnsigned(TUint anEntry) const
+EXPORT_C TInt RPointerArrayBase::FindIsqUnsigned(T_UintPtr anEntry) const	// NOON: was TUint
 	{
 	return FindIsqUnsigned(anEntry, EArrayFindMode_Any);
 	}
@@ -374,14 +374,14 @@ EXPORT_C TInt RPointerArrayBase::FindIsq(const TAny* anEntry, TGeneralLinearOrde
 	return FindIsq(anEntry, anOrder, EArrayFindMode_Any);
 	}
 
-EXPORT_C TInt RPointerArrayBase::FindIsqSigned(TInt anEntry, TInt aMode) const
+EXPORT_C TInt RPointerArrayBase::FindIsqSigned(T_IntPtr anEntry, TInt aMode) const	// NOON: was TInt
 	{
 	TInt i;
 	TInt r=BinarySearchSigned(anEntry,i,aMode);
 	return (r==KErrNone)?i:r;
 	}
 
-EXPORT_C TInt RPointerArrayBase::FindIsqUnsigned(TUint anEntry, TInt aMode) const
+EXPORT_C TInt RPointerArrayBase::FindIsqUnsigned(T_UintPtr anEntry, TInt aMode) const	// NOON: was TUint
 	{
 	TInt i;
 	TInt r=BinarySearchUnsigned(anEntry,i,aMode);
@@ -425,7 +425,7 @@ EXPORT_C TInt RPointerArrayBase::FindReverse(const TAny* anEntry, TGeneralIdenti
 	}
 
 
-EXPORT_C TInt RPointerArrayBase::InsertIsqSigned(TInt anEntry, TBool aAllowRepeats)
+EXPORT_C TInt RPointerArrayBase::InsertIsqSigned(T_IntPtr anEntry, TBool aAllowRepeats)	// NOON: was TInt
 	{
 	TInt i;
 	TInt mode = aAllowRepeats ? EArrayFindMode_Last : EArrayFindMode_Any;
@@ -435,7 +435,7 @@ EXPORT_C TInt RPointerArrayBase::InsertIsqSigned(TInt anEntry, TBool aAllowRepea
 	return KErrAlreadyExists;
 	}
 
-EXPORT_C TInt RPointerArrayBase::InsertIsqUnsigned(TUint anEntry, TBool aAllowRepeats)
+EXPORT_C TInt RPointerArrayBase::InsertIsqUnsigned(T_UintPtr anEntry, TBool aAllowRepeats)	// NOON: was TUint
 	{
 	TInt i;
 	TInt mode = aAllowRepeats ? EArrayFindMode_Last : EArrayFindMode_Any;
@@ -456,7 +456,10 @@ EXPORT_C TInt RPointerArrayBase::InsertIsq(const TAny* anEntry, TGeneralLinearOr
 	}
 
 #ifndef __ARRAY_MACHINE_CODED__
-void HeapSortUnsigned(TUint* aEntries,TInt aCount)
+// NOON: Symbian's sort, for entries of any number type. It was written twice, for TInt and for
+// TUint, with pointers cast to TUint*.
+template <class T>
+static void SortEntries(T* aEntries,TInt aCount)	// NOON:
 	{
 	TInt ss = aCount;
 	if (ss>1)
@@ -464,7 +467,7 @@ void HeapSortUnsigned(TUint* aEntries,TInt aCount)
 		TInt sh = ss>>1;
 		FOREVER
 			{
-			TUint si;
+			T si;	// NOON:
 			if (sh!=0)
 				{
 				--sh;
@@ -486,9 +489,9 @@ void HeapSortUnsigned(TUint* aEntries,TInt aCount)
 			FOREVER
 				{
 				jj = (jj+1)<<1;
-				if (jj>=ss || TUint(aEntries[jj-1])>TUint(aEntries[jj]) )
+				if (jj>=ss || aEntries[jj-1]>aEntries[jj] )	// NOON:
 					--jj;
-				if (jj>=ss || TUint(aEntries[jj])<=si)
+				if (jj>=ss || aEntries[jj]<=si)	// NOON:
 					break;
 				aEntries[ii]=aEntries[jj];
 				ii = jj;
@@ -497,6 +500,12 @@ void HeapSortUnsigned(TUint* aEntries,TInt aCount)
 			}
 		}
 	}
+
+// NOON: also used by kernel/sbtrace.cpp, for UIDs
+void HeapSortUnsigned(TUint* aEntries,TInt aCount)
+	{
+	SortEntries(aEntries,aCount);
+	}
 #endif // !__ARRAY_MACHINE_CODED__
 
 
@@ -504,49 +513,12 @@ void HeapSortUnsigned(TUint* aEntries,TInt aCount)
 #ifndef __ARRAY_MACHINE_CODED__
 EXPORT_C void RPointerArrayBase::HeapSortSigned()
 	{
-	TInt ss = iCount;
-	if (ss>1)
-		{
-		TInt sh = ss>>1;
-		FOREVER
-			{
-			TInt si;
-			if (sh!=0)
-				{
-				--sh;
-				si = (TInt)iEntries[sh];
-				}
-			else
-				{
-				--ss;
-				si = (TInt)iEntries[ss];
-				iEntries[ss]=iEntries[0];
-				if (ss==1)
-					{
-					iEntries[0]=(TAny*)si;
-					break;
-					}
-				}
-			TInt ii = sh;
-			TInt jj = sh;
-			FOREVER
-				{
-				jj = (jj+1)<<1;
-				if (jj>=ss || TInt(iEntries[jj-1])>TInt(iEntries[jj]) )
-					--jj;
-				if (jj>=ss || TInt(iEntries[jj])<=si)
-					break;
-				iEntries[ii]=iEntries[jj];
-				ii = jj;
-				}
-			iEntries[ii]=(TAny*)si;
-			}
-		}
+	SortEntries((T_IntPtr*)iEntries,iCount);	// NOON:
 	}
 
 EXPORT_C void RPointerArrayBase::HeapSortUnsigned()
 	{
-	::HeapSortUnsigned((TUint*)iEntries,iCount);
+	SortEntries((T_UintPtr*)iEntries,iCount);	// NOON:
 	}
 
 EXPORT_C void RPointerArrayBase::HeapSort(TGeneralLinearOrder anOrder)
@@ -1033,7 +1005,12 @@ EXPORT_C TInt RArrayBase::InsertIsq(const TAny* anEntry, TGeneralLinearOrder anO
 #ifndef __ARRAY_MACHINE_CODED__
 EXPORT_C void RArrayBase::HeapSortSigned()
 	{
-	TUint32 si[KSimpleArrayMaxEntrySize/4];
+	if (iEntrySize==sizeof(TInt))	// NOON: as in arm/carray.cia
+		{
+		SortEntries((TInt*)iEntries,iCount);
+		return;
+		}
+	TUint64 si[KSimpleArrayMaxEntrySize/8];	// NOON: was TUint32; the entries may hold pointers
 	TInt ss = iCount;
 	if (ss>1)
 		{
@@ -1080,7 +1057,12 @@ EXPORT_C void RArrayBase::HeapSortSigned()
 
 EXPORT_C void RArrayBase::HeapSortUnsigned()
 	{
-	TUint32 si[KSimpleArrayMaxEntrySize/4];
+	if (iEntrySize==sizeof(TUint))	// NOON: as in arm/carray.cia
+		{
+		SortEntries((TUint*)iEntries,iCount);
+		return;
+		}
+	TUint64 si[KSimpleArrayMaxEntrySize/8];	// NOON: was TUint32; the entries may hold pointers
 	TInt ss = iCount;
 	if (ss>1)
 		{
@@ -1127,7 +1109,7 @@ EXPORT_C void RArrayBase::HeapSortUnsigned()
 
 EXPORT_C void RArrayBase::HeapSort(TGeneralLinearOrder anOrder)
 	{
-	TUint32 si[KSimpleArrayMaxEntrySize/4];
+	TUint64 si[KSimpleArrayMaxEntrySize/8];	// NOON: was TUint32; the entries may hold pointers
 	TInt ss = iCount;
 	if (ss>1)
 		{

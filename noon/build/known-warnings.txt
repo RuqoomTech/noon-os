@@ -2,9 +2,8 @@
 # left out: the pointer warnings are errors everywhere else. Remove a line when its file is
 # fixed. Format: https://clang.llvm.org/docs/WarningSuppressionMappings.html
 
-# 24 casts between pointers and 32-bit integers, in the message arguments (TIpcArgs,
-# RMessage2) and in RPointerArray, RArray<TInt> and RArray<TUint>. The nanokernel uses none
-# of them. Phase 3 (ADR 0013).
+# 10 casts between pointers and 32-bit integers, all in the message arguments (TIpcArgs
+# and RMessage2). The nanokernel uses none of them. Task 3.5 (ADR 0013).
 [pointer-to-int-cast]
 src:*e32cmn.inl
 [void-pointer-to-int-cast]
