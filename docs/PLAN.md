@@ -20,7 +20,7 @@ One phase at a time. A phase starts only when the previous gate passes.
 | 0 | Setup and audit | **Done.** Kernel audited, Avkon confirmed buildable |
 | 1 | Nanokernel compiles for 64-bit | **Done.** A build of the standalone nanokernel links, with a written list of every stubbed function |
 | 2 | **The proof** | **Done.** Two Symbian threads take turns in QEMU |
-| 3 | Full kernel | A user program starts and prints in QEMU |
+| 3 | Full kernel | **Done.** A user program starts and prints in QEMU |
 | 4 | Files and a text shell | You type a command in the shell and list a folder |
 | 5 | Avkon | The Avkon home screen appears in QEMU |
 | 6 | Original apps | An original .sis app runs in the emulator app |

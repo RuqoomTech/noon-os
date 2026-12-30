@@ -3,212 +3,142 @@ SPDX-FileCopyrightText: 2026 RuqoomTech
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# Noon OS — Tasks for Phase 3
+# Noon OS — Tasks for Phase 4
 
-Agreed with Omar on 2026-12-29. The Phase 2 prompts are in the git history.
+Written on 2026-12-31. The prompts of Phases 2 and 3 are in the git history.
 
-**Gate:** a user program starts and prints in QEMU.
+**Gate:** you type a command in the shell and list a folder.
 
 **Current goal** (Omar, 2026-12-30): the Symbian screen shows in QEMU, the end of Phase 5, with
 every task on the way done. Work straight through to it: no stop for a plan or an OK, take the
-recommended option for each decision and write it in an ADR, commit locally, do not push. The
-first milestone is 3.28, the kernel idling. Phases 4 and 5 get their task lists when reached.
+recommended option for each decision and write it in an ADR, commit locally, do not push. Phase 5
+gets its task list when this one ends.
 
 How to use this file: open the repo in Claude Code and name the next task. `CLAUDE.md` and
 `PROGRESS.md` carry the context between sessions.
 
 ## The method
 
-The same as in Phases 1 and 2: compile everything, link it with stubs (ADR 0014), then boot
-and replace each stub as the system reaches it.
+Compile a program of Symbian's, run it, and run Symbian's own tests of it. There is no assembly
+in the file server, the loader, the text window server or the shell, so most of the work is
+pointers in 32-bit fields, and the drivers.
 
 Every task also:
 
-- keeps the Phase 2 programs passing (`run.py`, `selftest`, `crash`), release and debug;
-- adds checks where the code can be tested alone, and tries deliberate mistakes against them;
-- removes the stubs it replaces from the list that CI compares with the image;
+- keeps everything before it passing: `run.py`, `selftest`, `crash`, `kerneltest`, `e32test`,
+  release and debug;
+- tries deliberate mistakes against its own checks;
 - is split into lettered parts if it grows too large for one sitting.
 
-A task marked **decide** ends with an ADR. If it changes what the system can do, Omar picks.
+A task marked **decide** ends with an ADR.
 
 ## What you can see, stage by stage
 
 | Stage | Tasks | At the end |
 | --- | --- | --- |
-| A. The MMU | 3.1 to 3.3 | The Phase 2 demo runs with the MMU and caches on |
-| B. 64-bit designs | 3.4 to 3.9 | The new layouts are settled and tested on the PC and in the self-test |
-| C. The kernel links | 3.10 to 3.16 | A full kernel image, with a list of its stubs |
-| D. The ROM | 3.17 to 3.21 | The full kernel prints its first line in QEMU |
-| E. The kernel boots | 3.22 to 3.28 | The kernel starts its own threads and extensions, then idles |
-| F. User mode | 3.29 to 3.34 | A tiny program without `euser` makes a system call |
-| G. The user library | 3.35 to 3.39 | `euser.dll` links |
-| H. The gate | 3.40 to 3.42 | A normal Symbian program prints |
+| A. The file server | 4.1 to 4.4 | A program lists the files of the ROM |
+| B. The loader | 4.5 to 4.8 | One program starts another, from the ROM and from a file |
+| C. A disk | 4.9 to 4.12 | A file is still there after a restart |
+| D. Screen and keyboard | 4.13 to 4.16 | Text on a screen, and keys that arrive |
+| E. The gate | 4.17 to 4.20 | You type `dir` in Symbian's shell |
 
-42 tasks. The estimate was 39 to 75 (`research/port-size.md`), and some of these will split.
-Later stages are less certain: they are looked at again when the stage before them ends.
+20 tasks, a guess like the one for Phase 3, which took 48 with its lettered parts, for 42.
 
 ---
 
-## Stage A — The MMU
+## Stage A — The file server
 
-**3.1 The memory map (decide).** Where the kernel, the ROM, devices and user programs live,
-and how Symbian's two table levels fit AArch64's. Done: Symbian's own ARM map, with the
-kernel in the top half of the address space and each program's own memory in the bottom half,
-2 GB each ([ADR 0023](decisions/0023-memory-map.md)).
-Check: every constant in the x86 and ARM `mmboot.h` has an AArch64 value or a reason to go.
+**4.1 `hal.dll`.** What a program asks about the machine. Symbian makes two of its files with a
+Perl script, `halcfg.pl`, from the board's settings: write that in Python (`halcfg.py`).
+Check: Symbian's tests that need `hal.lib`, such as `t_buf`, `t_hashtab` and `t_chunk`, join
+`run.py e32test`.
 
-**3.2 MMU and caches on.** Done: start-up builds page tables where each address maps to
-itself, before the first atomic function runs ([ADR 0024](decisions/0024-mmu-on.md)).
-Check: the demo, self-test and crash checks pass. A new crash case writes to read-only
-memory, and a null pointer now crashes.
+**4.2 The file server compiles.** `efsrv.dll`, 17,000 lines, and `efile.exe`, 45,000 lines with the
+loader inside.
+Check: as for 3.11 to 3.15. The 64-bit check (`lp64.py`) covers them too.
 
-**3.3 The nanokernel in the top half.** Done: every program is linked at Symbian's addresses
-and jumps there ([ADR 0025](decisions/0025-programs-in-the-top-half.md)).
-Check: as in 3.2, with every reported address in the top half.
+**4.3 The file server starts.** It is the first process of the ROM. It steps through the ROM's
+folders by 4, which must be 8 (ADR 0033).
+Check: another program connects and lists `z:\sys\bin`. This is the first message between two
+processes (ADR 0029).
 
-## Stage B — 64-bit designs
+**4.4 Messages between processes.** Symbian's tests of sessions, message queues and copying
+another program's memory, with two processes.
+Check: `t_messge` and its relatives, `t_mqueue`, `t_property`, `t_condvar`.
 
-Six of the nine designs in `research/lp64-notes.md`, which everything after them uses.
-Page tables are 3.1 and 3.23, saved registers are 3.29, and language DLLs wait for Phase 5.
+## Stage B — The loader
 
-**3.4 Arrays and handle tables.** Done: `RArray<TInt>` and `RArray<TUint>` have 4-byte
-entries, and `RPointerArray` and the handle table keep whole addresses
-([ADR 0026](decisions/0026-arrays-and-handle-tables.md)).
-Check: self-test, with addresses above 4 GB.
+**4.5 Programs from the ROM.** `RProcess::Create` and `RLibrary::Load` for files in the ROM.
+Check: our own runner, `kerneltest/programs.cpp`, is no longer needed for tests: a program starts
+them, and `RTest` finds its console or goes on without.
 
-**3.5 Message arguments.** Done: `TIpcArgs`, `RMessage2` and `RMessageK` have 64-bit slots.
-A server reads one as a 32-bit number or as a whole pointer
-([ADR 0029](decisions/0029-message-arguments.md)).
-Check: sizes and offsets are fixed by compile-time checks; pointers survive a round trip.
+**4.6 E32Image64 (decide).** The header with 64-bit fields and an architecture field, and
+`elf2e32.py`, which makes such a file from Clang's ELF file (ADR 0003, ADR 0022).
+Check: a round trip in Python, and the structures compared with C++ as in `romformat.py`.
 
-**3.6a Text classes as user code.** Done: the build makes libraries of user code, the headers
-that every program includes compile, and Symbian's descriptors and `TLex` run in the self-test
-([ADR 0030](decisions/0030-user-code.md)).
-Check: self-test of the 8-bit and the 16-bit classes.
+**4.7 Programs from a file.** The loader reads an E32Image64, places it and corrects its
+addresses.
+Check: a program that is not in the ROM format runs, with its own DLL.
 
-**3.6b Text formatting.** Done: the user library reads its arguments with `va_arg`, as the
-kernel already did, and the kernel prints whole addresses
-([ADR 0031](decisions/0031-text-formatting.md)). Turning a real number into text comes with
-`TRealX`, in Phase 4 or 5; here the test checks that the right value arrives.
-Check: self-test for every format letter, with more arguments than fit in registers.
+**4.8 The loader's tests.** Symbian's own, `kerneltest/e32test/dll`, as far as they apply.
+Check: they pass, in release and debug.
 
-**3.7a The kernel's heap (decide).** Done: cells aligned to 16 bytes, block sizes of 32 bits
-([ADR 0032](decisions/0032-the-heap.md)).
-Check: the self-test allocates, frees, grows and checks a heap in the nanokernel image.
+## Stage C — A disk
 
-**3.7b The heap for programs.** After 3.28: the kernel boots without it. The allocators for
-small and for large blocks (`slab.h`, `page_alloc.h`). A page of small blocks counts 1008 bytes
-of room but has 992; cells of 12 and 20 bytes go, because a pointer in one is not aligned;
-`RHybridHeap::Reset` measures from the wrong place, as shrinking did. Try Symbian's own stress
-test, `t_heap2.cpp`.
-Check: self-test, as for the kernel's heap.
+**4.9 Drivers for storage.** Symbian's general one, `elocd.ldd`, and its RAM disk, `medint.pdd`.
+Check: a RAM disk can be formatted, written and read. It needs the FAT file system, `efat32.fsy`.
 
-**3.8 The ROM format (decide).** Done: 64-bit addresses in `TRomHeader`, `TRomImageHeader` and
-the ROM's file list, and how a DLL's functions are numbered
-([ADR 0033](decisions/0033-rom-format-and-system-calls.md)).
-Check: Python and C++ agree on every offset.
+**4.10 The FAT file system in 64-bit.** 21,000 lines.
+Check: Symbian's tests in `kerneltest/f32test` that need one drive.
 
-**3.9 System call list.** Done: `genexec.py` turns `execs.txt`, 315 calls, into the kernel's
-tables and the user library's stubs. Arguments are 64-bit. The calls that send a message will
-pass five 64-bit words (ADR 0029).
-Check: the same calls, numbers and flags as `genexec.pl` gives.
+**4.11 QEMU's virtual disk (decide).** A media driver for virtio-blk. Sources: the virtio 1.2
+specification and the device tree (`research/qemu-virt.md`).
+Check: a file written before a restart is there after it. The PC can read the disk's image.
 
-## Stage C — The kernel links
+**4.12 The disk of the build.** `mkdisk.py` makes a FAT image with files in it, without help from
+Windows.
+Check: Symbian's file server and the PC both read it.
 
-**3.10 Build the full kernel's file list.** Done: the generator reads `ekern.mmp`, `kc_exe.mmp`
-and `memmodel.mmp`, with the flexible memory model. The ordinary build compiles every file.
+## Stage D — Screen and keyboard
 
-**3.11 to 3.15 `common/`, `klib/`, `kernel/` and the memory model compile.** Done: release and
-debug, with the AArch64 files that Symbian has for ARM and x86 ([ADR
-0034](decisions/0034-the-kernel-on-aarch64.md)). Collation, the sorting of text by a country's
-rules, is still to do in user code: `euser/unicode/collate.cpp` has 4 warnings.
+**4.13 A screen (decide).** A display driver for the simplest device that QEMU has: `ramfb`, one
+picture in memory. Sources: QEMU's `docs/specs`. The same driver must serve Phase 5: 720x1600
+(360x800 at 2x).
+Check: a picture taken by QEMU shows what a program drew.
 
-**3.16 Link it.** Done: the full kernel links with nothing missing, so it needs no list of stubs.
+**4.14 A keyboard.** A driver for virtio-keyboard, and Symbian's key table, `ekdata.dll`.
+Check: keys sent by QEMU arrive as Symbian's events.
 
-## Stage D — The ROM
+**4.15 The text window server.** `ewsrv.exe`, `econs.dll` and `ektran.dll`, 6,300 lines.
+Check: `RTest` prints in a window, and QEMU's picture shows the text.
 
-**3.17 to 3.19 The ROM builder.** Done: `symbian/buildtools/rom/rombuild.py`, in Python, reads
-Symbian's `.oby` format ([ADR 0035](decisions/0035-the-rom-and-the-start-up.md)).
+**4.16 The mouse or a finger.** virtio-tablet, as Symbian's pen events. Phase 5 needs it.
+Check: positions sent by QEMU arrive.
 
-**3.20 Start-up.** Done: the bootstrap, `symbian/qemu/baseport/virt/boot/`.
+## Stage E — The gate
 
-**3.21 The board library.** Done: `variant/`, with serial output, interrupts, clock and power.
-`Kern::Printf` prints. `KPrintf` stays a stub in the programs without the full kernel.
+**4.17 The start-up.** `e32strt.exe` and the domain manager: drives, file systems and the
+language settings, then the first program.
+Check: `C:` is the disk and `Z:` the ROM, and `t_lex` needs no help any more.
 
-## Stage E — The kernel boots
+**4.18 The shell.** `eshell.exe`.
+Check: it starts on the screen and prints its prompt.
 
-**3.22 to 3.28 From the first fault message to the idle kernel.** Done, together, because each
-needed the next one to be seen working. `run.py kernel` shows the whole start-up, `run.py
-kerneltest` checks what each of these tasks asked for, and `run.py kernelcrash` crashes the
-kernel in five ways and checks the reports.
+**4.19 You type a command.** `dir` lists a folder.
+Check: `run.py shell` types it through QEMU and reads the answer, release and debug. Omar can type
+in QEMU's own window.
 
-## Stage F — User mode
-
-**3.29 In and out of user mode.** Saved registers, a user stack, and interrupts that arrive
-in user mode.
-Check: self-test. A user thread keeps all its registers while the timer interrupts it, and
-cannot touch kernel memory.
-
-**3.30 System calls.** The fast and slow tables from 3.9, and looking up handles.
-Check: self-test. Wrong call numbers and bad handles are refused.
-
-**3.31 Copying to and from programs.** `kumemget`, `umemput` and the traps around them.
-Check: a bad user address gives an error, and the kernel goes on.
-
-**3.32 Processes.** A second address space, and really switching between two of them.
-Check: two processes see different data at the same address.
-
-**3.33 The first process from the ROM.** `exstart` starts a tiny program that uses system
-calls directly, without `euser`.
-Check: it prints one line and exits.
-
-**3.34 Programs that crash.** A bad access ends the program, not the system.
-Check: it dies with `KERN-EXEC 3`, and the kernel goes on.
-
-## Stage G — The user library
-
-**3.35 `euser` compiles, first half.** 49,888 lines in all, with 71 warnings.
-
-**3.36 `euser` compiles, second half.** `cbase`, `maths` and `unicode` with it.
-Clang refuses calls that pass a `TRealX` to `Format`: pass a `TReal` there (ADR 0031).
-Check for both: as for 3.11 to 3.15.
-
-**3.37 Leaves (decide).** `TRAP` and `User::Leave` for AArch64. Starting point: Symbian's
-older way, which saves the registers and jumps back, as on x86. The other way is C++
-exceptions. Phase 5 may need them, so the ADR says what changing later would cost.
-Check: self-test. Nested traps, and registers kept.
-
-**3.38 Floating point in programs.** Save and load the registers when threads switch. The
-large software number type, `TRealX`, stays a stub.
-Check: two threads calculate at once and get the right results.
-
-**3.39 Link `euser.dll`.** With the code that starts a program and its global objects.
-Check: it links, and its stubs are listed and compared in CI.
-
-## Stage H — The gate
-
-**3.40 The first normal program.** `E32Main`, linked with `euser.dll`, prints with
-`RDebug::Print`.
-Check: `run.py kernel` shows it, release and debug.
-
-**3.41 A user self-test.** Heap, threads, semaphores, timers, leaves, strings and a chunk.
-Check: it passes, and every stub it can reach is gone.
-
-**3.42 Gate review.** In `PROGRESS.md`, with an estimate for Phase 4 and its task list.
+**4.20 Gate review.** In `PROGRESS.md`, with the task list of Phase 5.
 
 ---
 
 ## Left for later
 
-Each stays a listed stub, or out of the image, until something needs it. The first two are
-Omar's choices ([ADR 0022](decisions/0022-phase-3-scope.md)).
-
 | What | When | Why |
 | --- | --- | --- |
-| The loader, E32Image64 and `elf2e32` | Phase 4 | The kernel starts its first program straight from the ROM. The ROM builder reads Clang's ELF files |
-| Messages between two processes | Start of Phase 4 | Nothing uses them until there is a file server. Their layout is settled in 3.5 |
-| Shared buffers, demand paging | When a driver or a small phone needs them | The gate does not |
-| `TRealX`, so also `%f` and `TReal` to text | Phase 4 or 5 | Up to 2,800 lines, and the gate prints no decimals |
+| Demand paging | When a small phone needs it | QEMU has enough memory |
+| Paging files, compressed programs | When the disk is full | The loader can read them plain |
+| Leaves by C++ exceptions | Before Phase 5 | ADR 0037 |
 | Language DLLs | Phase 5 | Default texts are enough |
+| USB, MMC, sound | Phase 5 to 7 | Nothing needs them yet |
 | More than one core | Phase 7 | ADR 0011 |
-| Symbian's own kernel tests | After Phase 4 | Most need the text shell |

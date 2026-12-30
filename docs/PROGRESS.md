@@ -5,16 +5,33 @@ SPDX-License-Identifier: Apache-2.0
 
 # Noon OS — Progress
 
-Current phase: **3 — The full kernel**. Gate: a user program starts and prints in QEMU.
-The 42 tasks are in [TASKS.md](TASKS.md). Stage A, the MMU, is done.
-All code is now under `symbian/`, and originals are updated in place
+Current phase: **4 — Files and a text shell**. Gate: you type a command in the shell and list a
+folder. The 20 tasks are in [TASKS.md](TASKS.md).
+All code is under `symbian/`, and originals are updated in place
 ([ADR 0027](decisions/0027-one-source-tree.md)).
-Symbian's own nanokernel tests run in QEMU, all that apply to one core.
-Messages between programs can carry 64-bit pointers. Symbian's text classes run as user code,
-and text formatting reads its arguments the 64-bit way.
-The kernel's heap works in 64-bit.
-**The full kernel starts in QEMU and runs a program in user mode**: `run.py kernel`.
-Next: task 3.35, the user library, and then straight on.
+**The full kernel runs a normal Symbian program in QEMU**: `run.py kernel`. Symbian's own tests of
+the user library pass: `run.py e32test`.
+Next: task 4.1, `hal.dll`, and then straight on.
+
+## Phase 3 gate review
+
+2026-12-31. **Passed.** Gate: a user program starts and prints in QEMU.
+
+| Condition | Result | Evidence |
+| --- | --- | --- |
+| A normal program starts from the ROM and prints | Yes, release and debug | `py -3 symbian/qemu/baseport/virt/run.py kernel` |
+| It is linked with Symbian's own user library | Yes, `euser.dll`, without a stub | [ADR 0037](decisions/0037-the-user-library.md) |
+| The user library works | Yes: 43 of Symbian's test programs and one of ours, in both builds | `run.py e32test` |
+| The kernel works | Yes: 163 checks, and five deliberate crashes | `run.py kerneltest`, `kernelcrash` |
+| A program that crashes ends alone | Yes, in 16 ways | `run.py kerneltest` |
+
+Not proven yet:
+- Messages between two processes, and copying another program's memory: Phase 4.
+- Real hardware. QEMU does not imitate caches or exact timing.
+- More than one core, demand paging and shared buffers.
+- CI builds these programs on Windows and Linux but does not run them.
+
+Phase 3 took 48 tasks for the planned 42, with the guess at 39 to 75. For Phase 4 the guess is 20.
 
 ## Phase 3 tasks
 
@@ -41,6 +58,11 @@ Next: task 3.35, the user library, and then straight on.
 | 3.22 to 3.28 | The full kernel starts and idles | Done | `run.py kernel`, `kerneltest`, `kernelcrash`; [log/phase-3.md](log/phase-3.md) |
 | 3.29 to 3.34 | User mode, system calls, processes, programs that crash | Done | [ADR 0036](decisions/0036-user-mode.md); `run.py kerneltest`; [log/phase-3.md](log/phase-3.md) |
 | 3.38 | Floating point in programs | Done | Before 3.35, because the compiler needs it; [ADR 0036](decisions/0036-user-mode.md) |
+| 3.35 to 3.37, 3.39 | `euser.dll` compiles and links, with leaves | Done | [ADR 0037](decisions/0037-the-user-library.md); [log/phase-3.md](log/phase-3.md) |
+| 3.7b | The heap for programs | Done | [ADR 0032](decisions/0032-the-heap.md); [log/phase-3.md](log/phase-3.md) |
+| 3.40 | The first normal program | Done | `run.py kernel` |
+| 3.41 | A user self-test | Done | 43 of Symbian's own test programs and one of ours: `run.py e32test` |
+| 3.42 | Gate review, and the tasks of Phase 4 | Done | Above; [TASKS.md](TASKS.md) |
 
 ## Phase 2 gate review
 
@@ -113,11 +135,12 @@ Phase 3 is 39 to 75, both guesses.
 | 0 | Repo, toolchain, kernel import, kernel audit, Avkon inventory | [log/phase-0.md](log/phase-0.md) |
 | 1 | The nanokernel links for AArch64, with 28 listed stubs | [log/phase-1.md](log/phase-1.md) |
 | 2 | Two Symbian threads take turns in QEMU | [log/phase-2.md](log/phase-2.md) |
+| 3 | A normal Symbian program runs in QEMU, on the full kernel | [log/phase-3.md](log/phase-3.md) |
 
 ## Open questions
 
-**Phase 3**
-- None.
+**Before Phase 5**
+- Leaves by C++ exceptions, or stay with jumping back? Count the code that needs them (ADR 0037).
 
 **Later phases**
 - What does SymOS (an EKA2-based system for the Raspberry Pi) really contain, and can its
