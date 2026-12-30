@@ -300,7 +300,11 @@ void Mmu::Init1Common()
 	PP::MaxUserThreadStack=0x100000;		// 1Mb - STDLIB asks for 64K for PosixServer!!!!
 	PP::UserThreadStackGuard=0x2000;		// 8K
 	PP::MaxStackSpacePerProcess=0x200000;	// 2Mb
+#ifdef __AARCH64__	// NOON: registers are twice as wide
+	K::SupervisorThreadStackSize=0x2000;	// NOON: 8K
+#else	// NOON:
 	K::SupervisorThreadStackSize=0x1000;	// 4K
+#endif	// NOON:
 	PP::SupervisorThreadStackGuard=0x1000;	// 4K
 	K::MachineConfig=(TMachineConfig*)KMachineConfigLinAddr;
 	PP::RamDriveStartAddress=0;
@@ -1553,7 +1557,7 @@ TBool Mmu::MapPages(TPte* const aPtePtr, const TUint aCount, TPhysAddr* aPages, 
 			{
 			// already mapped...
 #ifdef _DEBUG
-			if((pte^pagePhys)>=TPte(KPageSize))
+			if((TPhysAddr)(pte^pagePhys)>=TPhysAddr(KPageSize))	// NOON: only the address: attributes also sit above it
 				{
 				// but different!
 				Kern::Printf("Mmu::MapPages already mapped %x->%x",pagePhys,pte);
@@ -1595,7 +1599,7 @@ TBool Mmu::MapPages(TPte* const aPtePtr, const TUint aCount, TPhysAddr* aPages, 
 					{
 					// already mapped...
 #ifdef _DEBUG
-					if((pte^pagePhys)>=TPte(KPageSize))
+					if((TPhysAddr)(pte^pagePhys)>=TPhysAddr(KPageSize))	// NOON: only the address: attributes also sit above it
 						{
 						// but different!
 						Kern::Printf("Mmu::MapPages already mapped %x->%x",pagePhys,pte);
@@ -1686,7 +1690,7 @@ void Mmu::RemapPage(TPte* const aPtePtr, TPhysAddr& aPage, TPte aBlankPte)
 			// address or the page is pinned.
 			if (pagedState != SPageInfo::EPagedPinned)
 				{
-				if ((pte^pagePhys) < TPte(KPageSize))
+				if ((TPhysAddr)(pte^pagePhys) < TPhysAddr(KPageSize))	// NOON: only the address: attributes also sit above it
 					return;
 				if (Mmu::IsPteInaccessible(pte))
 					{
@@ -1983,7 +1987,7 @@ TBool Mmu::PageInPages(TPte* const aPtePtr, const TUint aCount, TPhysAddr* aPage
 #ifdef _DEBUG
 		if(pte!=KPteUnallocatedEntry)
 			{
-			if ((pte^page)>=TPte(KPageSize) && !Mmu::IsPteInaccessible(pte) &&
+			if ((TPhysAddr)(pte^page)>=TPhysAddr(KPageSize) && !Mmu::IsPteInaccessible(pte) &&	// NOON: only the address: attributes also sit above it
 				!Mmu::IsPteReadOnly(pte))
 				{
 				// Page has been mapped before but the physical address is different
@@ -1995,7 +1999,7 @@ TBool Mmu::PageInPages(TPte* const aPtePtr, const TUint aCount, TPhysAddr* aPage
 #endif
 		if(!Mmu::IsPteMoreAccessible(aBlankPte,pte))
 			{
-			__NK_ASSERT_DEBUG((pte^page) < (TUint)KPageSize); // Must be the same physical addr.
+			__NK_ASSERT_DEBUG((TPhysAddr)(pte^page) < (TUint)KPageSize); // Must be the same physical addr.	// NOON: only the address: attributes also sit above it
 			return true; // return true to keep page table (it already had at least page mapped)
 			}
 
@@ -2029,7 +2033,7 @@ TBool Mmu::PageInPages(TPte* const aPtePtr, const TUint aCount, TPhysAddr* aPage
 #ifdef _DEBUG
 				if(pte!=KPteUnallocatedEntry)
 					{
-					if ((pte^page)>=TPte(KPageSize) && !Mmu::IsPteInaccessible(pte) &&
+					if ((TPhysAddr)(pte^page)>=TPhysAddr(KPageSize) && !Mmu::IsPteInaccessible(pte) &&	// NOON: only the address: attributes also sit above it
 						!Mmu::IsPteReadOnly(pte))
 						{
 						// Page has been mapped before but the physical address is different
@@ -2051,7 +2055,7 @@ TBool Mmu::PageInPages(TPte* const aPtePtr, const TUint aCount, TPhysAddr* aPage
 					pPte[-1] = pte;
 					}
 				else
-					__NK_ASSERT_DEBUG((pte^page) < (TUint)KPageSize); // Must be the same physical addr.	
+					__NK_ASSERT_DEBUG((TPhysAddr)(pte^page) < (TUint)KPageSize); // Must be the same physical addr.	// NOON: only the address: attributes also sit above it
 				}
 			}
 		while(pPte!=pPteEnd);

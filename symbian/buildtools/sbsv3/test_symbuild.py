@@ -108,8 +108,9 @@ class ExactTest(unittest.TestCase):
 
     def test_static_libraries(self) -> None:
         mmp = self.read("TARGET x.elf\nTARGETTYPE exe\nSTATICLIBRARY b.lib a.lib\nstaticlibrary b.lib\n")
-        self.assertEqual(mmp.libraries, ["b.lib", "a.lib"])
-        self.fails(self.HEAD + "LIBRARY a.lib\n", "unsupported keyword: LIBRARY a.lib")
+        self.assertEqual((mmp.libraries, mmp.imports), (["b.lib", "a.lib"], []))
+        mmp = self.read("TARGET x.dll\nTARGETTYPE kext\nLIBRARY b.lib a.lib\nlibrary b.lib\nEPOCALLOWDLLDATA\n")
+        self.assertEqual((mmp.libraries, mmp.imports), ([], ["b.lib", "a.lib"]))
 
     def test_options(self) -> None:
         mmp = self.read(self.HEAD + "option clang -a -b\nLINKEROPTION CLANG --c\nOPTION CLANG -d\n")
@@ -158,8 +159,8 @@ class ExactTest(unittest.TestCase):
         self.assertEqual(mmp.macros, ["A"])
 
     def test_errors_name_the_file_and_line(self) -> None:
-        self.fails(self.HEAD + "/* two\nlines */\nLIBRARY euser.lib\n",
-                   "group/x.mmp:5: unsupported keyword: LIBRARY euser.lib")
+        self.fails(self.HEAD + "/* two\nlines */\nEPOCHEAPSIZE 1 2\n",
+                   "group/x.mmp:5: unsupported keyword: EPOCHEAPSIZE 1 2")
         self.fails('#include "y.mmh"\n', "group/y.mmh:2: unsupported keyword: EPOCHEAPSIZE", group__y_mmh="\nEPOCHEAPSIZE 1 2\n")
 
     def test_errors(self) -> None:

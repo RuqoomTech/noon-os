@@ -1,4 +1,4 @@
-// The serial port of QEMU's virt board, and power off.
+// The serial port of QEMU's virt board, power off and restart.
 
 #ifndef NOON_VIRT_SERIAL_H
 #define NOON_VIRT_SERIAL_H
@@ -11,8 +11,9 @@ void Print(const char* text);
 void PrintNumber(unsigned number);      // in decimal
 void PrintHex(unsigned long number);    // 0x and all 16 digits
 
-// Sends what is still waiting and switches the machine off.
+// Send what is still waiting, then switch the machine off, or off and on again.
 [[noreturn]] void PowerOff();
+[[noreturn]] void Restart();
 
 }  // namespace virt
 

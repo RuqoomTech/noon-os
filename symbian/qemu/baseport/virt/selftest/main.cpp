@@ -160,10 +160,49 @@ void TestAtomics() {
     CHECK(__e32_atomic_tas_ord32(&words[1], -5, 5, 1) == -5 && alone(0));
 }
 
+// Every operation in every size and order (task 3.16). "top" has only the highest bit set: a
+// function of the wrong size would lose it, and "tas" must take it as less than 0.
+#define TEST_ORDER(n, order) {                                                                     \
+    using Word = TUint##n;                                                                         \
+    const Word top = static_cast<Word>(Word(1) << (n - 1));                                        \
+    const Word all = static_cast<Word>(~Word(0));                                                  \
+    Word three[3] = {all, 5, all};                                                                 \
+    Word& word = three[1];                                                                         \
+    CHECK(__e32_atomic_swp_##order##n(&word, top | 6) == 5 && word == (top | 6));                  \
+    CHECK(__e32_atomic_add_##order##n(&word, top | 1) == (top | 6) && word == 7);                  \
+    CHECK(__e32_atomic_ior_##order##n(&word, top | 8) == 7 && word == (top | 15));                 \
+    CHECK(__e32_atomic_and_##order##n(&word, top | 9) == (top | 15) && word == (top | 9));         \
+    CHECK(__e32_atomic_xor_##order##n(&word, 3) == (top | 9) && word == (top | 10));               \
+    CHECK(__e32_atomic_axo_##order##n(&word, 2, top | 1) == (top | 10) && word == (top | 3));      \
+    CHECK(__e32_atomic_tau_##order##n(&word, 100, 1, 50) == (top | 3) && word == (top | 4));       \
+    CHECK(__e32_atomic_tas_##order##n(&word, 0, 50, 1) == static_cast<TInt##n>(top | 4));          \
+    CHECK(word == (top | 5));                                                                      \
+    Word wanted = 5;                                                                               \
+    CHECK(!__e32_atomic_cas_##order##n(&word, &wanted, 1) && word == (top | 5) && wanted == word); \
+    CHECK(__e32_atomic_cas_##order##n(&word, &wanted, 1) && word == 1 && wanted == (top | 5));     \
+    CHECK(three[0] == all && three[2] == all);                                                     \
+}
+#define TEST_SIZE(n) {                                                                             \
+    TEST_ORDER(n, rlx) TEST_ORDER(n, acq) TEST_ORDER(n, rel) TEST_ORDER(n, ord)                    \
+    TUint##n word = 1;                                                                             \
+    CHECK(__e32_atomic_store_rel##n(&word, 200) == 200 && __e32_atomic_load_acq##n(&word) == 200); \
+    CHECK(__e32_atomic_store_ord##n(&word, 100) == 100 && __e32_atomic_load_acq##n(&word) == 100); \
+}
+
+void TestAllAtomics() {
+    TEST_SIZE(8)
+    TEST_SIZE(16)
+    TEST_SIZE(32)
+    TEST_SIZE(64)
+}
+
 void TestBits() {
     CHECK(__e32_find_ms1_32(0) == -1);
     CHECK(__e32_find_ls1_32(0) == -1);
     CHECK(__e32_find_ms1_64(0) == -1);
+    CHECK(__e32_find_ls1_64(0) == -1);
+    CHECK(__e32_bit_count_64(0) == 0 && __e32_bit_count_64(~TUint64(0)) == 64);
+    CHECK(__e32_bit_count_64(0x8000000100000001) == 3);
     for (TInt bit = 0; bit < 32; ++bit) {
         const TUint32 one = TUint32(1) << bit;
         CHECK(__e32_find_ms1_32(one) == bit);
@@ -175,6 +214,8 @@ void TestBits() {
         const TUint64 one = TUint64(1) << bit;
         CHECK(__e32_find_ms1_64(one) == bit);
         CHECK(__e32_find_ms1_64(one | (one - 1)) == bit);
+        CHECK(__e32_find_ls1_64(one) == bit);
+        CHECK(__e32_find_ls1_64(~(one - 1)) == bit);
     }
 }
 
@@ -577,6 +618,7 @@ extern "C" void KernelMain() {
     TestCompare();
     TestWordMove();
     TestAtomics();
+    TestAllAtomics();
     TestBits();
     TestInterrupts();
     TestKernelLock();

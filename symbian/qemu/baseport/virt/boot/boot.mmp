@@ -1,0 +1,19 @@
+// The bootstrap: the first code in the ROM. Symbian's is in kernel/eka/kernel/arm/bootmain.s,
+// and each board added a part. ADR 0035.
+
+macro			__BOOTSTRAP__
+
+#include <variant.mmh>
+
+target			VariantTarget(boot,bin)
+targettype		boot
+
+OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+SYMBIAN_BASE_SYSTEMINCLUDE(kernel)
+
+sourcepath		.
+source			start.S boot.cpp
+sourcepath		..
+source			serial.cpp
+
+userinclude		..

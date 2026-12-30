@@ -1,0 +1,24 @@
+// The board library of QEMU's virt board: Symbian's variant, ecust.dll. It is made after
+// symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/vtemplate.mmp. Symbian has a
+// second library for the chip (the ASSP), for boards that share one. Here there is only this.
+
+#include <variant.mmh>
+#include "kernel/kern_ext.mmh"
+
+target			VariantTarget(ecust,dll)
+targettype		var
+linkas			ecust.dll
+
+sourcepath		.
+source			variant.cpp
+sourcepath		..
+source			serial.cpp interrupt.cpp timer.cpp clock.cpp
+
+userinclude		.
+userinclude		..
+
+epocallowdlldata
+
+uid				0x1000008d 0x100039e8
+vendorid		0x70000001
+capability		all

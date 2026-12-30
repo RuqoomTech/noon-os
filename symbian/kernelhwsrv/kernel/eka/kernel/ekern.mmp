@@ -130,6 +130,8 @@ source					ckernel.cpp cutils.cpp cache.cpp
 source					cexec.S
 sourcepath				../klib/aarch64
 source					cumem.cpp cumem.S
+sourcepath				../compsupp/symcpp
+source					rtopnew.cpp rtopdel.cpp
 
 #elif defined(WINS)
 
@@ -201,7 +203,11 @@ win32_library			msvcrt.lib
 #endif
 end
 
+#if defined(AARCH64)	// NOON: registers are twice as wide
+epocstacksize			0x2000	// NOON:
+#else	// NOON:
 epocstacksize			0x1000
+#endif	// NOON:
 
 // uids
 #ifdef SMP

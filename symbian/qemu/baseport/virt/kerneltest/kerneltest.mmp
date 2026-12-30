@@ -1,0 +1,24 @@
+// Checks of the full kernel on QEMU's virt board (tasks 3.22 to 3.28). It is an extension, so it
+// runs inside the kernel. Only the ROM kerneltest.oby has it.
+
+#include <variant.mmh>
+#include "kernel/kern_ext.mmh"
+
+target			VariantTarget(kerneltest,dll)
+targettype		kext
+linkas			kerneltest.dll
+
+sourcepath		.
+source			main.cpp crash.cpp
+sourcepath		..
+source			serial.cpp fwcfg.cpp
+
+userinclude		..
+
+library			VariantTarget(ecust,lib)
+
+epocallowdlldata
+
+uid				0x1000008d 0x100039e8
+vendorid		0x70000001
+capability		all

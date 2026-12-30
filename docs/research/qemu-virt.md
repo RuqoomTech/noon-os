@@ -14,6 +14,9 @@ Hardware facts for the board Noon OS runs on until Phase 7. Task 1.1, 2026-12-25
 | Serial port (PL011) | `0x09000000` | 4 KB | Device tree, `pl011@9000000` |
 | Interrupt controller (GICv2), distributor | `0x08000000` | 64 KB | Device tree, `intc@8000000` |
 | Interrupt controller (GICv2), CPU interface | `0x08010000` | 64 KB | Device tree, `intc@8000000` |
+| Clock (PL031) | `0x09010000` | 4 KB | Device tree, `pl031@9010000` |
+| Firmware configuration (`fw_cfg`) | `0x09020000` | 24 bytes | Device tree, `fw-cfg@9020000` |
+| 32 places for virtio devices | `0x0A000000` to `0x0A003FFF` | 512 bytes each | Device tree, `virtio_mmio@a000000` and on |
 
 QEMU promises only the start of RAM and of flash. The rest may move between machine
 versions, so dump the device tree again when the machine version changes.
@@ -37,6 +40,9 @@ Arm's GICv2 specification [6]. Offsets are from tables 4-1 and 4-2.
 | --- | --- | --- |
 | GICD_CTLR | `0x000` | Bit 0: pass on group 0 interrupts (table 4-5) |
 | GICD_ISENABLER0, GICD_ICENABLER0 | `0x100`, `0x180` | One bit per interrupt, 0 to 31: switch on, switch off |
+| GICD_ISENABLERn, GICD_ICENABLERn | `0x100` + 4n, `0x180` + 4n | The same for interrupts 32n to 32n + 31 |
+| GICD_ICPENDRn | `0x280` + 4n | One bit per interrupt: forget that it asked |
+| GICD_ITARGETSRn | `0x800` + 4n | One byte per interrupt: which cores get it, one bit for each |
 | GICC_CTLR | `0x000` | Bit 0: signal group 0 interrupts to the core (table 4-31) |
 | GICC_PMR | `0x004` | Only a priority number below this one gets through (section 4.4.2) |
 | GICC_IAR | `0x00C` | Bits 9:0: number of the interrupt taken; 1023 is none (section 4.4.4) |
@@ -61,10 +67,30 @@ Arm's timer guide [7]. The core has a counter and several timers that compare wi
 The timer keeps asking until its compare value is moved or it is switched off. That must
 happen before GICC_EOIR, or the same interrupt comes again ([7], section 4.5).
 
+## Clock
+
+Arm's PL031 manual [10]. Interrupt 34 (`<0 2 4>` in the device tree). QEMU sets the clock to the
+PC's time, in seconds since the start of 1970.
+
+| Register | Offset | Use |
+| --- | --- | --- |
+| RTCDR | `0x000` | The time in seconds, read only |
+| RTCMR | `0x004` | The clock interrupts when RTCDR reaches this |
+| RTCLR | `0x008` | Write here to set the time |
+| RTCIMSC | `0x010` | Bit 0: let the interrupt through |
+| RTCICR | `0x01C` | Bit 0: the interrupt is handled |
+
+## Firmware configuration
+
+QEMU's `fw_cfg` device [11] gives a program files from the command line, `-fw_cfg
+name=opt/...,string=...`. Data is at offset 0 and the selector at offset 8, high byte first.
+Item `0x19` lists the files.
+
 ## Power off
 
 PSCI `SYSTEM_OFF`: function `0x84000008` in `x0`, does not return ([3], sections 5.1.9
-and 5.10). The device tree's `psci` node says to call it with `hvc`.
+and 5.10). `SYSTEM_RESET`: `0x84000009` (sections 5.1.10 and 5.11). The device
+tree's `psci` node says to call it with `hvc`.
 
 ## State at the first instruction
 
@@ -96,7 +122,7 @@ Set by `symbian/qemu/baseport/virt/mmu.cpp` (ADR 0024, ADR 0025). Table entries 
 
 | Register | Value | Meaning |
 | --- | --- | --- |
-| MAIR_EL1, D24.2.128 | Type 0: `0x00`; type 3: `0xFF` | Strongly ordered (Device-nGnRnE); cached, write-back. The numbers are Symbian's `TMemoryType` |
+| MAIR_EL1, D24.2.128 | Type 0: `0x00`; 1: `0x04`; 2: `0x44`; 3: `0xFF` | Strongly ordered (Device-nGnRnE); device (Device-nGnRE); normal, not cached; cached, write-back. The numbers are Symbian's `TMemoryType` |
 | TCR_EL1, D24.2.200 | T0SZ and T1SZ 33 | 2 GB for each half |
 | | TG0 `00`, TG1 `10` | 4 KB pages |
 | | IRGN `01`, ORGN `01`, SH `11`, for both halves | Tables are read through the caches |
@@ -158,3 +184,6 @@ C:\msys64\ucrt64\bin\dtc.exe -q -I dtb -O dts -o virt.dts virt.dtb
    <https://arm.jonpalmisc.com/latest_sysreg/AArch64-isr_el1>
 9. Arm DDI 0487, version N.a, Architecture Reference Manual for A-profile architecture:
    <https://developer.arm.com/documentation/ddi0487/na>
+10. Arm DDI 0224, PrimeCell Real Time Clock (PL031) Technical Reference Manual:
+    <https://developer.arm.com/documentation/ddi0224/latest>
+11. QEMU, `docs/specs/fw_cfg.rst`: <https://www.qemu.org/docs/master/specs/fw_cfg.html>

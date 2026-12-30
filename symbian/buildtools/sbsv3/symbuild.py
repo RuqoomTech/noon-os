@@ -709,6 +709,7 @@ class ExactMmp:
     system: list[str] = field(default_factory=list)  # folders for #include <...>
     macros: list[str] = field(default_factory=list)  # passed to the compiler
     libraries: list[str] = field(default_factory=list)  # STATICLIBRARY, as written
+    imports: list[str] = field(default_factory=list)  # LIBRARY, as written: DLLs it uses
     options: list[str] = field(default_factory=list)  # for the C++ compiler, from OPTION CLANG
     linker_options: list[str] = field(default_factory=list)  # from LINKEROPTION CLANG
     first_library: str = ""  # FIRSTLIB: holds the entry point of a program in the ROM
@@ -721,6 +722,7 @@ NO_EFFECT_KEYWORDS = {
     "ALWAYS_BUILD_AS_ARM",  # ARM rather than Thumb instructions
     "NOEXPORTLIBRARY",  # no library to link with is made here in any case
     "NOSTRICTDEF",  # the .def file may list functions that are gone
+    "EPOCALLOWDLLDATA",  # a DLL may have data of its own; the ROM builder allows it
 }
 # Kept in ExactMmp.image, for the ROM builder.
 IMAGE_KEYWORDS = {"UID", "VENDORID", "CAPABILITY", "EPOCSTACKSIZE", "DEFFILE", "LINKAS"}
@@ -761,7 +763,7 @@ def read_mmp_exact(
         if keyword in NO_EFFECT_KEYWORDS and not values:
             continue
         if keyword not in ("MACRO", "TARGET", "TARGETTYPE", "SOURCEPATH", "SOURCE",
-                           "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY", "OPTION", "LINKEROPTION",
+                           "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY", "LIBRARY", "OPTION", "LINKEROPTION",
                            "FIRSTLIB", *IMAGE_KEYWORDS):
             raise line.error(f"unsupported keyword: {line.text}")
         if not values:
@@ -778,6 +780,9 @@ def read_mmp_exact(
         elif keyword == "STATICLIBRARY":
             for value in values:
                 add(mmp.libraries, value)
+        elif keyword == "LIBRARY":
+            for value in values:
+                add(mmp.imports, value)
         elif keyword in IMAGE_KEYWORDS:
             if keyword in mmp.image:
                 raise line.error(f"a second {keyword}: {line.text}")

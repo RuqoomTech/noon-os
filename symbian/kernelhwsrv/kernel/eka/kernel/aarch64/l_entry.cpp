@@ -1,0 +1,19 @@
+// Copyright (c) 2026 RuqoomTech.
+// All rights reserved.
+// This component and the accompanying materials are made available
+// under the terms of the License "Eclipse Public License v1.0"
+// which accompanies this distribution, and is available
+// at the URL "http://www.eclipse.org/legal/epl-v10.html".
+//
+// Description:
+// e32\kernel\aarch64\l_entry.cpp
+// Noon OS file, not Symbian's: the entry point of a kernel library, which is never called.
+// It follows ..\x86\l_entry.cpp, by Nokia Corporation.
+//
+
+#include <u32std.h>
+
+extern "C" TInt _E32Dll(TInt)
+	{
+	return KErrNone;
+	}

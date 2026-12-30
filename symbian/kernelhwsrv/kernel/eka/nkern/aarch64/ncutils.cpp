@@ -49,6 +49,52 @@ EXPORT_C TUint32 NKern::FastCounter()
 	return (TUint32)count;
 	}
 
+/** Get the frequency of counter queried by NKern::FastCounter(). */
+EXPORT_C TInt NKern::FastCounterFrequency()
+	{
+	TUint64 frequency;
+	asm("mrs %0, cntfrq_el0" : "=r"(frequency));
+	return (TInt)frequency;
+	}
+
+EXPORT_C TUint32 NKern::CpuTimeMeasFreq()
+	{
+#ifdef MONITOR_THREAD_CPU_TIME
+	return NKern::FastCounterFrequency();
+#else
+	return 0;
+#endif
+	}
+
+#ifndef __STANDALONE_NANOKERNEL__
+extern "C" void NKCrashHandler(TInt aPhase, const TAny* a0, TInt a1);
+
+/** @internalTechnology
+
+	Called to indicate that the system has crashed and all CPUs should be
+	halted and should dump their registers. Doesn't return.
+
+	After an exception, i_ExcInfo already has the registers. Otherwise this keeps what a
+	report can use: who called, and the stack.
+*/
+void NKern::NotifyCrash(const TAny* a0, TInt a1)
+	{
+	static TAArch64ExcInfo info;
+	asm volatile("msr daifset, #3");
+	CrashState = 1;
+	if (!TheScheduler.i_ExcInfo)
+		{
+		info.iPc = (TUint64)__builtin_return_address(0);
+		info.iX[29] = (TUint64)__builtin_frame_address(0);
+		info.iSp = info.iX[29];
+		TheScheduler.i_ExcInfo = &info;
+		}
+	NKCrashHandler(0,0,0);
+	NKCrashHandler(1,a0,a1);
+	__crash();
+	}
+#endif
+
 /**	Sleeps until the next interrupt
 Called by NKern::Idle, in the null thread, when no other thread can run. As on x86, there is
 no idle handler and no power management yet.
@@ -102,3 +148,119 @@ EXPORT_C TBool BTrace::OutX(TUint32 a0, TUint32 a1, TUint32 a2, TUint32 a3)
 	const TUint32 pc = (TUint32)(TLinAddr)__builtin_return_address(0);
 	return traceData.iHandler(a0,0,ContextId(),a1,a2,a3,0,pc);
 	}
+
+#ifndef __STANDALONE_NANOKERNEL__
+// Up to KMaxBTraceDataArray bytes of data; the rest is cut off. Four bytes or fewer go into the
+// record itself. For more, a record has the low half of the address, which is enough to find
+// any kernel or user address again (ADR 0023).
+static TBool OutData(TUint32 a0, TUint32 aContext, TUint32 a1, TUint32 a2, const TAny* aData, TInt aDataSize, TUint32 aPc)
+	{
+	if (TUint(aDataSize)>KMaxBTraceDataArray)
+		{
+		aDataSize = KMaxBTraceDataArray;
+		a0 |= BTrace::ERecordTruncated<<(BTrace::EFlagsIndex*8);
+		}
+	a0 += aDataSize<<(BTrace::ESizeIndex*8);
+	TUint32 a3 = 0;
+	if (aDataSize>4)
+		a3 = BTRACE_WORD(aData);
+	else
+		memcpy(&a3,aData,aDataSize);
+	return BTraceData.iHandler(a0,0,aContext,a1,a2,a3,0,aPc);
+	}
+
+EXPORT_C TBool BTrace::OutN(TUint32 a0, TUint32 a1, TUint32 a2, const TAny* aData, TInt aDataSize)
+	{
+	if (!BTraceData.iFilter[(a0>>BTrace::ECategoryIndex*8)&0xff])
+		return FALSE;
+	return OutData(a0,0,a1,a2,aData,aDataSize,(TUint32)(TLinAddr)__builtin_return_address(0));
+	}
+
+EXPORT_C TBool BTrace::OutNX(TUint32 a0, TUint32 a1, TUint32 a2, const TAny* aData, TInt aDataSize)
+	{
+	if (!BTraceData.iFilter[(a0>>BTrace::ECategoryIndex*8)&0xff])
+		return FALSE;
+	return OutData(a0,ContextId(),a1,a2,aData,aDataSize,(TUint32)(TLinAddr)__builtin_return_address(0));
+	}
+
+// The "filtered" ones also look at the second filter, which is about a1.
+EXPORT_C TBool BTrace::OutFiltered(TUint32 a0, TUint32 a1, TUint32 a2, TUint32 a3)
+	{
+	SBTraceData& traceData = BTraceData;
+	if (!traceData.iFilter[(a0>>BTrace::ECategoryIndex*8)&0xff] || !traceData.CheckFilter2(a1))
+		return FALSE;
+	return traceData.iHandler(a0,0,0,a1,a2,a3,0,(TUint32)(TLinAddr)__builtin_return_address(0));
+	}
+
+EXPORT_C TBool BTrace::OutFilteredX(TUint32 a0, TUint32 a1, TUint32 a2, TUint32 a3)
+	{
+	SBTraceData& traceData = BTraceData;
+	if (!traceData.iFilter[(a0>>BTrace::ECategoryIndex*8)&0xff] || !traceData.CheckFilter2(a1))
+		return FALSE;
+	return traceData.iHandler(a0,0,ContextId(),a1,a2,a3,0,(TUint32)(TLinAddr)__builtin_return_address(0));
+	}
+
+EXPORT_C TBool BTrace::OutFilteredN(TUint32 a0, TUint32 a1, TUint32 a2, const TAny* aData, TInt aDataSize)
+	{
+	SBTraceData& traceData = BTraceData;
+	if (!traceData.iFilter[(a0>>BTrace::ECategoryIndex*8)&0xff] || !traceData.CheckFilter2(a1))
+		return FALSE;
+	return OutData(a0,0,a1,a2,aData,aDataSize,(TUint32)(TLinAddr)__builtin_return_address(0));
+	}
+
+EXPORT_C TBool BTrace::OutFilteredNX(TUint32 a0, TUint32 a1, TUint32 a2, const TAny* aData, TInt aDataSize)
+	{
+	SBTraceData& traceData = BTraceData;
+	if (!traceData.iFilter[(a0>>BTrace::ECategoryIndex*8)&0xff] || !traceData.CheckFilter2(a1))
+		return FALSE;
+	return OutData(a0,ContextId(),a1,a2,aData,aDataSize,(TUint32)(TLinAddr)__builtin_return_address(0));
+	}
+
+EXPORT_C TBool BTrace::OutFilteredBig(TUint32 a0, TUint32 a1, const TAny* aData, TInt aDataSize)
+	{
+	SBTraceData& traceData = BTraceData;
+	if (!traceData.iFilter[(a0>>BTrace::ECategoryIndex*8)&0xff] || !traceData.CheckFilter2(a1))
+		return FALSE;
+	return DoOutBig(a0,a1,aData,aDataSize,ContextId(),(TUint32)(TLinAddr)__builtin_return_address(0));
+	}
+
+EXPORT_C TBool BTrace::OutFilteredPcFormatBig(TUint32, TUint32, TUint32, TUint16, const TAny*, TInt)
+	{
+	return EFalse;	//kernel side not implemented yet
+	}
+
+TInt BTraceDefaultControl(BTrace::TControl /*aFunction*/, TAny* /*aArg1*/, TAny* /*aArg2*/)
+	{
+	return KErrNotSupported;
+	}
+
+EXPORT_C void BTrace::SetHandlers(BTrace::THandler aNewHandler, BTrace::TControlFunction aNewControl, BTrace::THandler& aOldHandler, BTrace::TControlFunction& aOldControl)
+	{
+	TUint irq = NKern::DisableAllInterrupts();
+
+	aOldHandler = BTraceData.iHandler;
+	BTraceData.iHandler = aNewHandler;
+	TheScheduler.iBTraceHandler = aNewHandler;
+
+	aOldControl = BTraceData.iControl;
+	BTraceData.iControl = aNewControl ? aNewControl : BTraceDefaultControl;
+
+	NKern::RestoreInterrupts(irq);
+	}
+
+EXPORT_C TInt BTrace::SetFilter(TUint aCategory, TInt aValue)
+	{
+	if (!IsSupported(aCategory))
+		return KErrNotSupported;
+	TUint8* filter = BTraceData.iFilter+aCategory;
+	TUint oldValue = *filter;
+	if (TUint(aValue)<=1u)
+		{
+		*filter = (TUint8)aValue;
+		BTraceContext4(BTrace::EMetaTrace, BTrace::EMetaTraceFilterChange, (TUint8)aCategory | (aValue<<8));
+		if (aCategory==ECpuUsage)
+			TheScheduler.iCpuUsageFilter = (TUint8)aValue;
+		}
+	return oldValue;
+	}
+#endif // __STANDALONE_NANOKERNEL__

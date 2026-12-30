@@ -97,6 +97,8 @@ section.
 | `common/des8.cpp`, `klib/bma.cpp`, `klib/dbase.cpp`, `klib/kdes8.cpp` | 3.11 | Distances are cut to 32 bits on purpose; a text's address is read whole |
 | `include/e32cmn.h`, `include/u32std.h`, `include/kernel/kernel.h`, `include/kernel/kern_priv.h`, `include/kernel/klib.h`, `include/kernel/smap.h`, `include/memmodel/epoc/plat_priv.h` | 3.12 | Fields and arguments that hold addresses are widened |
 | `kernel/`: `byte_pair`, `object`, `power`, `sbtrace`, `scodeseg`, `sexec`, `sinit`, `skernel`, `smap`, `sprocess`, `sproperty`, `ssecure`, `ssharedio`, `sshbuf`, `sthread` and `sutils.cpp` | 3.12, 3.13 | The same; masks that cut the address of a waiting thread; the test in `DProcess::SetPaging` |
+| `kernel/`: `ekern`, `edev`, `eext`, `evar` and `ekll.mmp`; `compsupp/symcpp/rtopnew.cpp`, `rtopdel.cpp` | 3.16, 3.26 | AArch64 branches: entry points, `new` and `delete`; a larger first stack |
+| `klib/kdes8.cpp`, `drivers/power/binary/bpower.cpp`; in `memmodel/epoc/flexible/mmu/`: `mm.cpp`, `mmu.cpp`, `mslaballoc.h` | 3.21 to 3.28 | A descriptor's fields by name; whole addresses; page table entries compared without their permission bits; objects aligned to 8 bytes; a larger supervisor stack |
 | `memmodel/epoc/`: `pcodeseg`, `pglobals` and `putils.cpp`, `mmubase/ramalloc.cpp`; `flexible/`: `mchunk`, `mcodeseg`, `minit`, `mprocess` and `mshbuf.cpp`; `include/memmodel/epoc/mmubase/mmubase.h` | 3.14 | The same; a paged program's relocations are 8 bytes |
 | `memmodel/epoc/flexible/mmu/`: `maddrcont`, `maddressspace`, `mcodepaging`, `mdatapaging`, `mm`, `mmapping`, `mmu`, `mpagearray`, `mpager`, `mpdalloc`, `mptalloc`, `mrom`, `mslaballoc` and `mvalloc.cpp`, `mm.h`, `mmu.h` | 3.15 | The same; page table entries have flags above the address; level 1 tables; 64-byte page information (ADR 0034) |
 | `kernel/sutils.cpp` | 3.6b | `Kern::AppendFormat` prints whole addresses |
@@ -133,6 +135,7 @@ New files, by Noon OS:
 | `nkern/aarch64/ncthrd.cpp`, `ncthrd.S` | 1.5a, 2.5, 2.6 | Thread creation and exit |
 | `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4 to 2.7, 3.4b | First setup, `SetIrqHandler`, `BTrace::Out`, `BTrace::OutX`, `BTrace::OutBig`, `NKern::FastCounter`, idle |
 | `nkern/aarch64/ncsched.cpp`, `ncsched.S` | 1.5a, 2.1, 2.4, 2.6, 2.7 | Interrupts off and on, kernel lock, start and end of an interrupt, thread switch (ADR 0021) |
-| `nkern/aarch64/vectors.S` | 2.2, 2.4, 2.7 | Exception vectors (ADR 0017), interrupt entry (ADR 0019) |
+| `nkern/aarch64/vectors.S`, `vectors.cpp` | 2.2, 2.4, 2.7, 3.22 | Exception vectors (ADR 0017), interrupt entry (ADR 0019), exceptions of threads |
+| `kernel/aarch64/entry.inl`, `v_entry.cpp`, `x_entry.cpp`, `d_entry.cpp`, `l_entry.cpp` | 3.16, 3.18 | Entry points of the variant, extensions, drivers and kernel libraries |
 | `common/aarch64/atomics.cpp` | 1.5a, 2.1, 3.2, 3.4, 3.4b | Atomic and bit functions |
 | `../../kerneltest/e32test/nkernsa/aarch64/aarch64utils.cpp` | 3.4b to 3.4d | What the nanokernel tests need from the processor |

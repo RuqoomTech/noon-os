@@ -87,6 +87,16 @@ match = "minor"
 profiles = ["local"]
 source = "LLVM"
 
+# Makes C++ names readable in the full kernel's reports, also for run.py.
+[tools.llvm-cxxfilt]
+command = "llvm-cxxfilt"
+windows_path = 'D:\Work\noon-tools\llvm\LLVM\bin\llvm-cxxfilt.exe'
+args = ["--version"]
+expect = "23.1.7"
+match = "minor"
+profiles = ["local"]
+source = "LLVM"
+
 [tools.clang-tidy]
 command = "clang-tidy"
 windows_path = 'D:\Work\noon-tools\llvm\LLVM\bin\clang-tidy.exe'

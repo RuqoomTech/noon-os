@@ -12,8 +12,10 @@ namespace {
 // The distributor decides which interrupts are on.
 constexpr uintptr_t kDistributor = virt::kInterruptAddress;
 constexpr uintptr_t kDistControl = 0x000;       // GICD_CTLR
-constexpr uintptr_t kDistEnable = 0x100;        // GICD_ISENABLER0: write 1 to switch on
-constexpr uintptr_t kDistDisable = 0x180;       // GICD_ICENABLER0: write 1 to switch off
+constexpr uintptr_t kDistEnable = 0x100;        // GICD_ISENABLERn: write 1 to switch on
+constexpr uintptr_t kDistDisable = 0x180;       // GICD_ICENABLERn: write 1 to switch off
+constexpr uintptr_t kDistClear = 0x280;         // GICD_ICPENDRn: write 1 to forget
+constexpr uintptr_t kDistTargets = 0x800;       // GICD_ITARGETSRn: a byte for each interrupt
 
 // The CPU interface hands them to the core.
 constexpr uintptr_t kCpuInterface = virt::kInterruptAddress + 0x10000;
@@ -37,17 +39,24 @@ namespace virt {
 
 // Priorities stay at their start value, 0, the most urgent: no interrupt interrupts another.
 void InterruptInit() {
+    for (unsigned id = 32; id < kInterruptCount; id += 4) {
+        Register(kDistributor, kDistTargets + id) = 0x01010101;     // devices interrupt core 0
+    }
     Register(kCpuInterface, kCpuPriorityMask) = kAllowAll;
     Register(kCpuInterface, kCpuControl) = kEnableGroup0;
     Register(kDistributor, kDistControl) = kEnableGroup0;
 }
 
 void InterruptEnable(unsigned id) {
-    Register(kDistributor, kDistEnable) = 1u << id;
+    Register(kDistributor, kDistEnable + id / 32 * 4) = 1u << id % 32;
 }
 
 void InterruptDisable(unsigned id) {
-    Register(kDistributor, kDistDisable) = 1u << id;
+    Register(kDistributor, kDistDisable + id / 32 * 4) = 1u << id % 32;
+}
+
+void InterruptClear(unsigned id) {
+    Register(kDistributor, kDistClear + id / 32 * 4) = 1u << id % 32;
 }
 
 unsigned InterruptAcknowledge() {

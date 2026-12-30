@@ -118,70 +118,29 @@ Check: the same calls, numbers and flags as `genexec.pl` gives.
 **3.10 Build the full kernel's file list.** Done: the generator reads `ekern.mmp`, `kc_exe.mmp`
 and `memmodel.mmp`, with the flexible memory model. The ordinary build compiles every file.
 
-**3.11 to 3.15 `common/`, `klib/`, `kernel/` and the memory model compile.** Done: release and debug,
-with the AArch64 files that Symbian has for ARM and x86 ([ADR 0034](decisions/0034-the-kernel-on-aarch64.md)).
-Collation, the sorting of text by a country's rules, is still to do in user code:
-`euser/unicode/collate.cpp` has 4 warnings.
+**3.11 to 3.15 `common/`, `klib/`, `kernel/` and the memory model compile.** Done: release and
+debug, with the AArch64 files that Symbian has for ARM and x86 ([ADR
+0034](decisions/0034-the-kernel-on-aarch64.md)). Collation, the sorting of text by a country's
+rules, is still to do in user code: `euser/unicode/collate.cpp` has 4 warnings.
 
-**3.16 Link it with stubs.** The full kernel links, and a new page lists every stub in the
-order the kernel should reach them, with its x86 and ARM version. It includes nanokernel
-functions that Phase 2 did not need ("Later" in `nanokernel-map.md`).
-Check: CI compares the list with the image, as it does for the nanokernel.
+**3.16 Link it.** Done: the full kernel links with nothing missing, so it needs no list of stubs.
 
 ## Stage D — The ROM
 
-**3.17 ROM builder: one program.** Python reads the linked kernel and writes a ROM image with
-its header. Decide first whether to update Symbian's own `romkiteka2` instead (ADR 0027).
-Check: tests on the PC read every field back.
+**3.17 to 3.19 The ROM builder.** Done: `symbian/buildtools/rom/rombuild.py`, in Python, reads
+Symbian's `.oby` format ([ADR 0035](decisions/0035-the-rom-and-the-start-up.md)).
 
-**3.18 Build DLLs.** The generator links kernel extensions and DLLs, with exported functions.
-Check: a small DLL shows the exports and imports it should.
+**3.20 Start-up.** Done: the bootstrap, `symbian/qemu/baseport/virt/boot/`.
 
-**3.19 ROM builder: several programs.** It places each file, connects imports to exports and
-fills in the kernel's data area, the list of extensions and the file list.
-Check: tests on the PC; a missing function stops the build and is named.
-
-**3.20 Start-up.** Our bootstrap finds the memory, builds the kernel's page tables, fills in
-the super page and enters the kernel in the ROM.
-Check: `run.py kernel` reaches `KernelMain`.
-
-**3.21 The board library.** `virt`'s version of Symbian's `Asic` class: serial output,
-interrupts and tick, moved from Phase 2's code. Guides: `bsptemplate/` and Symbian's own QEMU
-board, `syborg`. `KPrintf` becomes real, so the last nanokernel stub goes. `Kern::Printf`
-also needs some of the tracing functions that Phase 2 left out.
-Check: `Kern::Printf` prints from the full kernel.
+**3.21 The board library.** Done: `variant/`, with serial output, interrupts, clock and power.
+`Kern::Printf` prints. `KPrintf` stays a stub in the programs without the full kernel.
 
 ## Stage E — The kernel boots
 
-In the order of `K::InitialiseMicrokernel` and `K::Init3` (`kernel/sinit.cpp`).
-
-**3.22 Kernel faults.** `Kern::Fault` and exceptions print what went wrong, then power off.
-It comes first because every later task needs it.
-Check: a deliberate fault and a bad access name the cause.
-
-**3.23 Page-table code.** The AArch64 version of `xmmu.cpp`: entries, permissions, and
-clearing the caches of old translations.
-Check: self-test maps, changes and unmaps pages, and reads the result back from the
-processor.
-
-**3.24 First set-up.** `M::Init1`, `A::Init1`, the first kernel heap, thread and process.
-Check: the kernel gets to `M::Init2`.
-
-**3.25 Memory allocation.** `M::Init2` and what it needs from the memory model: free pages,
-page tables, kernel heap growth.
-Check: the kernel heap grows and shrinks, and no page is lost.
-
-**3.26 The supervisor thread.** The rest of `K::InitialiseMicrokernel`. Every thread now
-belongs to a process, so the thread switch calls the memory model's `DoProcessSwitch`. Today
-it stops the system there.
-Check: the supervisor thread runs.
-
-**3.27 Kernel services.** `K::Init3`: timers, DFC threads, properties, the event queue and
-random numbers.
-Check: a kernel timer fires on time.
-
-**3.28 Extensions.** The kernel finds and starts extensions from the ROM.
-Check: a small extension prints, and the kernel then idles.
+**3.22 to 3.28 From the first fault message to the idle kernel.** Done, together, because each
+needed the next one to be seen working. `run.py kernel` shows the whole start-up, `run.py
+kerneltest` checks what each of these tasks asked for, and `run.py kernelcrash` crashes the
+kernel in five ways and checks the reports.
 
 ## Stage F — User mode
 

@@ -112,14 +112,6 @@ void TClientRequest::CallbackFunc(TAny*, TUserModeCallbackReason) {
     ++completed;
 }
 
-// One thread, so this need not be atomic.
-extern "C" TUint8 __e32_atomic_add_ord8(volatile TAny* address, TUint8 value) {
-    volatile TUint8& byte = *static_cast<volatile TUint8*>(address);
-    const TUint8 old = byte;
-    byte = static_cast<TUint8>(old + value);
-    return old;
-}
-
 // sipc.cpp refers to these where it frees a message, which no test does.
 [[noreturn]] static void NotHere(TInt line) {
     heap::Stop("messages.cpp has no such function", line);

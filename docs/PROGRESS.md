@@ -13,7 +13,8 @@ Symbian's own nanokernel tests run in QEMU, all that apply to one core.
 Messages between programs can carry 64-bit pointers. Symbian's text classes run as user code,
 and text formatting reads its arguments the 64-bit way.
 The kernel's heap works in 64-bit.
-Next: task 3.16, link the full kernel, and then straight on.
+**The full kernel starts in QEMU, from its ROM to its idle loop**: `run.py kernel`.
+Next: task 3.29, user mode, and then straight on.
 
 ## Phase 3 tasks
 
@@ -35,6 +36,9 @@ Next: task 3.16, link the full kernel, and then straight on.
 | 3.9 | System call list | Done | `genexec.py`; [ADR 0033](decisions/0033-rom-format-and-system-calls.md); [log/phase-3.md](log/phase-3.md) |
 | 3.10 | The full kernel's file list | Done | [log/phase-3.md](log/phase-3.md) |
 | 3.11 to 3.15 | The full kernel compiles | Done | [ADR 0034](decisions/0034-the-kernel-on-aarch64.md); [log/phase-3.md](log/phase-3.md) |
+| 3.16 | The full kernel links | Done | No stubs; [log/phase-3.md](log/phase-3.md) |
+| 3.17 to 3.21 | ROM builder, bootstrap, board library | Done | [ADR 0035](decisions/0035-the-rom-and-the-start-up.md); [log/phase-3.md](log/phase-3.md) |
+| 3.22 to 3.28 | The full kernel starts and idles | Done | `run.py kernel`, `kerneltest`, `kernelcrash`; [log/phase-3.md](log/phase-3.md) |
 
 ## Phase 2 gate review
 

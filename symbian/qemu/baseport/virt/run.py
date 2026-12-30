@@ -4,6 +4,10 @@
 The program must print what is expected and then power the machine off in time.
 
 Usage, from anywhere:
+    py -3 symbian/qemu/baseport/virt/run.py kernel           # the full kernel starts, step by step
+    py -3 symbian/qemu/baseport/virt/run.py kerneltest       # checks inside the full kernel
+    py -3 symbian/qemu/baseport/virt/run.py kernelcrash      # crashes it on purpose
+The nanokernel alone:
     py -3 symbian/qemu/baseport/virt/run.py                  # the demo: two threads take turns
     py -3 symbian/qemu/baseport/virt/run.py --debug          # its debug build
     py -3 symbian/qemu/baseport/virt/run.py selftest         # checks of single functions
@@ -23,14 +27,16 @@ import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 MAP = REPO / "docs/research/nanokernel-map.md"
-sys.path.insert(0, str(REPO / "symbian/buildtools/sbsv3"))
+sys.path[:0] = [str(REPO / "symbian/buildtools/sbsv3"), str(REPO / "symbian/buildtools/rom")]
 
 import generate  # noqa: E402
+import rombuild  # noqa: E402
 
 # ADR 0010: a versioned machine keeps the addresses fixed when QEMU is upgraded.
 QEMU_ARGS = ["-machine", "virt-11.1", "-cpu", "cortex-a55", "-smp", "1", "-m", "128M"]
@@ -64,20 +70,38 @@ CASES = [
 ]
 
 
+# The same for the full kernel: name, what the report must say, and a function that must be among
+# the calls that led to the crash. The same order as in kerneltest/crash.cpp.
+KERNEL_CASES = [
+    ("CrashKernelFault", ["FAULT: Test 0x0000002a (42)"], "CrashKernelFault()"),
+    ("CrashKernelLocked", ["Esr=96000046 Far=50000000", "FAULT: Exception"], "CrashKernelLocked()"),
+    ("CrashKernelStack", ["Esr=96000047", "FAULT: Exception"], "Deeper(int)"),
+    ("CrashKernelInterrupt", ["Esr=96000046 Far=50000000", "FAULT: Exception"], "InterruptHandler(void*)"),
+    ("CrashKernelThread", ["Esr=96000046 Far=50000000", "FAULT: Exception"], "CrashKernelThread()"),
+]
+
+# Programs that are a ROM, which rom/<name>.oby describes.
+ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest"}
+IDLE = "Null calling Idle()"  # the kernel's last step, in the debug build
+
+
 def image(program: str, debug: bool) -> Path:
-    return REPO / "out" / ("virt-debug" if debug else "virt") / f"_virt_{program}.elf"
+    out = REPO / "out" / ("virt-debug" if debug else "virt")
+    return out / "rom" / f"{ROMS[program]}.elf" if program in ROMS else out / f"_virt_{program}.elf"
 
 
 def build(elf: Path, debug: bool) -> bool:
     ninja = generate.find_tools(["ninja"])["ninja"]
-    out = elf.parent.relative_to(REPO).as_posix()
+    out = (elf.parent.parent if elf.parent.name == "rom" else elf.parent).relative_to(REPO).as_posix()
     commands = ([sys.executable, "symbian/buildtools/sbsv3/generate.py", *(["--debug"] if debug else [])],
-                [str(ninja), "--quiet", "-f", f"{out}/build.ninja", f"{out}/{elf.name}"])
+                [str(ninja), "--quiet", "-f", f"{out}/build.ninja", elf.relative_to(REPO).as_posix()])
     return all(subprocess.run(command, cwd=REPO).returncode == 0 for command in commands)
 
 
-def run_qemu(elf: Path, timeout: float, case: int | None = None, more: list[str] | None = None) -> tuple[str, str | None]:
-    """Return the serial output and, if QEMU did not end cleanly, the reason."""
+def run_qemu(elf: Path, timeout: float, case: int | None = None, more: list[str] | None = None,
+             until: str | None = None) -> tuple[str, str | None]:
+    """Return the serial output and, if QEMU did not end cleanly, the reason. A program that never
+    ends is stopped one second after it has printed "until"."""
     qemu = generate.find_tools(["qemu-system-aarch64"])["qemu-system-aarch64"]
     # The serial port goes to a file, so its output survives a timeout. The name is
     # relative because QEMU treats some characters in paths specially.
@@ -92,14 +116,26 @@ def run_qemu(elf: Path, timeout: float, case: int | None = None, more: list[str]
     if case is not None:  # QEMU writes the number into memory before the program starts
         command += ["-device", f"loader,addr={CASE_ADDRESS:#x},data={case},data-len=4"]
     problem = None
-    try:
-        code = subprocess.run(command, cwd=elf.parent, stdin=subprocess.DEVNULL, timeout=timeout).returncode
-        if code != 0:
-            problem = f"QEMU exited with code {code}"
-    except subprocess.TimeoutExpired:
-        problem = f"the program did not power off within {timeout:g} seconds"
-    text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
-    return text, problem
+    def printed() -> str:
+        return log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+
+    with subprocess.Popen(command, cwd=elf.parent, stdin=subprocess.DEVNULL) as qemu_process:
+        try:
+            if until:
+                end = time.monotonic() + timeout
+                while qemu_process.poll() is None and time.monotonic() < end and until not in printed():
+                    time.sleep(0.05)
+                timeout = 1 if until in printed() else 0
+            code = qemu_process.wait(timeout)
+            if code != 0:
+                problem = f"QEMU exited with code {code}"
+        except subprocess.TimeoutExpired:
+            if not until or until not in printed():
+                problem = f"the program did not {'say it was ready' if until else 'power off'} in time"
+        finally:
+            if qemu_process.poll() is None:
+                qemu_process.kill()
+    return printed(), problem
 
 
 # --- Exceptions ----------------------------------------------------------------------
@@ -119,7 +155,23 @@ def places(elf: Path, text: str) -> dict[str, str]:
     return found
 
 
+def name_addresses(elf: Path, text: str) -> str:
+    """Adds the function to each address of a program in the ROM."""
+    symbols = rombuild.symbols_at(elf.with_suffix(""))
+    demangler = generate.find_tools(["llvm-cxxfilt"])["llvm-cxxfilt"]
+
+    def name(match: re.Match[str]) -> str:
+        found = rombuild.function_at(symbols, int(match[0], 16))
+        return f"{match[0]}  {found[0]}, {found[1].removeprefix('sys.bin.')}" if found else match[0]
+
+    named = re.sub(r"(?:0x)?ffffffff[0-9a-f]{8}\b", name, text)
+    return subprocess.run([str(demangler)], input=named, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+
 def show(elf: Path, text: str) -> None:
+    if elf.parent.name == "rom":
+        print("".join(f"  {line}\n" for line in name_addresses(elf, text).split("\n") if line.strip()), end="")
+        return
     where = places(elf, text)
     for line in text.splitlines() or ["(nothing)"]:
         note = where.get(line.split()[0]) if line.startswith("  ") else None
@@ -137,6 +189,23 @@ def run_crashes(elf: Path, timeout: float, show_all: bool) -> int:
         if not problem and f"{name}(" not in where:
             problem = f"{register} is not in {name}: {where or 'unknown'}"
         print(f"{'FAIL' if problem else 'PASS'}  {name}" + (f": {problem}" if problem else f"  {where}"))
+        if problem or show_all:
+            show(elf, text)
+        failed += bool(problem)
+    return failed
+
+
+def run_kernel_crashes(elf: Path, timeout: float, show_all: bool) -> int:
+    failed = 0
+    for number, (name, expected, function) in enumerate(KERNEL_CASES):
+        text, problem = run_qemu(elf, timeout, more=["-fw_cfg", f"name=opt/noon/crash,string={number}"])
+        missing = [part for part in expected if part not in text]
+        calls = name_addresses(elf, text.partition("Calls:")[2])
+        if not problem and missing:
+            problem = f"the report does not say: {'; '.join(missing)}"
+        if not problem and f"::{function}" not in calls:
+            problem = f"{function} is not among the calls"
+        print(f"{'FAIL' if problem else 'PASS'}  {name}" + (f": {problem}" if problem else ""))
         if problem or show_all:
             show(elf, text)
         failed += bool(problem)
@@ -184,6 +253,11 @@ def check_output(program: str, text: str) -> str | None:
     lines = text.splitlines()
     if program == "hello":
         return None if "Noon" in lines else '"Noon" was not printed'
+    if program == "kernel":
+        return "the kernel stopped" if "FAULT" in text or IDLE not in text else None
+    if program == "kerneltest":
+        passed = lines and re.fullmatch(r"Kernel test: [1-9]\d* checks, 0 failed", lines[-1].strip())
+        return None if passed else "a check failed, or the kernel stopped"
     if lines[:1] != ["Noon nanokernel"]:
         return '"Noon nanokernel" was not printed first'
     if program == "selftest":
@@ -247,15 +321,18 @@ def check_demo(lines: list[str]) -> str | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("program", nargs="?", choices=["nanokernel", "selftest", "nktest", "crash", "hello"], default="nanokernel")
+    parser.add_argument("program", nargs="?", default="nanokernel",
+                        choices=["nanokernel", "selftest", "nktest", "crash", "hello", *ROMS])
     parser.add_argument("--debug", action="store_true", help="the debug build")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
     parser.add_argument("--check-map", action="store_true", help="compare the stubs with the map")
-    parser.add_argument("--show", action="store_true", help="with crash and nktest: print everything")
+    parser.add_argument("--show", action="store_true", help="print everything")
     parser.add_argument("--timeout", type=float, help="seconds (default: 10, nktest: 120)")
     args = parser.parse_args()
     timeout = args.timeout or TIMEOUTS.get(args.program, 10)
 
+    # Only the debug build of the kernel prints the steps of its start-up.
+    args.debug = args.debug or args.program == "kernel"
     elf = image(args.program, args.debug)
     if args.stubs or args.check_map:
         if not elf.is_file():
@@ -271,12 +348,17 @@ def main() -> int:
             sys.exit("FAIL: build failed")
         if args.program == "crash":
             return 1 if run_crashes(elf, timeout, args.show) else 0
-        text, problem = run_qemu(elf, timeout, more=NKTEST_ARGS if args.program == "nktest" else None)
+        if args.program == "kernelcrash":
+            return 1 if run_kernel_crashes(elf, timeout, args.show) else 0
+        text, problem = run_qemu(elf, timeout, more=NKTEST_ARGS if args.program == "nktest" else None,
+                                 until=IDLE if args.program == "kernel" else None)
         problem = problem or check_output(args.program, text)
         print("Serial output:")
         if args.program == "nktest" and not problem and not args.show:
             lines = [line.removeprefix("0:NKTEST: ") for line in text.splitlines()]
             text = "\n".join([*(line for line in lines if line in NKTEST_PARTS), lines[-1]])
+        if args.program == "kernel" and not problem and not args.show:  # it lists every page
+            text = "\n".join(line for line in text.splitlines() if not re.match(r"Addr: |\s*$", line))
         show(elf, text)
         if not problem:
             print("PASS")

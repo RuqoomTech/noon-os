@@ -239,17 +239,17 @@ EXPORT_C const TUint8* Kern::KUDesInfo(const TDesC8& aSrc, TInt& aLength, TInt& 
 	aLength=typelen&KMaskDesLength;
 	aMaxLength=-1;	// if descriptor not writeable
 	const TUint8* p=NULL;
-	const TAny** pA=(const TAny**)&aSrc;
+	const TAny* pA=&aSrc;	// NOON: not every field is as wide as a pointer, so this uses the structures of u32std.h
 	switch(type)
 		{
-		case EBufC: p=(const TUint8*)(pA+1); return p;
-		case EPtrC: kumemget32(&p,pA+1,sizeof(TAny*)); return p;
-		case EPtr: kumemget32(&p,pA+2,sizeof(TAny*)); break;
-		case EBuf: p=(const TUint8*)(pA+2); break;
-		case EBufCPtr: kumemget32(&p,pA+2,sizeof(TAny*)); p+=sizeof(TDesC8); break;
+		case EBufC: p=((const SBufC8*)pA)->buf; return p;	// NOON:
+		case EPtrC: kumemget32(&p,&((const SPtrC8*)pA)->ptr,sizeof(TAny*)); return p;	// NOON:
+		case EPtr: kumemget32(&p,&((const SPtr8*)pA)->ptr,sizeof(TAny*)); break;	// NOON:
+		case EBuf: p=((const SBuf8*)pA)->buf; break;	// NOON:
+		case EBufCPtr: kumemget32(&p,&((const SBufCPtr8*)pA)->ptr,sizeof(TAny*)); p+=sizeof(TDesC8); break;	// NOON:
 		default: K::PanicKernExec(EKUDesInfoInvalidType);
 		}
-	kumemget32(&aMaxLength,pA+1,sizeof(TInt));
+	kumemget32(&aMaxLength,&((const SBuf8*)pA)->maxLength,sizeof(TInt));	// NOON:
 	return p;
 	}
 

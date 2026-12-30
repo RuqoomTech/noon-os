@@ -13,11 +13,9 @@
 
 #include <aarch64_mem.h>
 
-extern "C" void KernelMain();
+#include "entry.inl"
 
-typedef void (*TConstructor)();
-extern "C" const TConstructor __init_array_start[];		// the linker makes these two
-extern "C" const TConstructor __init_array_end[];
+extern "C" void KernelMain();
 
 /**
 The main startup program
@@ -30,19 +28,12 @@ The main startup program
 extern "C" void _E32Startup_Body(TLinAddr aRomHeader, TLinAddr aSuperPage)
 	{
 	PP::InitSuperPageFromRom(aRomHeader, aSuperPage);
-	for (const TConstructor* f=__init_array_start; f<__init_array_end; ++f)
-		(*f)();
+	constructStatics();
 	KernelMain();
 	}
 
 /** Gets called for any unreplaced pure virtual methods. */
-extern "C" void __cxa_pure_virtual()
+extern "C" EXPORT_C void __cxa_pure_virtual()
 	{
 	KL::Panic(KL::EPureCall);
-	}
-
-/** The kernel never exits, so nothing has to be destroyed then. */
-extern "C" int atexit(void (*)())
-	{
-	return 0;
 	}

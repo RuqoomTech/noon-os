@@ -5,6 +5,7 @@ The tests on the real nanokernel compare what is read with docs/research/nanoker
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -82,7 +83,9 @@ class NanokernelTest(unittest.TestCase):
         self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
                                                              "_virt_text.lib", "_virt_selftest.elf", "_virt_crash.elf",
                                                              "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf",
-                                                             "_virt_kc_exe.lib", "_virt_ekern.exe"])
+                                                             "_virt_kc_exe.lib", "_virt_ekern.exe", "evar.lib",
+                                                             "eext.lib", "edev.lib", "ekll.lib", "_virt_boot.bin",
+                                                             "_virt_ecust.dll", "_virt_power.dll", "_virt_kerneltest.dll"])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [s for lib in plan.libs for s in lib.sources])
@@ -95,11 +98,10 @@ class NanokernelTest(unittest.TestCase):
                                  cwd=REPO, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         for lib in plan.libs:
-            if lib.targettype in generate.ROM_TYPES:
-                self.assertIn(f"{Path(lib.path).stem}: phony", run.stdout)  # only its objects, until task 3.16
-                continue
-            rule = "ar" if lib.targettype in generate.LIBRARY_TYPES else "ld"
+            rule = ("join" if lib.targettype in generate.ROM_TYPES
+                    else "ar" if lib.targettype in generate.LIBRARY_TYPES else "ld")
             self.assertIn(f"out/test/{lib.target}: {rule}", run.stdout)
+        self.assertIn("out/test/rom/kernel.elf: rom", run.stdout)
 
     def test_only_our_own_code_is_cpp17(self) -> None:
         text = generate.ninja_text(generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES), TOOLS)
@@ -231,6 +233,29 @@ class SmallTreeTest(unittest.TestCase):
         self.assertEqual(text.count("-mgeneral-regs-only"), 1)  # not in the rules, which serve both
         self.assertIn("build out/b/u.lib: ar out/b/obj/u/board/u.cpp.o\n", text)
 
+    def test_programs_for_a_rom(self) -> None:
+        self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\n../kern/eext\next\n")
+        self.write("board/ext.mmp", "TARGET ext.dll\nTARGETTYPE kext\nSOURCE main.cpp\nLIBRARY ekern.lib\n"
+                                    "STATICLIBRARY x.lib\nDEFFILE ../~/ext.def\nUID 0x1000008d 5\nCAPABILITY all\n")
+        self.write("board/main.cpp", "")
+        self.write("kern/eext.mmp", "TARGET other.lib\nTARGETTYPE klib\nSOURCE a.cpp\n")
+        self.fails("board/ext.mmp: no .mmp makes eext.lib")
+        self.write("kern/eext.mmp", "TARGET eext.lib\nTARGETTYPE klib\nSOURCE a.cpp\n")
+        self.write("eabi/extu.def", "")
+        for name in ("a.oby", "b.iby", "notes.txt"):
+            self.write(f"board/rom/{name}", "")
+        plan = self.plan()
+        text = generate.ninja_text(plan, TOOLS)
+        self.assertIn("ld.lld --fatal-warnings -r -o $out $in --whole-archive $first --no-whole-archive $libs\n", text)
+        self.assertIn("build out/b/ext.dll: join out/b/obj/ext/board/main.cpp.o | out/b/eext.lib out/b/x.lib\n"
+                      "  first = out/b/eext.lib\n  libs = out/b/x.lib\n", text)
+        self.assertRegex(text, r"\nbuild out/b/rom/a\.elf: rom board/rom/a\.oby \| out/b/programs\.json "
+                               r"(?:\S+\.py \$\n +){2}board/rom/b\.iby \$\n +out/b/ext\.dll\n")
+        self.assertIn("\nbuild all: phony out/b/x.lib out/b/eext.lib out/b/ext.dll out/b/rom/a.elf\n", text)
+        self.assertEqual(json.loads(generate.programs_json(self.root, plan)), {"ext.dll": {
+            "type": "kext", "libraries": ["ekern.lib"], "def": "eabi/extu.def", "uid": ["0x1000008d", "5"],
+            "capability": ["all"]}})
+
     def test_link_errors(self) -> None:
         self.add_program("STATICLIBRARY y.lib")
         self.fails("board/p.mmp: no .mmp makes y.lib")
@@ -253,8 +278,8 @@ class SmallTreeTest(unittest.TestCase):
         self.assertIn("\nbuild ready: phony out/b/obj/x/kern/a.cpp.o\n", generate.ninja_text(plan, TOOLS))
 
     def test_errors(self) -> None:
-        self.write("kern/x.mmp", "TARGET x.dll\nTARGETTYPE kdll\nSOURCE a.cpp\n")
-        self.fails("unsupported TARGETTYPE kdll")
+        self.write("kern/x.mmp", "TARGET x.dll\nTARGETTYPE fsy\nSOURCE a.cpp\n")
+        self.fails("unsupported TARGETTYPE fsy")
         self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cia\n")
         self.fails("no rule to compile kern/a.cia")
         self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\n")

@@ -127,7 +127,9 @@ class RSlabAllocator : public RSlabAllocatorBase
 public:
 	enum
 		{
-		EObjectSize = sizeof(T)>sizeof(SDblQueLink) ? sizeof(T) : sizeof(SDblQueLink),
+		// NOON: a free object holds two pointers, so its address must be a multiple of 8. T itself
+		// may only need 4.
+		EObjectSize = ((sizeof(T)>sizeof(SDblQueLink) ? sizeof(T) : sizeof(SDblQueLink))+sizeof(TAny*)-1)&~(sizeof(TAny*)-1),
 		EObjectsPerSlab = (KPageSize-sizeof(TSlabHeader))/EObjectSize,
 		EMaxSlabs = (N+EObjectsPerSlab-1)/EObjectsPerSlab
 		};
@@ -175,7 +177,9 @@ class RStaticSlabAllocator : public RSlabAllocatorBase
 public:
 	enum
 		{
-		EObjectSize = sizeof(T)>sizeof(SDblQueLink) ? sizeof(T) : sizeof(SDblQueLink),
+		// NOON: a free object holds two pointers, so its address must be a multiple of 8. T itself
+		// may only need 4.
+		EObjectSize = ((sizeof(T)>sizeof(SDblQueLink) ? sizeof(T) : sizeof(SDblQueLink))+sizeof(TAny*)-1)&~(sizeof(TAny*)-1),
 		EObjectsPerSlab = (KPageSize-sizeof(TSlabHeader))/EObjectSize,
 		EMaxSlabs = (E-B)/KPageSize
 		};

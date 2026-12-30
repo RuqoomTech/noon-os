@@ -15,8 +15,13 @@
 // 
 //
 
+#ifdef __KERNEL_MODE__	// NOON: in ekern.exe, which exports them
+#include <kernel/kernel.h>	// NOON:
+#define User	Kern	// NOON: the kernel's heap
+#else	// NOON:
 #include <e32std.h>
 #include <e32std_private.h>
+#endif	// NOON:
 
 EXPORT_C void operator delete(TAny *aPtr) __NO_THROW
 	{
@@ -30,6 +35,7 @@ EXPORT_C void operator delete[](TAny * aPtr) __NO_THROW
     User::Free(aPtr);
     }
 
+#ifndef __KERNEL_MODE__	// NOON: kernel code has no std::nothrow
 EXPORT_C void operator delete(TAny *aPtr, const std::nothrow_t& aNoThrow) __NO_THROW
 	{
 	(void)aNoThrow;
@@ -41,3 +47,4 @@ EXPORT_C void operator delete[](TAny * aPtr, const std::nothrow_t& aNoThrow) __N
 	(void)aNoThrow;
 	User::Free(aPtr);
 	}
+#endif	// NOON:

@@ -8,7 +8,7 @@
 // Description:
 // e32\nkern\aarch64\ncsched.cpp
 // Noon OS file, not Symbian's: the thread switch, interrupts off and on, and the kernel
-// lock. The thread switch is still a stub.
+// lock.
 //
 
 #define __INCLUDE_NTHREADBASE_DEFINES__
@@ -78,13 +78,14 @@ extern "C" TLinAddr __AArch64Reschedule(TLinAddr aSavedSP)
 		NKern::EnableAllInterrupts();
 
 		NThreadBase* t = SelectThread(s);
-		__NK_ASSERT_ALWAYS(!(t->i_ThrdAttr & KThreadAttAddressSpace));	// not before Phase 3
 #ifdef BTRACE_CPU_USAGE
 		if (s.iCpuUsageFilter)
 			s.iBTraceHandler(BTRACE_HEADER_C(4,BTrace::ECpuUsage,BTrace::ENewThreadContext),
 				0,BTRACE_WORD(t),0,0,0,0,0);
 #endif
 		s.iCurrentThread = t;
+		if (t->i_ThrdAttr & KThreadAttAddressSpace)
+			((void (*)())s.iProcessHandler)();		// it looks at iCurrentThread
 		}
 	s.iKernCSLocked = 0;
 	return s.iCurrentThread->iSavedSP;

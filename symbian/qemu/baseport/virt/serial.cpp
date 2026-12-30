@@ -10,7 +10,11 @@
 namespace {
 
 // PL011 serial port.
+#ifdef __BOOTSTRAP__
+constexpr uintptr_t kUartBase = virt::kSerialPhysical;     // the MMU is still off
+#else
 constexpr uintptr_t kUartBase = virt::kSerialAddress;
+#endif
 constexpr uintptr_t kUartData = 0x000;          // UARTDR
 constexpr uintptr_t kUartFlags = 0x018;         // UARTFR
 constexpr uintptr_t kUartLineControl = 0x02C;   // UARTLCR_H
@@ -23,11 +27,24 @@ constexpr uint32_t kLine8Bits = 3u << 5;
 constexpr uint32_t kControlEnable = 1u << 0;
 constexpr uint32_t kControlTxEnable = 1u << 8;
 
-// PSCI function that switches the machine off.
+// PSCI functions that switch the machine off, and off and on again.
 constexpr uint32_t kPsciSystemOff = 0x84000008;
+constexpr uint32_t kPsciSystemReset = 0x84000009;
 
 volatile uint32_t& UartRegister(uintptr_t offset) {
     return *reinterpret_cast<volatile uint32_t*>(kUartBase + offset);
+}
+
+[[noreturn]] void CallPsci(uint64_t function) {
+    while (UartRegister(kUartFlags) & kFlagBusy) {
+    }
+    register uint64_t x0 asm("x0") = function;
+    asm volatile("hvc #0" : "+r"(x0) : :
+                 "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11",
+                 "x12", "x13", "x14", "x15", "x16", "x17", "memory");
+    for (;;) {                                  // it failed: run.py reports a timeout
+        asm volatile("wfe");
+    }
 }
 
 }  // namespace
@@ -68,15 +85,11 @@ void PrintHex(unsigned long number) {
 }
 
 void PowerOff() {
-    while (UartRegister(kUartFlags) & kFlagBusy) {
-    }
-    register uint64_t x0 asm("x0") = kPsciSystemOff;
-    asm volatile("hvc #0" : "+r"(x0) : :
-                 "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11",
-                 "x12", "x13", "x14", "x15", "x16", "x17", "memory");
-    for (;;) {                                  // it failed: run.py reports a timeout
-        asm volatile("wfe");
-    }
+    CallPsci(kPsciSystemOff);
+}
+
+void Restart() {
+    CallPsci(kPsciSystemReset);
 }
 
 }  // namespace virt

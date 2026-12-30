@@ -276,7 +276,7 @@ TInt MM::MemoryNew(DMemoryObject*& aMemory, TMemoryObjectType aType, TUint aPage
 
 	DMemoryManager* manager;
 	if(aCreateFlags&EMemoryCreateCustomManager)
-		manager = (DMemoryManager*)aType;
+		manager = (DMemoryManager*)(T_IntPtr)(TInt)aType;	// NOON: the enum has the low half of the address
 	else
 		{
 		switch(aType)

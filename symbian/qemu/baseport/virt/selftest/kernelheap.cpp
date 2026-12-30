@@ -94,7 +94,7 @@ void NKern::NotifyCrash(const TAny*, TInt reason) {
 
 extern const TInt KHeapShrinkHysRatio = RHeap::EShrinkRatioDflt;    // as in common/mem.cpp
 
-// Traces with a block of data. The nanokernel does not have this one yet (task 3.21).
+// Traces with a block of data. Only the full kernel has this one (nkern/aarch64/ncutils.cpp).
 static TUint32 traced[3];                       // header, the heap, the cell
 
 TBool BTrace::OutNX(TUint32 header, TUint32 a1, TUint32 a2, const TAny*, TInt) {

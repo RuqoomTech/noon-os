@@ -1,0 +1,9 @@
+// The kernel and the board library, and its power extension.
+
+#include "header.iby"
+
+bootbinary= _virt_boot.bin
+primary=    _virt_ekern.exe     sys\bin\ekern.exe
+kerneltrace 0x80000002           // KBOOT: the debug build prints each step of the start-up
+variant=    _virt_ecust.dll     sys\bin\ecust.dll
+extension=  _virt_power.dll     sys\bin\power.dll

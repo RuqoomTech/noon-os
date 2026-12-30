@@ -2,6 +2,31 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Tasks 3.22 to 3.28, the full kernel starts.
+  - `run.py kernel` starts the ROM and prints each step, to the idle loop. Memory model, first
+    process, supervisor thread, timers, clock and extensions all start.
+  - An exception in a kernel thread goes to Symbian's own handler, `Exc::Dispatch`, and any other
+    stops the machine with a report: registers, thread, and the calls that led there, by name.
+  - `run.py kerneltest` is an extension with checks of threads, exceptions, time, descriptors, heap,
+    chunks, physical memory and hardware. `run.py kernelcrash` has five deliberate crashes.
+  - Found by running, all 64-bit mistakes: a page's manager lost the top half of its address;
+    objects of 68 bytes got addresses that a pointer may not have; comparing page table entries
+    counted the permission bits above the address, also in the release build; `Kern::KUDesInfo`
+    looked for a descriptor's fields in the wrong places.
+  - The stacks of the kernel's first threads are 8 KB, before 4 KB: registers are twice as wide.
+  - Check: 81 checks of the full kernel pass in release and debug, with all five crashes. The
+    nanokernel programs pass as before: 33892 and 33926 checks, 15 crash cases, Symbian's tests.
+    One build tool test changed: it lists the programs by name, and there are four more.
+  - Not covered: user mode, more than one address space in use, paging, real caches.
+  - Next: task 3.29, user mode.
+- 2026-12-30 — Tasks 3.16 to 3.21, the kernel links and gets a ROM.
+  - The full kernel links with nothing missing, so the planned list of stubs is not needed.
+  - `rombuild.py` makes a ROM from Symbian's `.oby` format, and the ordinary build runs it
+    ([ADR 0035](../decisions/0035-the-rom-and-the-start-up.md)). It has 16 tests on the PC.
+  - The bootstrap maps the ROM, devices and first memory, fills in the super page and enters the
+    kernel.
+  - The board library gives the kernel its serial output, interrupts, tick, clock and power off.
+  - Not covered: user programs with variables of their own in the ROM.
 - 2026-12-30 — Tasks 3.10 to 3.15, the full kernel compiles.
   - The generator reads `ekern.mmp`, `kc_exe.mmp` and `memmodel.mmp`. All 202 source files of the
     build compile in release and debug. The ordinary build includes them, so CI fails as soon as one
@@ -69,8 +94,8 @@ Newest first. One entry per finished task: date, task, what changed, what's next
     bits, which every address of our memory map survives.
   - `lp64.py` counts 509 warnings, before 516.
   - Not covered: `%G`, which only the kernel for several cores has; the ARM and x86 builds; and
-    real numbers as decimals (Phase 4 or 5). The kernel's test uses the text classes built as user code
-    until task 3.11.
+    real numbers as decimals (Phase 4 or 5). The kernel's test uses the text classes built as user
+    code until task 3.11.
   - Next: task 3.7, the heap.
 - 2026-12-30 — Task 3.6a, Symbian's text classes as user code.
   - The build makes libraries of user code, `TARGETTYPE lib`

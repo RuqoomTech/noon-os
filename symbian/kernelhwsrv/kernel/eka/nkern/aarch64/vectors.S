@@ -12,8 +12,9 @@
 // An interrupt (IRQ) in the kernel goes to the board's handler. It follows __X86VectorIrq in
 // e32\nkern\x86\vectors.cia, by Nokia Corporation.
 //
-// For now everything else is fatal: the registers are saved and ExcFault, in the kernel or
-// the board, reports them. System calls, and interrupts in user mode, come in Phase 3.
+// Anything else is an exception. If a thread caused it, the thread's own handler gets it: in
+// the full kernel, Exc::Dispatch. If not, it is fatal: ExcFault, in the kernel or the board,
+// reports the registers.
 //
 // Sources: Arm, "Learn the architecture - AArch64 Exception Model" (102412, version 1.3),
 // section 5.1.3: table 5-4 has the offsets, and each entry holds 32 instructions. The table
@@ -107,18 +108,22 @@ __AArch64Vectors:
 	b		IrqEntry
 	VECTOR	6
 	VECTOR	7
-	.irp	index, 8, 9, 10, 11				// from user mode, 64-bit
-	VECTOR	\index
-	.endr
+	VECTOR	8								// from user mode, 64-bit
+	.balign	128
+	b		UserIrqEntry
+	VECTOR	10
+	VECTOR	11
 	.irp	index, 12, 13, 14, 15			// from user mode, 32-bit
 	VECTOR	\index
 	.endr
 	.balign	128
 	.size	__AArch64Vectors, . - __AArch64Vectors
 
-// An interrupt in the kernel. The processor has switched interrupts off.
-	.type	IrqEntry, %function
-IrqEntry:
+// An interrupt. The processor has switched interrupts off. From user mode, the stack here is
+// the thread's supervisor stack, which is empty then. The thread switch keeps SP_EL0.
+	.macro	IRQ_ENTRY name, index, user
+	.type	\name, %function
+\name:
 	SAVE_FRAME
 	adrp	x0, AArch64InterruptInfo
 	add		x0, x0, :lo12:AArch64InterruptInfo
@@ -144,12 +149,19 @@ IrqEntry:
 	sub		w3, w3, #1
 	str		w3, [x0, #IRQ_NEST_COUNT]
 	bl		__AArch64IrqPostamble			// lets a waiting thread run
+	.if		\user
+	bl		__AArch64UserModeCallbacks
+	.endif
 	RESTORE_FRAME
 	eret									// back to the interrupted instruction
 
 3:	RESTORE_FRAME
-	VECTOR	5								// what the table would do without this entry
-	.size	IrqEntry, . - IrqEntry
+	VECTOR	\index							// what the table would do without this entry
+	.size	\name, . - \name
+	.endm
+
+	IRQ_ENTRY IrqEntry, 5, 0
+	IRQ_ENTRY UserIrqEntry, 9, 1
 
 // x0 = ExcInfo, x1 = number of the entry. x1 is already saved, x0 is in TPIDR_EL1. The
 // processor has switched interrupts off.
@@ -194,13 +206,59 @@ SaveAndReport:
 	cbz		w3, 1f							// the first: report it
 	mov		x0, #0							// the report itself failed: say only that
 	cmp		w3, #1
-	b.ne	2f								// that failed too: give up
-1:	mov		x29, #0							// nobody to return to
+	b.ne	3f								// that failed too: give up
+	b		2f
+1:	mov		x19, x0							// x19 = the registers
+	mov		x29, #0							// nobody to return to
+	mov		x30, #0
+	bl		__AArch64ExcFrame				// can a thread's own handler have it?
+	cbnz	x0, HandleException
+	mov		x0, x19
+2:	mov		x29, #0
 	mov		x30, #0
 	bl		ExcFault						// ExcFault(TAny* aExcInfo) should not return
-2:	wfe
-	b		2b
+3:	wfe
+	b		3b
 	.size	SaveAndReport, . - SaveAndReport
+
+// x0 = the registers, now on the thread's supervisor stack
+	.type	HandleException, %function
+HandleException:
+	adrp	x2, ExcCount
+	str		wzr, [x2, :lo12:ExcCount]		// this one is no longer in ExcInfo
+	mov		sp, x0							// the stack goes on below them
+	// Make a frame, so that a report can say who was running
+	ldr		x29, [x0, #EXC_X(29)]
+	ldr		x30, [x0, #EXC_PC]
+	stp		x29, x30, [sp, #-16]!
+	mov		x29, sp
+	bl		__AArch64ExcDispatch
+	add		sp, sp, #16
+
+	ldp		x0, x1, [sp, #EXC_PC]			// the handler may have changed any of them
+	msr		elr_el1, x0
+	msr		spsr_el1, x1
+	ldr		x0, [sp, #EXC_SP_EL0]
+	msr		sp_el0, x0
+	ldp		x0, x1, [sp, #EXC_X(0)]
+	ldp		x2, x3, [sp, #EXC_X(2)]
+	ldp		x4, x5, [sp, #EXC_X(4)]
+	ldp		x6, x7, [sp, #EXC_X(6)]
+	ldp		x8, x9, [sp, #EXC_X(8)]
+	ldp		x10, x11, [sp, #EXC_X(10)]
+	ldp		x12, x13, [sp, #EXC_X(12)]
+	ldp		x14, x15, [sp, #EXC_X(14)]
+	ldp		x16, x17, [sp, #EXC_X(16)]
+	ldp		x18, x19, [sp, #EXC_X(18)]
+	ldp		x20, x21, [sp, #EXC_X(20)]
+	ldp		x22, x23, [sp, #EXC_X(22)]
+	ldp		x24, x25, [sp, #EXC_X(24)]
+	ldp		x26, x27, [sp, #EXC_X(26)]
+	ldp		x28, x29, [sp, #EXC_X(28)]
+	ldr		x30, [sp, #EXC_X(30)]
+	add		sp, sp, #EXC_SIZE				// where the stack was: __AArch64ExcFrame checks that
+	eret
+	.size	HandleException, . - HandleException
 
 	.bss
 	.balign	16

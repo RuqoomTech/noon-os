@@ -1,0 +1,13 @@
+// What every ROM for QEMU's virt board has in common. The format is Symbian's (ADR 0035).
+// The addresses are those of the memory map, in mmboot.h (ADR 0023).
+
+version=0.01
+time=01/01/2026 00:00:00
+
+romlinearbase=0xFFFFFFFF80000000
+romloadaddress=0x40200000               // ours: where QEMU puts the ROM
+romsize=0x10000000                      // the ROM's part of the memory map
+romalign=0x10
+kerneldataaddress=0xFFFFFFFFC8000000
+kernelheapmin=0x1000                    // the bootstrap works out the real size
+kernelheapmax=0x00FFF000

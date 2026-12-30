@@ -13,6 +13,12 @@ src:*e32cmn.inl
 src:*e32des8.h
 src:*e32des16.h
 
+# The kernel keeps hooks of different types in one table and casts each back before it calls it.
+# Only our own files (-Wextra) see this warning.
+[cast-function-type-mismatch]
+src:*kernel.h
+src:*kern_priv.h
+
 # One line of Symbian's character tables is indented as if it belonged to the "if" above it.
 [misleading-indentation]
 src:*Compare.cpp

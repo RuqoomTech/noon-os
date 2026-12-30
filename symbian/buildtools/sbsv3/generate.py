@@ -8,6 +8,11 @@ TARGETTYPE klib makes a library of kernel code, and lib one of user code. TARGET
 makes a program of kernel code, linked with the board's <board>.ld and with the whole of
 each STATICLIBRARY, so that a missing function always shows (ADR 0014).
 
+The other types run in the ROM: exexp is the kernel, var the variant, kext an extension, and
+ldd and pdd are drivers. Ninja links each into one object file, still without addresses.
+programs.json says what the .mmp files say about them. The ROM builder places them and makes
+a ROM from each .oby file in the board's rom/ folder (ADR 0035).
+
 Usage, from anywhere:
     py -3 symbian/buildtools/sbsv3/generate.py                  # stops if a source is missing
     py -3 symbian/buildtools/sbsv3/generate.py --allow-missing  # lists what is missing and goes on
@@ -21,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import os
 import shlex
 import shutil
@@ -76,6 +82,7 @@ CXX_FLAGS = [
     "-fno-rtti",
     "-fno-strict-aliasing",  # Symbian code reads and writes objects through other types
     "-DGCC4_OR_LATER",  # gcc.h: EXPORT_C sets the visibility; dllexport is for Windows only
+    "-fvisibility=hidden",  # so the ROM builder can tell what a DLL exports
     "-Wno-invalid-offsetof",  # Symbian takes offsets in classes with a base class
     "-Wno-unused-private-field",  # spare fields, kept for compatibility
     f"--warning-suppression-mappings={KNOWN_WARNINGS}",
@@ -97,7 +104,12 @@ EXEC_LIST = "kernel/execs.txt"
 EXEC_HEADERS = {"-e": "epoc32/include/platform/exec_enum.h", "-u": "epoc32/include/platform/exec_user.h",
                 "-k": "epoc32/include/platform/kernel/exec_kernel.h"}
 LIBRARY_TYPES = ("klib", "lib")
-ROM_TYPES = ("exexp",)  # programs that run in the ROM: only their objects are made here so far
+# Programs that run in the ROM, with the library that holds the entry point. Symbian's build
+# added it by itself too, except for the kernel, whose .mmp file names one with FIRSTLIB.
+ROM_TYPES = {"exexp": "", "var": "evar.lib", "kext": "eext.lib", "ldd": "edev.lib", "pdd": "edev.lib",
+             "kdll": "ekll.lib",
+             "boot": ""}  # ours: the bootstrap, which Symbian built with a makefile
+ROM_BUILDER = ("symbian/buildtools/rom/rombuild.py", "symbian/buildtools/rom/romformat.py")
 TARGET_TYPES = (*LIBRARY_TYPES, "exe", *ROM_TYPES)
 RULES = {".cpp": "cxx", ".s": "as"}  # by lower-case extension
 
@@ -112,6 +124,8 @@ class Plan:
     libs: list[symbuild.ExactMmp] = field(default_factory=list)  # and programs
     exports: dict[str, str] = field(default_factory=dict)  # epoc32 path -> source file
     execs: str = ""  # the list of system calls, if the kernel has one
+    roms: list[str] = field(default_factory=list)  # .oby files
+    rom_parts: list[str] = field(default_factory=list)  # the .iby files beside them
     missing_sources: list[str] = field(default_factory=list)
     missing_folders: list[str] = field(default_factory=list)
 
@@ -182,8 +196,13 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
             if not exists and folder not in plan.missing_folders:
                 plan.missing_folders.append(folder)
 
+    for name in sorted(path.name for path in (root / board / "rom").glob("*.[io]by")):
+        (plan.roms if name.endswith(".oby") else plan.rom_parts).append(f"{board}/rom/{name}")
     made = {lib.target for lib in plan.libs if lib.targettype in LIBRARY_TYPES}
     for mmp in plan.libs:
+        mmp.first_library = mmp.first_library or ROM_TYPES.get(mmp.targettype, "")
+        if mmp.first_library and mmp.first_library not in made:
+            raise BuildFileError(f"{mmp.path}: no .mmp makes {mmp.first_library}")
         if mmp.targettype in LIBRARY_TYPES and mmp.libraries:
             raise BuildFileError(f"{mmp.path}: a library cannot have a STATICLIBRARY")
         if mmp.targettype in LIBRARY_TYPES and mmp.linker_options:
@@ -194,6 +213,29 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
         if mmp.targettype == "exe" and not (root / plan.script).is_file():
             raise BuildFileError(f"{mmp.path}: no linker script {plan.script}")
     return plan
+
+
+def def_file(root: Path, mmp: symbuild.ExactMmp) -> str:
+    """The file that numbers a DLL's functions, or "" if it has none. For the compilers with
+    the common ABI, Symbian adds a u to the name and puts EABI in the place of ~."""
+    values = mmp.image.get("DEFFILE")
+    if not values:
+        return ""
+    path = PurePosixPath(values[0].replace("\\", "/"))
+    folder = "../eabi" if str(path.parent) == "." else str(path.parent).replace("~", "eabi")
+    found = symbuild.join(str(PurePosixPath(mmp.path).parent), f"{folder}/{path.stem}u{path.suffix}")
+    return found if (root / found).is_file() else ""
+
+
+def programs_json(root: Path, plan: Plan) -> str:
+    """What the ROM builder needs to know about each program, by the name of its file."""
+    programs = {}
+    for mmp in plan.libs:
+        if mmp.targettype in ROM_TYPES:
+            facts = {key.lower(): values for key, values in mmp.image.items() if key != "DEFFILE"}
+            programs[mmp.target] = {"type": mmp.targettype, "libraries": mmp.imports,
+                                    "def": def_file(root, mmp), **facts}
+    return json.dumps(programs, indent=1) + "\n"
 
 
 # --- Writing -------------------------------------------------------------------------
@@ -247,6 +289,14 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         f"  command = {command(tools['ld-lld'], '--fatal-warnings', '-T', plan.script)}"
         " $options -o $out $in --whole-archive $libs",
         "  description = LINK $out",
+        "rule join",
+        f"  command = {command(tools['ld-lld'], '--fatal-warnings', '-r')}"
+        " -o $out $in --whole-archive $first --no-whole-archive $libs",
+        "  description = JOIN $out",
+        "rule rom",
+        f"  command = {command(tools['python'], ROM_BUILDER[0], '--linker', tools['ld-lld'], '--programs', out)}"
+        " $in -o $out",
+        "  description = ROM $out",
         "",
         "# Exported headers",
         "build " + " $\n    ".join(esc(f"{out}/{path}") for path in plan.exports)
@@ -280,7 +330,10 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
             lines += [f"build {esc(obj)}: {rule} {esc(source)}{needs} || headers", f"  flags = ${name}_flags" + own]
         target = esc(f"{out}/{lib.target}")
         if lib.targettype in ROM_TYPES:
-            lines.append(f"build {name}: phony " + " $\n    ".join(objects))
+            first = esc(f"{out}/{lib.first_library}") if lib.first_library else ""
+            libraries = " ".join(esc(f"{out}/{library}") for library in lib.libraries)
+            lines += [f"build {target}: join " + " $\n    ".join(objects) + f" | {first} {libraries}".rstrip(" |"),
+                      f"  first = {first}", f"  libs = {libraries}"]
         elif lib.targettype in LIBRARY_TYPES:
             lines.append(f"build {target}: ar " + " $\n    ".join(objects))
         else:
@@ -289,12 +342,18 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
                       f"  libs = {libraries}"]
             if lib.linker_options:
                 lines.append(f"  options = {command(*lib.linker_options)}")
+    roms = [esc(f"{out}/rom/{PurePosixPath(path).stem}.elf") for path in plan.roms]
+    if roms:
+        programs = [esc(f"{out}/{lib.target}") for lib in plan.libs if lib.targettype in ROM_TYPES]
+        lines += ["", "# ROMs"]
+        lines += [f"build {rom}: rom {esc(path)} | {esc(out)}/programs.json "
+                  + " $\n    ".join([*ROM_BUILDER, *map(esc, plan.rom_parts), *programs])
+                  for rom, path in zip(roms, plan.roms)]
     lines += [
         "",
         "# Every object whose source exists",
         " ".join(["build ready: phony", *ready]),
-        "build all: phony " + " ".join(PurePosixPath(lib.path).stem if lib.targettype in ROM_TYPES
-                                       else esc(f"{out}/{lib.target}") for lib in plan.libs),
+        "build all: phony " + " ".join([*(esc(f"{out}/{lib.target}") for lib in plan.libs), *roms]),
         "default all",
         "",
     ]
@@ -316,6 +375,7 @@ def write_plan(root: Path, plan: Plan, tools: dict[str, str | Path]) -> Path:
     if plan.execs:  # nothing to copy, but epoc32/ may keep them
         exports += "".join(f"\t{plan.out}/{path}\n" for path in EXEC_HEADERS.values())
     write_if_changed(out / "exports.txt", exports)
+    write_if_changed(out / "programs.json", programs_json(root, plan))
     if write_if_changed(out / "build.ninja", ninja_text(plan, tools)):
         # llvm-ar adds to an existing library, so one whose source list shrank would keep
         # the old object.

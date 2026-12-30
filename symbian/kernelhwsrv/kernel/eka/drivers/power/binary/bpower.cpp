@@ -122,7 +122,7 @@ TInt DBinaryPowerHal::PowerHalFunction(TInt aFunction, TAny* a1, TAny* /* a2 */)
 		case EPowerHalSetPointerSwitchesOn:
 			if(!Kern::CurrentThreadHasCapability(ECapabilityWriteDeviceData,__PLATSEC_DIAGNOSTIC_STRING("Checked by Hal Function EPowerHalSetPointerSwitchesOn")))
 				return KErrPermissionDenied;
-			mc.iOnOffInfo.iPointerSwitchesOn = (TUint8)(TUint)a1;
+			mc.iOnOffInfo.iPointerSwitchesOn = (TUint8)(T_UintPtr)a1;	// NOON:
 			break;	
 		case EPowerHalPointerSwitchesOn:
 			kumemput32(a1, &mc.iOnOffInfo.iPointerSwitchesOn, sizeof(TBool));
@@ -130,7 +130,7 @@ TInt DBinaryPowerHal::PowerHalFunction(TInt aFunction, TAny* a1, TAny* /* a2 */)
 		case EPowerHalSetCaseOpenSwitchesOn:
 			if(!Kern::CurrentThreadHasCapability(ECapabilityWriteDeviceData,__PLATSEC_DIAGNOSTIC_STRING("Checked by Hal function EPowerHalSetCaseOpenSwitchesOn")))
 				return KErrPermissionDenied;
-			mc.iOnOffInfo.iCaseOpenSwitchesOn = (TUint8)(TUint)a1;
+			mc.iOnOffInfo.iCaseOpenSwitchesOn = (TUint8)(T_UintPtr)a1;	// NOON:
 			break;
 		case EPowerHalCaseOpenSwitchesOn:
 			kumemput32(a1, &mc.iOnOffInfo.iCaseOpenSwitchesOn, sizeof(TBool));
@@ -138,7 +138,7 @@ TInt DBinaryPowerHal::PowerHalFunction(TInt aFunction, TAny* a1, TAny* /* a2 */)
 		case EPowerHalSetCaseCloseSwitchesOff:
 			if(!Kern::CurrentThreadHasCapability(ECapabilityWriteDeviceData,__PLATSEC_DIAGNOSTIC_STRING("Checked by Hal function EPowerHalSetCaseCloseSwitchesOff")))
 				return KErrPermissionDenied;
-			mc.iOnOffInfo.iCaseCloseSwitchesOff = (TUint8)(TUint)a1;
+			mc.iOnOffInfo.iCaseCloseSwitchesOff = (TUint8)(T_UintPtr)a1;	// NOON:
 			break;
 		case EPowerHalCaseCloseSwitchesOff:
 			kumemput32(a1, &mc.iOnOffInfo.iCaseCloseSwitchesOff, sizeof(TBool));

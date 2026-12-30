@@ -1,0 +1,25 @@
+// The power extension of QEMU's virt board, power.dll: switching off and restarting. It is made
+// after symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/expwrtemplate.mmp.
+
+#include <variant.mmh>
+#include "kernel/kern_ext.mmh"
+
+target			VariantTarget(power,dll)
+targettype		kext
+linkas			power.dll
+
+sourcepath		.
+source			power.cpp
+sourcepath		..
+source			serial.cpp
+sourcepath		../../../../kernelhwsrv/kernel/eka/drivers/power/binary
+source			bpower.cpp
+
+userinclude		.
+userinclude		..
+
+epocallowdlldata
+
+uid				0x1000008d 0x100039e8
+vendorid		0x70000001
+capability		all

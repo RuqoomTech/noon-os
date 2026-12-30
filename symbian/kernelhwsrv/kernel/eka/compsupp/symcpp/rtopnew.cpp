@@ -15,41 +15,55 @@
 // 
 //
 
+#ifdef __KERNEL_MODE__	// NOON: in ekern.exe, which exports them
+#include <kernel/kernel.h>	// NOON:
+#define User	Kern	// NOON: the kernel's heap
+#else	// NOON:
 #include <e32std.h>
 #include <e32std_private.h>
+#endif	// NOON:
 
-EXPORT_C TAny* operator new(TUint aSize) __NO_THROW
+// NOON: the heap's sizes stay 32 bits. A larger one must not become a small one.
+static inline TInt HeapSize(T_Size aSize)
+	{
+	return aSize>(T_Size)KMaxTInt ? KMaxTInt : (TInt)aSize;
+	}
+
+EXPORT_C TAny* operator new(T_Size aSize) __NO_THROW	// NOON: was TUint aSize
 //
 // The global new operator.
 //
 	{
-	return User::Alloc(aSize);
+	return User::Alloc(HeapSize(aSize));	// NOON:
 	}
 
-EXPORT_C TAny* operator new[](TUint aSize) __NO_THROW
+EXPORT_C TAny* operator new[](T_Size aSize) __NO_THROW	// NOON: was TUint aSize
 	{
-	return User::Alloc(aSize);
+	return User::Alloc(HeapSize(aSize));	// NOON:
 	}
 
-EXPORT_C TAny* operator new(TUint aSize, const std::nothrow_t& aNoThrow) __NO_THROW
+#ifndef __KERNEL_MODE__	// NOON: kernel code has no std::nothrow
+EXPORT_C TAny* operator new(T_Size aSize, const std::nothrow_t& aNoThrow) __NO_THROW	// NOON: was TUint aSize
 //
 // The global new operator.
 //
 	{
 	(void) aNoThrow;
-	return User::Alloc(aSize);
+	return User::Alloc(HeapSize(aSize));	// NOON:
 	}
 
-EXPORT_C TAny* operator new[](TUint aSize, const std::nothrow_t& aNoThrow) __NO_THROW
+EXPORT_C TAny* operator new[](T_Size aSize, const std::nothrow_t& aNoThrow) __NO_THROW	// NOON: was TUint aSize
 	{
 	(void) aNoThrow;
-	return User::Alloc(aSize);
+	return User::Alloc(HeapSize(aSize));	// NOON:
 	}
 
-EXPORT_C TAny* operator new(TUint aSize,TUint anExtraSize) __NO_THROW
+#endif	// NOON:
+
+EXPORT_C TAny* operator new(T_Size aSize,TUint anExtraSize) __NO_THROW	// NOON: was TUint aSize
 //
 // Allocate the requested size plus the extra.
 //
 	{
-	return User::Alloc(aSize + anExtraSize);
+	return User::Alloc(HeapSize(aSize + anExtraSize));	// NOON:
 	}
