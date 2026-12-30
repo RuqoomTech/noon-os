@@ -1,0 +1,18 @@
+// The program that runs the test programs of the ROM e32test.oby (task 4.5).
+
+#include <variant.mmh>
+
+target			VariantTarget(runner,exe)
+targettype		exe
+
+sourcepath		.
+source			runner.cpp
+
+library			euser.lib
+
+userinclude		..
+OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+
+uid				0x1000007a
+vendorid		0x70000001
+capability		all

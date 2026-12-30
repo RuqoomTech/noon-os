@@ -188,7 +188,7 @@ TInt TFileText::FillBuffer()
  		}
  
  	if (iState == EReverse)
-		SwapWords((TText*)iNext,(iEnd - iNext));
+		SwapWords((TText*)iNext,(TInt)(iEnd - iNext));	// NOON: 64-bit
 
 	return(KErrNone);
 	}

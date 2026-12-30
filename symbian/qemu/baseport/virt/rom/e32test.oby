@@ -4,11 +4,15 @@
 
 bootbinary= _virt_boot.bin
 primary=    _virt_ekern.exe         sys\bin\ekern.exe
+kerneltrace 0x80000000              // KPANIC: say how a thread ended
 variant=    _virt_ecust.dll         sys\bin\ecust.dll
 extension=  _virt_power.dll         sys\bin\power.dll
-extension=  _virt_kerneltest.dll    sys\bin\kerneltest.dll
-secondary=  _virt_usertest.exe      sys\bin\usertest.exe     // a ROM must have one; nothing starts it
+extension=  _virt_options.dll       sys\bin\options.dll      // which test to run
+extension=  exstart.dll             sys\bin\exstart.dll
+secondary=  efile.exe               sys\bin\efile.exe
+file=       _virt_runner.exe        sys\bin\estart.exe       // the first program that the file server runs
 file=       euser.dll               sys\bin\euser.dll
+file=       efsrv.dll               sys\bin\efsrv.dll
 file=       _virt_hal.dll           sys\bin\hal.dll
 file=       t_realx.exe             sys\bin\t_realx.exe
 file=       t_math.exe              sys\bin\t_math.exe
@@ -54,6 +58,7 @@ file=       t_graph.exe             sys\bin\t_graph.exe
 file=       t_readar.exe            sys\bin\t_readar.exe
 file=       t_rwlock.exe            sys\bin\t_rwlock.exe
 file=       t_leave.exe             sys\bin\t_leave.exe             // ours: user/t_leave.cpp
+file=       t_files.exe             sys\bin\t_files.exe             // ours: user/t_files.cpp
 file=       t_buf.exe               sys\bin\t_buf.exe
 file=       t_hashtab.exe           sys\bin\t_hashtab.exe
 file=       t_time.exe              sys\bin\t_time.exe

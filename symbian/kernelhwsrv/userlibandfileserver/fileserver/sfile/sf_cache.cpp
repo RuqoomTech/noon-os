@@ -368,7 +368,7 @@ void DestroyCachedDirectories(TPathListRecord* aPathRec)
 //=============================== TCacheHeapList ==================================
 //
 TCacheHeapList::TCacheHeapList(TInt aSize)
-	:	iAllocated(Align4(sizeof(TCacheHeapList))),
+	:	iAllocated((TInt)Align4(sizeof(TCacheHeapList))),	// NOON: 64-bit
 		iSize(aSize)
 	{}
 
@@ -837,7 +837,7 @@ TInt TFileCacheRecord::GetImageInfo(RImageInfo& aInfo, const TDesC8& aPathName, 
 			}
 		if (att & KEntryAttXIP)
 			{
-			const TRomImageHeader& rih = *(const TRomImageHeader*)address;
+			const TRomImageHeader& rih = *(const TRomImageHeader*)(T_IntPtr)address;	// NOON: the ROM's addresses fit in 32 bits with a sign
 			__IF_DEBUG(Printf("XIP file"));
 			SetXIP(&rih);
 			if ((iAttr & ECodeSegAttExpVer) && iModuleVersion != rih.iModuleVersion)

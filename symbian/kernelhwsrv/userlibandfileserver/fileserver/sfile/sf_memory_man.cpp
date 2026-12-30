@@ -225,7 +225,7 @@ Commit a contiguous set of segments.
 */
 TInt CCacheMemoryManager::Commit(TUint8* aStartRamAddr, TInt aSegmentCount)
 	{
-	TInt offset = aStartRamAddr - iBase;
+	TInt offset = (TInt)(aStartRamAddr - iBase);	// NOON: 64-bit
 	TInt r = iChunk.Commit(offset, aSegmentCount << KSegmentSizeLog2);
 	return r;
 	}
@@ -236,7 +236,7 @@ Actual implementation of DecommitSegments().
 */
 TInt CCacheMemoryManager::Decommit(TUint8* aStartRamAddr, TInt aSegmentCount)
 	{
-	return iChunk.Decommit(aStartRamAddr - iBase, aSegmentCount << KSegmentSizeLog2);
+	return iChunk.Decommit((TInt)(aStartRamAddr - iBase), aSegmentCount << KSegmentSizeLog2);	// NOON: 64-bit
 	}
 
 /**
@@ -245,7 +245,7 @@ Actual implementation of UnlockSegments().
 */
 TInt CCacheMemoryManager::Unlock(TUint8* aStartRamAddr, TInt aSegmentCount)
 	{
-	TInt r = iChunk.Unlock(aStartRamAddr - iBase, aSegmentCount << KSegmentSizeLog2);
+	TInt r = iChunk.Unlock((TInt)(aStartRamAddr - iBase), aSegmentCount << KSegmentSizeLog2);	// NOON: 64-bit
 	return r;
 	}
 
@@ -255,7 +255,7 @@ Actual implementation of LockSegments().
 */
 TInt CCacheMemoryManager::Lock(TUint8* aStartRamAddr, TInt aSegmentCount)
 	{
-	return iChunk.Lock(aStartRamAddr - iBase, aSegmentCount << KSegmentSizeLog2);
+	return iChunk.Lock((TInt)(aStartRamAddr - iBase), aSegmentCount << KSegmentSizeLog2);	// NOON: 64-bit
 	}
 
 

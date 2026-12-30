@@ -349,7 +349,7 @@ TInt LocalDrives::InitProxyDrive(CFsRequest* aRequest)
 	iMapping[drive] = i+KMaxLocalDrives;
 
 	aRequest->SetDrive(&TheDrives[drive]);
-	aRequest->SetScratchValue((TUint)pD);
+	aRequest->SetScratchValue((T_UintPtr)pD);	// NOON: a whole address
 
 	return KErrNone;
 	}

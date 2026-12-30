@@ -44,13 +44,21 @@ from symbuild import BuildFileError  # noqa: E402
 REPO = Path(__file__).resolve().parents[3]
 KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's headers
 # Other folders whose files a board's bld.inf may name.
-MORE_FOLDERS = ("symbian/kernelhwsrv/halservices/hal", "symbian/kernelhwsrv/kerneltest/e32test")
+MORE_FOLDERS = ("symbian/kernelhwsrv/halservices/hal", "symbian/kernelhwsrv/userlibandfileserver",
+                "symbian/kernelhwsrv/kerneltest/e32test")
 # The bld.inf files in them whose headers are exported too.
-MORE_EXPORTS = ("symbian/kernelhwsrv/halservices/hal/bld.inf",)
+MORE_EXPORTS = ("symbian/kernelhwsrv/halservices/hal/bld.inf",
+                "symbian/kernelhwsrv/userlibandfileserver/domainmgr/group/bld.inf",
+                "symbian/kernelhwsrv/userlibandfileserver/fileserver/group/bld.inf",
+                "symbian/kernelhwsrv/userlibandfileserver/fileserver/sfat32/bld.inf")
 
 # What the .mmp files test. AARCH64 is ours, as MARM and X86 were for ARM and x86. EPOC32 means a
 # real device, not the emulator.
 DEFINES = ["AARCH64", "EPOC32"]
+# Parts of the system that a product chose; Symbian^3 has them. The first is for files over 2 GB, the
+# second tells programs which file changed. Known to the .mmp files and the compiler.
+FEATURES = ["SYMBIAN_ENABLE_64_BIT_FILE_SERVER_API", "SYMBIAN_F32_ENHANCED_CHANGE_NOTIFICATION"]
+DEFINES += FEATURES
 
 KNOWN_WARNINGS = "symbian/buildtools/sbsv3/known-warnings.txt"
 
@@ -83,6 +91,7 @@ CXX_FLAGS = [
     "-fshort-wchar",  # L"..." holds 16-bit characters: _L and _LIT divide its size by 2
     "-fno-exceptions",
     "-fno-rtti",
+    "-fno-delete-null-pointer-checks",  # Symbian code asks whether `this` is NULL
     "-fno-strict-aliasing",  # Symbian code reads and writes objects through other types
     "-DGCC4_OR_LATER",  # gcc.h: EXPORT_C sets the visibility; dllexport is for Windows only
     "-fvisibility=hidden",  # so the ROM builder can tell what a DLL exports
@@ -115,9 +124,9 @@ LIBRARY_TYPES = ("klib", "lib")
 # Programs that run in the ROM, with the library that holds the entry point. Symbian's build
 # added it by itself too, except for the kernel, whose .mmp file names one with FIRSTLIB.
 ROM_TYPES = {"exexp": "", "var": "evar.lib", "kext": "eext.lib", "ldd": "edev.lib", "pdd": "edev.lib",
-             "kdll": "ekll.lib", "exe": "eexe.lib", "dll": "edll.lib",
+             "kdll": "ekll.lib", "exe": "eexe.lib", "dll": "edll.lib", "fsy": "edll.lib",
              "boot": ""}  # ours: the bootstrap, which Symbian built with a makefile
-USER_TYPES = ("lib", "exe", "dll")  # code that runs in user mode
+USER_TYPES = ("lib", "exe", "dll", "fsy")  # code that runs in user mode, as does the file server (below)
 ROM_BUILDER = ("symbian/buildtools/rom/rombuild.py", "symbian/buildtools/rom/romformat.py")
 STANDALONE = "standalone"  # ours: a program that runs without the full kernel and a ROM
 TARGET_TYPES = (*LIBRARY_TYPES, STANDALONE, *ROM_TYPES)
@@ -197,7 +206,8 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     exported_folders = {str(parent) for path in plan.exports for parent in PurePosixPath(path).parents}
 
     # The board's folder comes first, so <variant.mmh> is the board's own.
-    folders = [board, *symbuild.FALLBACK_SYSTEMINCLUDE]
+    # Symbian also looked beside the bld.inf that names an .mmp file; here that is another one.
+    folders = [board, *symbuild.FALLBACK_SYSTEMINCLUDE, *(str(PurePosixPath(inf).parent) for inf in MORE_EXPORTS)]
     for path in mmps:
         mmp = symbuild.read_mmp_exact(root, path, index, defines, folders)
         if mmp.targettype not in TARGET_TYPES:
@@ -223,6 +233,8 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
         (plan.roms if name.endswith(".oby") else plan.rom_parts).append(f"{board}/rom/{name}")
     made = {lib.target for lib in plan.libs if lib.targettype in LIBRARY_TYPES}
     for mmp in plan.libs:
+        if mmp.targettype == "exexp" and not mmp.first_library:
+            mmp.targettype = "exe"  # a program with exports. The kernel names its own first library
         mmp.first_library = mmp.first_library or ROM_TYPES.get(mmp.targettype, "")
         if mmp.first_library and mmp.first_library not in made:
             raise BuildFileError(f"{mmp.path}: no .mmp makes {mmp.first_library}")
@@ -241,9 +253,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
 def def_file(root: Path, mmp: symbuild.ExactMmp) -> str:
     """The file that numbers a DLL's functions, or "" if it has none. For the compilers with
     the common ABI, Symbian adds a u to the name and puts EABI in the place of ~."""
-    values = mmp.image.get("DEFFILE")
-    if not values:
-        return ""
+    values = mmp.image.get("DEFFILE") or [f"{PurePosixPath(mmp.target).stem}.def"]
     path = PurePosixPath(values[0].replace("\\", "/"))
     folder = "../eabi" if str(path.parent) == "." else str(path.parent).replace("~", "eabi")
     found = symbuild.join(str(PurePosixPath(mmp.path).parent), f"{folder}/{path.stem}u{path.suffix}")
@@ -275,7 +285,7 @@ def command(*words: str | Path) -> str:
 
 def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
     out = plan.out
-    common = COMMON_FLAGS + VARIANT_FLAGS[plan.variant]
+    common = COMMON_FLAGS + [f"-D{name}" for name in FEATURES] + VARIANT_FLAGS[plan.variant]
 
     def built(folder: str) -> str:
         return f"{out}/{folder}" if folder.startswith("epoc32/") else folder

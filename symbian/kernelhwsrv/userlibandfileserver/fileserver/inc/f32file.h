@@ -2248,7 +2248,7 @@ public:
                             
 private:
     TUint32 iFSysNameHash;          ///< Up-cased file system name hash (crc32) used to designate the file system. 0 means "not set"
-    TBool   iParamsSet : 1;         ///< ETrue if any parameter was set (SetVal() called). Gets reset to EFalse by Init()    
+    TUint   iParamsSet : 1;         ///< NOON: was TBool, whose only bit is the sign: ETrue became -1.  ETrue if any parameter was set (SetVal() called). Gets reset to EFalse by Init()    
     TUint32 iData[KMaxDataSlots];   ///< used as a pool for various data. The derived classes are free to use it by SetVal()/GetVal()
     }; 
 

@@ -24,14 +24,25 @@
 
 #include <e32svr.h> 
 
+#ifdef __AARCH64__	// NOON: see CheckConsoleCreated
+#define __NO_CONSOLE_YET , iNoConsole(EFalse)
+#else
+#define __NO_CONSOLE_YET
+#endif
+
 void RTest::CheckConsoleCreated()
 	{
 	// Check that the console has been created.
+#ifdef __AARCH64__	// NOON:
+	if (iNoConsole)
+		return;
+#endif
 	if (iConsole == NULL)
 		{
 		TRAPD(r, iConsole = Console::NewL(iTitle, TSize(KConsFullScreen, KConsFullScreen)))
-#ifdef __AARCH64__	// NOON: a test also runs in a ROM that has no loader
-		if (r == KErrNotFound || r == KErrNoMemory)
+#ifdef __AARCH64__	// NOON: a test also runs in a ROM that has no loader or no console
+		iNoConsole = r == KErrNotFound || r == KErrNoMemory;
+		if (iNoConsole)
 			return;
 #endif
 		__ASSERT_ALWAYS(r == KErrNone, ::Panic(ERTestCreateConsole));
@@ -77,7 +88,7 @@ Constructor.
 @param anOtherThrowaway Not used.
 */
 EXPORT_C RTest::RTest(const TDesC &aTitle,TInt /* aThrowaway */,const TText* /* anOtherThrowaway */)
-	: iTest(0), iLevel(0), iLogging(ETrue), iConsole(NULL), iTitle(aTitle)
+	: iTest(0), iLevel(0), iLogging(ETrue), iConsole(NULL), iTitle(aTitle) __NO_CONSOLE_YET	// NOON:
 	// Constructor
 	// There is a #define test(x) test(x, __LINE__) in e32test.h to pass on line info of failing tests,
 	// This depends upon the user naming their RTest object test, but if they do this then an extra
@@ -94,7 +105,7 @@ Constructor.
 @param aThrowaway Not used.
 */
 EXPORT_C RTest::RTest(const TDesC &aTitle, TInt /* athrowaway */)
-	: iTest(0), iLevel(0), iLogging(ETrue), iConsole(NULL), iTitle(aTitle)
+	: iTest(0), iLevel(0), iLogging(ETrue), iConsole(NULL), iTitle(aTitle) __NO_CONSOLE_YET	// NOON:
 	// Constructor
 	// There is a #define test(x) test(x, __LINE__) in e32test.h to pass on line info of failing tests,
 	// This depends upon the user naming their RTest object test, but if they do this then an extra
@@ -111,7 +122,7 @@ Constructor.
               This is also referred to as the console title.
 */
 EXPORT_C RTest::RTest(const TDesC &aTitle)
-	: iTest(0), iLevel(0), iLogging(ETrue), iConsole(NULL), iTitle(aTitle)
+	: iTest(0), iLevel(0), iLogging(ETrue), iConsole(NULL), iTitle(aTitle) __NO_CONSOLE_YET	// NOON:
 	// Constructor
 	{}
 

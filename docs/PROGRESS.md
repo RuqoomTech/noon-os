@@ -11,13 +11,17 @@ All code is under `symbian/`, and originals are updated in place
 ([ADR 0027](decisions/0027-one-source-tree.md)).
 **The full kernel runs a normal Symbian program in QEMU**: `run.py kernel`. Symbian's own tests of
 the user library pass: `run.py e32test`.
-Next: task 4.2, the file server compiles, and then straight on.
+Symbian's file server starts, and its loader runs those tests.
+Next: task 4.4, messages between processes, and then straight on.
 
 ## Phase 4 tasks
 
 | # | Task | Status | Notes |
 | --- | --- | --- | --- |
 | 4.1 | `hal.dll` | Done | `halcfg.py`; [log/phase-4.md](log/phase-4.md) |
+| 4.2 | The file server compiles | Done | `efsrv.dll`, and `efile.exe` with the loader inside |
+| 4.3 | The file server starts | Done | `run.py e32test t_files` |
+| 4.5 | Programs from the ROM | In part | Symbian's loader starts every test; DLLs that a program asks for remain |
 
 ## Phase 3 gate review
 

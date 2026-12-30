@@ -2208,7 +2208,7 @@ public:
 	inline void InitHandle();
 	inline void SetFunction(TInt aFunction);
 	inline void SetArgs(TIpcArgs& aArgs);
-	inline TInt Arg(TInt aIndex) const;
+	inline T_IntPtr Arg(TInt aIndex) const;	// NOON: was TInt; it can be an address
 	};
 
 

@@ -1195,10 +1195,13 @@ public:
 	inline void SetDriveNumber(TInt aDriveNumber);
 	inline TBool IsCompleted();
 	inline void SetCompleted(TBool aIsCompleted);
-	inline TUint ScratchValue();
-	inline void SetScratchValue(const TUint aValue);
+	inline T_UintPtr ScratchValue();	// NOON: was TUint; it often holds an address
+	inline void SetScratchValue(const T_UintPtr aValue);
 	inline TInt64 ScratchValue64();
 	inline void SetScratchValue64(const TInt64& aValue);
+	// NOON: two values at once, an address each. They were the halves of one 64-bit number
+	inline T_UintPtr ScratchValueHigh();
+	inline void SetScratchValues(const T_UintPtr aHigh, const TAny* aValue);
 	inline TBool IsSeparateThread();
 	inline TBool IsPostOperation() const;
 	inline TBool IsPluginSpecific() const;
@@ -1222,7 +1225,7 @@ protected:
 	inline void SetPostOperation(TBool aSet);
 
 
-	void OpenDispatchObject(const TInt64& aValue);	// open the dispatch object this request is using
+	void OpenDispatchObject(const TInt64& aValue, T_UintPtr aHigh = 0);	// open the dispatch object this request is using (NOON: a whole address)
 	void CloseDispatchObject();
 	void OpenSession(CSessionFs* aSession);			// open the session this request is using
 	void CloseSession();
@@ -1241,6 +1244,7 @@ protected:
 	TInt iDriveNumber;
 	TBool iIsCompleted;
 	TInt64 iScratchValue;
+	T_UintPtr iScratchValueHigh;	// NOON: was the upper half of iScratchValue
 	
 	TReqStates iReqState;
 

@@ -136,7 +136,7 @@ TInt TFsRawDiskRead::Initialise(CFsRequest* aRequest)
 	if(!rawDisk)
 		return(KErrBadHandle);
 	aRequest->SetDrive(&rawDisk->Drive());
-	aRequest->SetScratchValue((TUint)rawDisk);
+	aRequest->SetScratchValue((T_UintPtr)rawDisk);	// NOON: a whole address
 	return KErrNone;
 	}
 
@@ -187,7 +187,7 @@ TInt TFsRawDiskWrite::Initialise(CFsRequest* aRequest)
 	if(rawDisk->IsWriteProtected())
 		return(KErrAccessDenied);
 	aRequest->SetDrive(&rawDisk->Drive());
-	aRequest->SetScratchValue((TUint)rawDisk);
+	aRequest->SetScratchValue((T_UintPtr)rawDisk);	// NOON: a whole address
 	return KErrNone;
 	}
 

@@ -154,7 +154,7 @@ EXPORT_C TInt CProxyDrive::GetLocalDrive(TBusLocalDrive*& aLocDrv)
 EXPORT_C TInt CProxyDrive::Finalise(TBool aIsFinalised)
 	{
 	TAny* dummyInterface;
-	return (GetInterface(EFinalised, dummyInterface, (TAny*)aIsFinalised));
+	return (GetInterface(EFinalised, dummyInterface, (TAny*)(T_IntPtr)aIsFinalised));	// NOON: a whole address
 	}
 
 

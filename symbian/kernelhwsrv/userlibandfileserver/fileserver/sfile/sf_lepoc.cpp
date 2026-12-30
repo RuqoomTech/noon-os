@@ -109,7 +109,7 @@ Allocate a block which indexes the reallocations by page.  This can be used for 
 @return						KErrNoMemory if could not allocate memory for processed block
 							and auxiliary structures; KErrNone otherwise.
  */
-TInt E32Image::AllocateRelocationData(E32RelocSection* aSection, TUint32 aAreaSize, TUint32 aLoadAddress, TUint32*& aProcessedBlock)
+TInt E32Image::AllocateRelocationData(E32RelocSection* aSection, TUint32 aAreaSize, TLinAddr aLoadAddress, TUint32*& aProcessedBlock)	// NOON: was TUint32
 	{
 	__IF_DEBUG(Printf("AllocateRelocationData"));
 
@@ -157,7 +157,7 @@ TInt E32Image::AllocateRelocationData(E32RelocSection* aSection, TUint32 aAreaSi
 	TInt i;
 	for(i = 0; i < pageCount; ++i)
 		{
-		*destSubBlock++ = TUint32(destEntry) - TUint32(table);
+		*destSubBlock++ = (TUint32)((TUint8*)destEntry - table);	// NOON: was TUint32(
 		
 		// see if a relocation page was defined for this page
 		const TUint8* subBlock = subBlocks[i];
@@ -182,9 +182,9 @@ TInt E32Image::AllocateRelocationData(E32RelocSection* aSection, TUint32 aAreaSi
 			TUint type = entry & 0xf000;
 			if(type==KInferredRelocType)
 				{
-				TUint32* ptr = (TUint32*)(aLoadAddress + pageOffset + (entry & 0x0fff));
-				TUint32 word = *ptr;
-				type = (TUint(word - iHeader->iCodeBase) < TUint(iHeader->iCodeSize)) ? KTextRelocType : KDataRelocType;
+				TLinAddr* ptr = (TLinAddr*)(aLoadAddress + pageOffset + (entry & 0x0fff));	// NOON: was TUint32
+				TLinAddr word = *ptr;
+				type = (word - iHeader->iCodeBase < TUint(iHeader->iCodeSize)) ? KTextRelocType : KDataRelocType;
 				entry = (entry & 0x0fff) | type;
 				}
 			
@@ -194,7 +194,7 @@ TInt E32Image::AllocateRelocationData(E32RelocSection* aSection, TUint32 aAreaSi
 	
 	// sentinel entry marks the byte following last sub-block in table
 	// This gives the size of the last processed sub-block.
-	*destSubBlock = TUint32(destEntry) - TUint32(table);
+	*destSubBlock = (TUint32)((TUint8*)destEntry - table);	// NOON: was TUint32(
 
 	aProcessedBlock = (TUint32*) table;
 	User::Free(subBlocks);
@@ -324,7 +324,7 @@ struct SRelocateSectionInfo
 	E32Image* iImage;		///< The executable being relocated.
 	TUint8* iRelocsBuf;		///< Pointer to relocation info.
 	TUint32 iNumRelocs;		///< Total number of relocations to apply.
-	TUint32 iLoadAddress; 	///< Virtual address where section is currently located in memory.
+	TLinAddr iLoadAddress; 	///< Virtual address where section is currently located in memory. (NOON: was TUint32)
 	};
 
 /**
@@ -339,12 +339,13 @@ TInt svRelocateSection(TAny* aPtr)
 	E32Image& img = *(E32Image*)info.iImage;
 	TUint8* relocs = info.iRelocsBuf;
 	TUint32 numRelocs = info.iNumRelocs;
-	TUint32 loadAddress = info.iLoadAddress;
+	// NOON: addresses, which were TUint32; so is the word that is relocated
+	TLinAddr loadAddress = info.iLoadAddress;
 
-	TUint32 codeStart = img.iHeader->iCodeBase;
-	TUint32 codeFinish = codeStart+img.iHeader->iCodeSize;
-	TUint32 codeDelta = img.iCodeDelta;
-	TUint32 dataDelta = img.iDataDelta;
+	TLinAddr codeStart = img.iHeader->iCodeBase;
+	TLinAddr codeFinish = codeStart+img.iHeader->iCodeSize;
+	TLinAddr codeDelta = img.iCodeDelta;
+	TLinAddr dataDelta = img.iDataDelta;
 
 	while(numRelocs>0)
 		{
@@ -361,10 +362,10 @@ TInt svRelocateSection(TAny* aPtr)
 				continue;
 
 			TUint32 offset = pageAddress+(TUint32)(relocOffset&0x0fff);
-			TUint32* destPtr = (TUint32*)(loadAddress+offset);
+			TLinAddr* destPtr = (TLinAddr*)(loadAddress+offset);	// NOON: was TUint32
 			TUint16 relocType = relocOffset&0xf000;
 
-			TUint32 relocAddr = *destPtr;
+			TLinAddr relocAddr = *destPtr;
 			if(relocType==KTextRelocType)
 				relocAddr += codeDelta; // points to text/rdata section
 			else if(relocType==KDataRelocType)
@@ -426,14 +427,14 @@ TInt svRelocateExports(TAny* aPtr)
 	const TUint32 codeFinish = codeStart + exporter.iCodeSize;
 	const TUint32 dataStart = codeFinish;
 	const TUint32 dataFinish = dataStart + exporter.iTotalDataSize;
-	const TUint32 codeDelta = exporter.iCodeRunAddress - codeStart;
-	const TUint32 dataDelta = exporter.iDataRunAddress - dataStart;
+	const TLinAddr codeDelta = exporter.iCodeRunAddress - codeStart;	// NOON: was TUint32, as are the next ones
+	const TLinAddr dataDelta = exporter.iDataRunAddress - dataStart;
 
-	TUint32* destExport = (TUint32*)exporter.iExportDirLoad;
+	TLinAddr* destExport = (TLinAddr*)exporter.iExportDirLoad;
 	for (TInt i = exporter.iExportDirCount; --i >= 0; )
 		{
-		TUint32 relocAddr = *destExport;
-		TUint32 newValue;
+		TLinAddr relocAddr = *destExport;	// NOON: was TUint32
+		TLinAddr newValue;
 		if (relocAddr >= codeStart && relocAddr < codeFinish)
 			newValue = relocAddr + codeDelta;		// points to text/rdata section
 		else if (relocAddr >= dataStart && relocAddr < dataFinish)
@@ -454,7 +455,7 @@ TInt svRelocateExports(TAny* aPtr)
 
 struct SFixupImportAddressesInfo
 	{
-	TUint32* iIat;					// Next part of IAT to be fixed up
+	TLinAddr* iIat;					// Next part of IAT to be fixed up (NOON: was TUint32)
 	E32Image* iExporter;			// Module from which we're importing
 	TInt iNumImports;				// Number of imports from this exporter
 
@@ -464,7 +465,7 @@ struct SFixupImportAddressesInfo
 	*/
 	TUint64* iFixup64;
 	// For ElfDerived...
-	TUint32 iCodeLoadAddress;
+	TLinAddr iCodeLoadAddress;	// NOON: was TUint32
 	TUint32* iImportOffsetList;
 	};
 
@@ -523,17 +524,17 @@ TInt svFixupImportAddresses(TAny* aPtr)
 
 	// 'exportDir' points to the address of the 0th ordinal (symbol name data);
 	// ordinary exports start from ordinal 1
-	const TUint32* const exportDir = (TUint32*)exporter.iExportDirLoad - KOrdinalBase;
+	const TLinAddr* const exportDir = (TLinAddr*)exporter.iExportDirLoad - KOrdinalBase;	// NOON: was TUint32
 	const TUint32 maxOrdinal = (TUint32)exporter.iExportDirCount;
-	const TUint32 absentOrdinal = (TUint32)exporter.iFileEntryPoint;
+	const TLinAddr absentOrdinal = exporter.iFileEntryPoint;	// NOON: was TUint32
 
-	TUint32* iat = info.iIat;
-	TUint32* const iatEnd = iat + info.iNumImports;
+	TLinAddr* iat = info.iIat;
+	TLinAddr* const iatEnd = iat + info.iNumImports;
 	for (; iat < iatEnd; ++iat)
 		{
 		// Each IAT slot contains the ordinal number of the export to be imported from
 		// the exporter. We use that index to locate the address of the export itself.
-		TUint32 ordinal = *iat;
+		TUint32 ordinal = (TUint32)*iat;	// NOON: 64-bit
 		if (ordinal > maxOrdinal)
 			return KErrNotSupported;
 
@@ -541,10 +542,10 @@ TInt svFixupImportAddresses(TAny* aPtr)
 		// this, we don't regard it as an error; we just skip this block, leaving the
 		// address set to 0. For all other valid cases, we index the export directory to
 		// find the exported object's address (which has already been relocated) ...
-		TUint32 newValue = 0;
+		TLinAddr newValue = 0;	// NOON: was TUint32
 		if (ordinal > 0 || (exporter.iAttr & ECodeSegAttNmdExpData))
 			{
-			TUint32 expAddr = exportDir[ordinal];
+			TLinAddr expAddr = exportDir[ordinal];
 			if (expAddr == 0 || expAddr == absentOrdinal)
 				return KErrNotSupported;
 			// The new value is just the address of the export, no adjustment needed
@@ -567,7 +568,7 @@ TInt svFixupImportAddresses(TAny* aPtr)
 		if (!info.iFixup64)
 			*iat = newValue;
 		else
-			*info.iFixup64++ = ((TUint64)(TUintPtr)iat << 32) | newValue;
+			*info.iFixup64++ = ((TUint64)(TUintPtr)iat << 32) | (TUint32)newValue;	// NOON: half of it; see ExpandFixups
 		}
 
 	// Finally, update 'info.iIat' to show which imports have been processed
@@ -627,10 +628,11 @@ TInt svElfDerivedFixupImportAddresses(TAny* aPtr)
 	// code and data exports may have to be offset by different amounts.
 	// Unfortunately, the required information seems to be in several
 	// different places, depending on whether the code is ROM or RAM, etc
-	TUint32 codeStart = exporter.iCodeRunAddress;
-	TUint32 codeEnd = codeStart + exporter.iCodeSize;
-	TUint32 dataStart = exporter.iDataRunAddress;
-	TUint32 dataEnd = dataStart + exporter.iTotalDataSize;
+	// NOON: all the addresses in this function were TUint32
+	TLinAddr codeStart = exporter.iCodeRunAddress;
+	TLinAddr codeEnd = codeStart + exporter.iCodeSize;
+	TLinAddr dataStart = exporter.iDataRunAddress;
+	TLinAddr dataEnd = dataStart + exporter.iTotalDataSize;
 
 	if (exporter.iRomImageHeader)
 		{
@@ -652,13 +654,13 @@ TInt svElfDerivedFixupImportAddresses(TAny* aPtr)
 
 	// 'exportDir' points to the address of the 0th ordinal (symbol name data);
 	// ordinary exports start from ordinal 1
-	const TUint32* const exportDir = (TUint32*)exporter.iExportDirLoad - KOrdinalBase;
+	const TLinAddr* const exportDir = (TLinAddr*)exporter.iExportDirLoad - KOrdinalBase;	// NOON: was TUint32
 	const TUint32 maxOrdinal = (TUint32)exporter.iExportDirCount;
-	const TUint32 absentOrdinal = (TUint32)exporter.iFileEntryPoint;
+	const TLinAddr absentOrdinal = exporter.iFileEntryPoint;	// NOON: was TUint32
 
-	const TUint32 codeDelta = exporter.iCodeDelta;
-	const TUint32 dataDelta = exporter.iDataDelta;
-	const TUint32 dirDelta = exporter.iExportDirEntryDelta;
+	const TLinAddr codeDelta = exporter.iCodeDelta;
+	const TLinAddr dataDelta = exporter.iDataDelta;
+	const TLinAddr dirDelta = exporter.iExportDirEntryDelta;
 	TUint8* const codeBase = (TUint8*)info.iCodeLoadAddress;
 
 	TUint32* iol = info.iImportOffsetList;
@@ -671,16 +673,16 @@ TInt svElfDerivedFixupImportAddresses(TAny* aPtr)
 		//
 		// At the start of this process, each such location contains a composite value,
 		// of which the low 16 bits indicate the ordinal to be imported from the
-		// exporter's directory, and the upper 16 provide an optional adjustment to
+		// exporter's directory, and the upper 16 (NOON: 48) provide an optional adjustment to
 		// be added to the imported value.
 		//
 		// This composite value has to be replaced by the actual address of the
 		// object being imported (plus the adjustment factor, if any).
 		TUint32 codeOffset = *iol;
-		TUint32* codePtr = (TUint32*)(codeBase+codeOffset);
-		TUint32 importInfo = *codePtr;
-		TUint32 ordinal = importInfo & 0xffff;
-		TUint32 adjustment = importInfo >> 16;
+		TLinAddr* codePtr = (TLinAddr*)(codeBase+codeOffset);	// NOON: was TUint32
+		TLinAddr importInfo = *codePtr;
+		TUint32 ordinal = (TUint32)importInfo & 0xffff;
+		TLinAddr adjustment = importInfo >> 16;
 		if(ordinal > maxOrdinal)
 			return KErrNotSupported;
 
@@ -688,8 +690,8 @@ TInt svElfDerivedFixupImportAddresses(TAny* aPtr)
 		// this, we don't regard it as an error; we just skip this block, leaving the
 		// address set to 0. For all other valid cases, we index the export directory to find
 		// the exported object's address (which may OR MAY NOT have already been relocated)
-		TUint32 expAddr = 0;
-		TUint32 newValue = 0;
+		TLinAddr expAddr = 0;	// NOON: was TUint32
+		TLinAddr newValue = 0;
 		if (ordinal > 0 || (exporter.iAttr & ECodeSegAttNmdExpData))
 			{
 			expAddr = exportDir[ordinal];
@@ -701,7 +703,7 @@ TInt svElfDerivedFixupImportAddresses(TAny* aPtr)
 			// the paged case, however, the relocation will have been deferred until the
 			// relevant pages are (re)loaded; therefore, we have to deduce here whether
 			// each export is code or data so that we can apply the correct delta ...
-			TUint32 sectionDelta;
+			TLinAddr sectionDelta;	// NOON: was TUint32
 			if (!exporter.iUseCodePaging)
 				sectionDelta = dirDelta;
 			else if (expAddr >= codeStart && expAddr < codeEnd)
@@ -729,7 +731,7 @@ TInt svElfDerivedFixupImportAddresses(TAny* aPtr)
 		if (!info.iFixup64)
 			*codePtr = newValue;
 		else
-			*info.iFixup64++ = ((TUint64)(TUintPtr)codePtr << 32) | newValue;
+			*info.iFixup64++ = ((TUint64)(TUintPtr)codePtr << 32) | (TUint32)newValue;	// NOON: half of it; see ExpandFixups
 		}
 
 	return KErrNone;
@@ -754,7 +756,7 @@ Copies word aligned memory.
 TInt svWordCopy(TAny* aPtr)
 	{
 	SCopyDataInfo& info=*(SCopyDataInfo*)aPtr;
-	return (TInt) Mem::Move(info.iDest, info.iSource, info.iNumberOfBytes);
+	return (TInt)(T_IntPtr) Mem::Move(info.iDest, info.iSource, info.iNumberOfBytes);	// NOON: a whole address
 	}
 
 
@@ -765,7 +767,7 @@ Copies memory.
 TInt svMemCopy(TAny* aPtr)
 	{
 	SCopyDataInfo& info=*(SCopyDataInfo*)aPtr;
-	return (TInt) Mem::Copy(info.iDest, info.iSource, info.iNumberOfBytes);
+	return (TInt)(T_IntPtr) Mem::Copy(info.iDest, info.iSource, info.iNumberOfBytes);	// NOON: a whole address
 	}
 
 
@@ -776,7 +778,7 @@ struct SGetImportDataInfo
 	{
 	TInt iCount;					// number to extract
 	TUint32* iDest;					// destination address for data
-	TUint32 iCodeLoadAddress;		// address where code has been loaded
+	TLinAddr iCodeLoadAddress;		// address where code has been loaded  NOON: was TUint32
 	TUint32* iImportOffsetList;		// pointer to list of import offsets in E32ImportBlock
 	};
 
@@ -789,12 +791,12 @@ TInt svElfDerivedGetImportInfo(TAny* aPtr)
 	SGetImportDataInfo& info = *(SGetImportDataInfo*)aPtr;
 	TInt count = info.iCount;
 	TUint32* dest = info.iDest;
-	TUint32 code = info.iCodeLoadAddress;
+	TLinAddr code = info.iCodeLoadAddress;	// NOON: was TUint32
 	TUint32* iol = info.iImportOffsetList;
 
 	TUint32* iolEnd = iol+count;
 	while(iol<iolEnd)
-		*dest++ = *(TUint32*)(code + *iol++);
+		*dest++ = (TUint32)*(TLinAddr*)(code + *iol++);	// NOON: was TUint32*
 		
 	return 0;
 	}
@@ -1524,7 +1526,7 @@ void E32Image::Construct(const TRomImageHeader& a)
 	iDepCount = a.iDllRefTable ? a.iDllRefTable->iNumberOfEntries : 0;
 	iExportDir = a.iExportDir;
 	iExportDirCount = a.iExportDirCount;
-	iCodeLoadAddress = (TUint32)&a;
+	iCodeLoadAddress = (TLinAddr)&a;	// NOON: was TUint32
 	iDataRunAddress = a.iDataBssLinearBase;	// for fixed processes
 	iHeapSizeMin = a.iHeapSizeMin;
 	iHeapSizeMax = a.iHeapSizeMax;
@@ -1625,7 +1627,7 @@ TBool E32Image::TraverseDirs(const TRomDir& aDir, const TRomImageHeader* aHdr, T
 				}
 			}
 		TInt entry_size = KRomEntrySize + pE->iNameLength*sizeof(TText);
-		entry_size = (entry_size+sizeof(TInt)-1)&~(sizeof(TInt)-1);
+		entry_size = (entry_size+(TInt)sizeof(TLinAddr)-1)&~((TInt)sizeof(TLinAddr)-1);	// NOON: was TInt (ADR 0033)
 		pE=(const TRomEntry*)((TUint8*)pE+entry_size);
 		}
 	return EFalse;
@@ -2587,7 +2589,7 @@ TUint8* E32Image::WordCopy(TAny* aDestination, const TAny* aSource, TInt aNumber
 	{
 	aNumberOfBytes &= ~3; // Avoid panics for corrupt data which is not word size
 	SCopyDataInfo info = {aDestination,aSource, aNumberOfBytes};
-	return (TUint8*) ExecuteInSupervisorMode(&svWordCopy, &info);
+	return (TUint8*)(T_IntPtr) ExecuteInSupervisorMode(&svWordCopy, &info);	// NOON: a whole address
 	}
 
 
@@ -2597,14 +2599,14 @@ Copies data from aDestination to aSource by running in supervisor mode.
 TUint8* E32Image::MemCopy(TAny* aDestination, const TAny* aSource, TInt aNumberOfBytes)
 	{
 	SCopyDataInfo info={aDestination,aSource, aNumberOfBytes};
-	return (TUint8*) ExecuteInSupervisorMode(&svMemCopy, &info);
+	return (TUint8*)(T_IntPtr) ExecuteInSupervisorMode(&svMemCopy, &info);	// NOON: a whole address
 	}
 
 
 /**
 Relocate a section, applying relocations for run addresses to values currently at their load addresses.
 */
-TInt E32Image::RelocateSection(E32RelocSection* aSection, TUint32 aLoadAddress)
+TInt E32Image::RelocateSection(E32RelocSection* aSection, TLinAddr aLoadAddress)	// NOON: was TUint32
 	{
 	if(!aSection)
 		return KErrNone;
@@ -2686,7 +2688,7 @@ TInt CheckRomExports(const TRomImageHeader* aR, const E32Image* aI)
 	__IF_DEBUG(Printf("CheckRomExports"));
 	if (aR->iExportDirCount == 0)
 		return aI->iCurrentImportCount ? KErrNotSupported : KErrNone;
-	const TUint32* xd = (const TUint32*)aR->iExportDir;
+	const TLinAddr* xd = (const TLinAddr*)aR->iExportDir;	// NOON: was TUint32
 	const TUint32* p = aI->iCurrentImportList;
 	const TUint32* pE = p + aI->iCurrentImportCount;
 	for (; p<pE; ++p)
@@ -2775,12 +2777,12 @@ TInt CheckRequiredImports(E32Image* aImporter, E32Image* aExporter, TInt aAction
 	TBool hasNmdExp = (aExporter->iAttr & ECodeSegAttNmdExpData);
 	const TUint32* p = aImporter->iCurrentImportList;
 	const TUint32* pE = p + aImporter->iCurrentImportCount;
-	const TUint32* pX = (const TUint32*)aExporter->iExportDirLoad - 1;
-	TUint32 xep = aExporter->iFileEntryPoint;
+	const TLinAddr* pX = (const TLinAddr*)aExporter->iExportDirLoad - 1;	// NOON: was TUint32
+	TLinAddr xep = aExporter->iFileEntryPoint;
 	for (; p<pE; ++p)
 		{
 		TUint32 x = *p;
-		TUint32 xx = pX[x];
+		TLinAddr xx = pX[x];	// NOON: was TUint32
 		if ((xx==0 && (x!=0 || (x==0&&hasNmdExp))) || xx==xep)
 			return KErrNotSupported;
 		}
@@ -2823,8 +2825,9 @@ TInt E32Image::GetCurrentImportList(const E32ImportBlock* a)
 		}
 	else
 		{
-		TUint32* iat = (TUint32*)(iCodeLoadAddress + iTextSize);
-		WordCopy(iCurrentImportList, iat + iNextImportPos, n * sizeof(TUint32));
+		TLinAddr* iat = (TLinAddr*)(iCodeLoadAddress + iTextSize) + iNextImportPos;	// NOON: was TUint32
+		for (TInt i=0; i<n; ++i)
+			iCurrentImportList[i] = (TUint32)iat[i];
 		r = KErrNone;
 		}
 	iNextImportPos += n;
@@ -2986,7 +2989,7 @@ TInt E32Image::LoadDlls(RImageArray& aArray)
 			{
 			// Processing imports for RAM module
 			__IF_DEBUG(Printf("Import block address %08x",block));
-			TPtrC8 dllname = (const TText8*)((TUint32)iImportData + block->iOffsetOfDllName);
+			TPtrC8 dllname = (const TText8*)((TLinAddr)iImportData + block->iOffsetOfDllName);	// NOON: was TUint32
 			if (dllname.Length() > KMaxKernelName)
 				{
 				__IF_DEBUG(Printf("Import DLL name too big: %S",&dllname));
@@ -3126,7 +3129,7 @@ TInt E32Image::LoadDlls(RImageArray& aArray)
 			return KErrNotSupported;
 
 		if (thisBlock)
-			thisBlock->iOffsetOfDllName=(TUint32)e;   // For easy access when fixing up imports
+			thisBlock->iOffsetOfDllName=(TUint32)(T_UintPtr)e;   // NOON: a program's memory is below 2 GB (ADR 0023). For easy access when fixing up imports
 		if (e->iHandle)
 			{
 			//	Record the dependence of this on e
@@ -3151,12 +3154,12 @@ TInt E32Image::ReadExportDirLoad()
 		// already loaded nonglobal DLL - must read the export directory
 		if (iExportDirCount==0 && !(iAttr&ECodeSegAttNmdExpData))
 			return KErrGeneral; // DLL has no exports, something must be wrong
-		iCopyOfExportDir = (TUint32*)User::Alloc((iExportDirCount+1) * sizeof(TUint32));
+		iCopyOfExportDir = (TLinAddr*)User::Alloc((iExportDirCount+1) * sizeof(TLinAddr));	// NOON: was TUint32
 		if (!iCopyOfExportDir)
 			return KErrNoMemory;
 		__IF_DEBUG(Printf("Reading %d exports", iExportDirCount));
 		E32Loader::ReadExportDir(iHandle, iCopyOfExportDir);
-		iExportDirLoad = (TUint32)(iCopyOfExportDir+1);
+		iExportDirLoad = (TLinAddr)(iCopyOfExportDir+1);	// NOON: was TUint32
 		}
 	return KErrNone;
 	}
@@ -3190,7 +3193,7 @@ TInt E32Image::FixupDlls(RImageArray& aArray)
 		const E32ImportBlock* block = (const E32ImportBlock*)(importSection + 1);
 
 		SFixupImportAddressesInfo info;
-		info.iIat = (TUint32*)(imp->iCodeLoadAddress + imp->iTextSize);
+		info.iIat = (TLinAddr*)(imp->iCodeLoadAddress + imp->iTextSize);	// NOON: was TUint32
 		info.iCodeLoadAddress = imp->iCodeLoadAddress;
 
 		// fix up imports from each dependent DLL, building a table of all the imports for the binary
@@ -3203,7 +3206,7 @@ TInt E32Image::FixupDlls(RImageArray& aArray)
 			// E32Image::LoadDlls() will have set iOffsetOfDllName of the 
 			// import block to point to the E32Image object of the exporter
 			// it's importing
-			E32Image* exp = (E32Image*)(block->iOffsetOfDllName);   // LoadDlls() set this to exporter
+			E32Image* exp = (E32Image*)(T_UintPtr)(block->iOffsetOfDllName);   // LoadDlls() set this to exporter (NOON: a whole address)
 
 			//	Get the exporter's export directory
 			r = exp->ReadExportDirLoad();
@@ -3261,6 +3264,8 @@ TInt E32Image::FixupDlls(RImageArray& aArray)
 	}
 
 
+// NOON: a fix-up holds only half of the value. Nothing makes them until there is demand paging,
+// which needs a larger one here, in BuildImportFixupTable and in the kernel.
 TUint64* E32Image::ExpandFixups(TInt aNumFixups)
 	{
 	__IF_DEBUG(Printf("ExpandFixups,%d+%d", iFixupCount,aNumFixups));
@@ -3336,12 +3341,12 @@ TInt E32Image::BuildImportFixupTable()
 	for (const TUint64* avPtr = iFixups; avPtr < avEnd; ++avPtr)
 		{
 		TUint64 addr_val = *avPtr;
-		TUint32 addr = I64HIGH(addr_val) - iCodeLoadAddress;
+		TUint32 addr = I64HIGH(addr_val) - (TUint32)iCodeLoadAddress;	// NOON: 64-bit
 		TUint32 page = addr >> 12;
 		if (page > lastPage)
 			{
 			// calculate new start index for current page
-			TUint32 newStart = TUint32(importOffset) - TUint32(iImportFixupTable);
+			TUint32 newStart = (TUint32)((TUint8*)importOffset - (TUint8*)iImportFixupTable);	// NOON: was TUint32
 
 			__IF_DEBUG(Printf("page=%d, lastPage=%d, newStart=0x%08x", page, lastPage, newStart));
 

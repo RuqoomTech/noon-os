@@ -2,6 +2,28 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Tasks 4.2 and 4.3, the file server compiles and starts, and a part of 4.5.
+  - `efsrv.dll` and `efile.exe`, with the loader inside, are built from Symbian's own files. The ROM
+    starts the file server as its first program, and the file server starts `estart.exe`.
+  - The tests no longer need our starter inside the kernel, `programs.cpp`: it is gone. For the tests,
+    `estart.exe` is `user/runner.cpp`. It asks the loader for the test that `run.py` names, and says
+    how it ended. `options.dll` in the kernel hands QEMU's option to it as a property.
+  - `t_files`, ours: it lists the ROM, reads `euser.dll` in parts and compares it with the memory,
+    and asks for files that are not there.
+  - Found: Clang removed the kernel's check for an odd address, so that the kernel stopped when the
+    loader asked for a program's code; two places read a number at an address that is not a multiple of
+    its size; every line that a test printed asked the loader for the console again, and `t_memcpy`
+    took four times as long.
+  - The power manager wants a device: the serial port is one now, and a program can switch off.
+  - The build: files of type `FSY`; a program with exports; the numbers of the exports are found
+    without a `DEFFILE` line, so `euser.dll` has Symbian's own numbers; two features that Symbian^3 has
+    are on (files over 2 GB, notes about changes); Clang keeps checks of `this`.
+  - Changed expectations: the build tool's tests list the four programs `efsrv`, `efile`, `t_files` and
+    the runner and the extension `options.dll`, and use `ani` as the type that is not supported.
+  - Check: 51 programs pass in release and debug, all started by Symbian's loader.
+  - Not covered: the parts of the loader for files outside the ROM (4.6, 4.7); drives other than Z.
+  - Next: task 4.4, messages between processes.
+
 - 2026-12-31 — Task 4.1, `hal.dll`.
   - `halcfg.py` writes the board's settings as C++, as Symbian's `halcfg.pl` did. For the template
     board both give the same tables. The settings of our board are in `virt/hal/`.

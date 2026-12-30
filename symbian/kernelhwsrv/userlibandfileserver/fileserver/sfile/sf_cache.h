@@ -34,9 +34,9 @@ public:
 	inline TBool ExtrasValid() const
 		{ return iUid[0]; }
 	inline const TRomImageHeader* RomImageHeader() const
-		{ return (const TRomImageHeader*)iUid[0]; }
+		{ return (const TRomImageHeader*)(T_IntPtr)(TInt)iUid[0]; }	// NOON: the ROM's addresses fit in 32 bits with a sign
 	inline void SetXIP(const TRomImageHeader* aR)
-		{ iUid[0] = (TUint32)aR; }
+		{ iUid[0] = (TUint32)(T_UintPtr)aR; }
 	inline TBool IsXIP() const
 		{ return !(iUid[0]&3); }
 	static TInt Order(const TFileCacheRecord& aL, const TFileCacheRecord& aR);

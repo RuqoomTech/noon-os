@@ -45,6 +45,15 @@ void VirtPowerController::PowerDown(TTimeK /*wakeupTime*/) {
     }
 }
 
+// Symbian's power manager needs at least one device that it can switch off. The serial port has no
+// power of its own, so it is ready at once.
+class SerialPower : public DPowerHandler {
+public:
+    SerialPower() : DPowerHandler(_L("Serial")) { Add(); }
+    void PowerDown(TPowerState) override { PowerDownDone(); }
+    void PowerUp() override { PowerUpDone(); }
+};
+
 }  // namespace
 
 // An extension that returns an error here is not called again with
@@ -58,7 +67,7 @@ TInt KernelModuleEntry(TInt reason) {
     if (r != KErrNone) {
         Kern::Fault("VirtPower", r);
     }
-    if (!new VirtPowerController) {
+    if (!new VirtPowerController || !new SerialPower) {
         Kern::Fault("VirtPower", KErrNoMemory);
     }
     return KErrGeneral;

@@ -111,7 +111,7 @@ TInt TFsMountPlugin::Initialise(CFsRequest* aRequest)
 	if(pF->IsDriveSupported(aRequest->Message().Int1()) == EFalse)
 		return KErrNotSupported;
 
-	aRequest->SetScratchValue((TUint)pF);
+	aRequest->SetScratchValue((T_UintPtr)pF);	// NOON: a whole address
 
 	return KErrNone;
 	}
@@ -189,7 +189,7 @@ TInt TFsDismountPlugin::Initialise(CFsRequest* aRequest)
 				}
 			
 			plugin->RegisterIntercept(EFsDismountPlugin, CFsPlugin::EPreIntercept);
-			aRequest->SetScratchValue((TUint)pF);
+			aRequest->SetScratchValue((T_UintPtr)pF);	// NOON: a whole address
 			}
 		}
 	// pos contains an error code
@@ -291,7 +291,7 @@ open the plugin
 TInt TFsPluginOpen::DoRequestL(CFsRequest* aRequest)
 	{
 	TInt pluginPos = aRequest->Message().Int0();
-	CFsPluginConn* pC = FsPluginManager::CreatePluginConnL(pluginPos, aRequest->ScratchValue());
+	CFsPluginConn* pC = FsPluginManager::CreatePluginConnL(pluginPos, (TUint)aRequest->ScratchValue());	// NOON: a thread's number, not an address
 
 	TInt handle = aRequest->Session()->Handles().AddL(pC,ETrue);
 	TPtrC8 pH((TUint8*)&handle, sizeof(TInt));
@@ -317,7 +317,7 @@ LOCAL_C TInt InitPluginControl(CFsRequest* aRequest)
 	if(request == NULL)
 		return KErrNoMemory;
 
-	aRequest->SetScratchValue((TUint)request);
+	aRequest->SetScratchValue((T_UintPtr)request);	// NOON: a whole address
 	return KErrNone;
 	}
 
@@ -380,7 +380,7 @@ TInt TFsPluginDoCancel::Initialise(CFsRequest* aRequest)
 
 	aRequest->iCurrentPlugin = pC->Plugin();
 	aRequest->SetDriveNumber(-1);
-	aRequest->SetScratchValue((TUint)pC);
+	aRequest->SetScratchValue((T_UintPtr)pC);	// NOON: a whole address
 	
 	return KErrNone;
 	}

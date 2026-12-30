@@ -226,7 +226,7 @@ TInt RequestAllocator::GetMessageRequest(const TOperation& aOperation,const RMes
 			aRequest->SetDrive(&TheDrives[((CFsDispatchObject*)pO)->DriveNumber()]);
 			}
 
-		aRequest->SetScratchValue((TUint)pO);
+		aRequest->SetScratchValue((T_UintPtr)pO);	// NOON: was TUint
 		}
 	else
 		{
@@ -404,6 +404,7 @@ void CFsRequest::Set(CSessionFs* aSession)
 	iFlags &= ~(EFreeChanged | EPostInterceptEnabled | EPostOperation | EFsDspObjOpen);
 
 	iScratchValue = 0;
+	iScratchValueHigh = 0;	// NOON
 
 	OpenSession(aSession);
 	}
@@ -651,15 +652,16 @@ TInt CFsRequest::Read(TFsPluginRequest::TF32ArgType aType, TInt64& aVal)
 	return KErrNotSupported;
 	}
 
-void CFsRequest::OpenDispatchObject(const TInt64& aValue)
+void CFsRequest::OpenDispatchObject(const TInt64& aValue, T_UintPtr aHigh)	// NOON: aHigh was the upper half of aValue
 	{
 	CloseDispatchObject();
 
 	iScratchValue = aValue;
+	iScratchValueHigh = aHigh;	// NOON: 64-bit
 
-	if (I64LOW(iScratchValue) && iOperation && (iOperation->iFlags & EFsDspObj))
+	if (iScratchValue && iOperation && (iOperation->iFlags & EFsDspObj))
 		{
-		((CFsDispatchObject*) I64LOW(iScratchValue))->Open();
+		((CFsDispatchObject*) (T_UintPtr) iScratchValue)->Open();	// NOON: was I64LOW
 		iFlags |= EFsDspObjOpen;
 		}
 	}
@@ -668,7 +670,7 @@ void CFsRequest::CloseDispatchObject()
 	{
 	if (iFlags & EFsDspObjOpen)
 		{
-		((CFsDispatchObject*) I64LOW(iScratchValue))->Close();
+		((CFsDispatchObject*) (T_UintPtr) iScratchValue)->Close();	// NOON: was I64LOW
 		iFlags &= ~EFsDspObjOpen;
 		}
 	}
@@ -1305,7 +1307,7 @@ void CFsMessageRequest::Complete(TInt aError)
 
 	if(iOperation->Function() == EFsFileSubClose)
 		{
-		HBufC* pFileName = (HBufC*) I64HIGH(ScratchValue64());
+		HBufC* pFileName = (HBufC*) ScratchValueHigh();	// NOON
 		if(pFileName)
 			{
 			delete pFileName;

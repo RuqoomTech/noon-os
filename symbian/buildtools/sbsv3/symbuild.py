@@ -723,11 +723,13 @@ NO_EFFECT_KEYWORDS = {
     "NOEXPORTLIBRARY",  # no library to link with is made here in any case
     "NOSTRICTDEF",  # the .def file may list functions that are gone
     "EPOCALLOWDLLDATA",  # a DLL may have data of its own; the ROM builder allows it
+    "STRICTDEPEND",  # how the old build worked out what to compile again
     "UNPAGED",  # keep the program in memory; there is no demand paging yet (Phase 4)
     "UNPAGEDCODE", "UNPAGEDDATA", "PAGED", "PAGEDCODE", "PAGEDDATA",
 }
-# The same, with values: where Symbian's build put a copy of the program for its own ROMs.
-NO_EFFECT_WITH_VALUES = {"ROMTARGET", "RAMTARGET"}
+# The same, with values: where Symbian's build put a copy of the program for its own ROMs, and
+# text files for the people who read the source.
+NO_EFFECT_WITH_VALUES = {"ROMTARGET", "RAMTARGET", "DOCUMENT"}
 # Kept in ExactMmp.image, for the ROM builder.
 IMAGE_KEYWORDS = {"UID", "VENDORID", "SECUREID", "CAPABILITY", "EPOCSTACKSIZE", "EPOCHEAPSIZE", "EPOCPROCESSPRIORITY",
                   "DEFFILE", "LINKAS"}

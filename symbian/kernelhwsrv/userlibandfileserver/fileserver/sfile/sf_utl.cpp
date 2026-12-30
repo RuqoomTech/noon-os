@@ -43,6 +43,14 @@ TBool ComparePaths(const TDesC& aPath1,const TDesC& aPath2)
   	return(ETrue);
 	}
 
+// NOON: a path may start at a multiple of 2, where reading 32 bits at once is an exception (ADR 0024)
+struct TTwoLetters
+	{
+	operator TUint32() const { return iFirst | ((TUint32)iSecond << 16); }
+	TUint16 iFirst;
+	TUint16 iSecond;
+	};
+
 TBool CompareResource(const TDesC & aThePath)
 //
 //compare function for the Resource path true for match
@@ -52,7 +60,7 @@ TBool CompareResource(const TDesC & aThePath)
 	if(pathLen < KResourceLength)	
 		return EFalse;
 	//if not word aligned then no less efficient than treating as TUint16 
-	const TUint32 * path32 = reinterpret_cast<const TUint32*>(aThePath.Ptr());
+	const TTwoLetters * path32 = reinterpret_cast<const TTwoLetters*>(aThePath.Ptr());	// NOON: was TUint32
 	if( (*path32 & 0xFFDFFFFF) != 0x0052005c)			//	'/R' 
 		return EFalse;
 	path32++;
@@ -88,7 +96,7 @@ TBool CompareSystem(const TDesC & aThePath)
 	if(pathLen < KSystemLength)	
 		return EFalse;
 	//if not word aligned then no less efficient than treating as TUint16 
-	const TUint32 * path32 = reinterpret_cast<const TUint32*>(aThePath.Ptr());
+	const TTwoLetters * path32 = reinterpret_cast<const TTwoLetters*>(aThePath.Ptr());	// NOON: was TUint32
 	if( (*path32 & 0xFFDFFFFF) != 0x0053005c)			//	'/S' 
 		return EFalse;
 	path32++;
@@ -111,7 +119,7 @@ TBool ComparePrivate(const TDesC & aThePath)
 	TInt pathLen = aThePath.Length();
 	if(pathLen < KPrivateLength)	
 		return EFalse;
-	const TUint32 * path32 = reinterpret_cast<const TUint32*>(aThePath.Ptr());
+	const TTwoLetters * path32 = reinterpret_cast<const TTwoLetters*>(aThePath.Ptr());	// NOON: was TUint32
 
 	if((*path32 & 0xFFDFFFFF) != 0x0050005c)			//	'/P' 
 		return EFalse;

@@ -485,7 +485,7 @@ LOCAL_C TInt FileCloseVars(CFsRequest* aRequest, TDes& aFileName)
 	{
 	__ASSERT_ALWAYS(aRequest->Operation()->Function()==EFsFileSubClose,Fault(EBaseRequestMessage));
 	
-	const TDes* fileName=(TDes*) I64HIGH(aRequest->ScratchValue64());
+	const TDes* fileName=(TDes*) aRequest->ScratchValueHigh();	// NOON
 	if(fileName == NULL)
 		return(KErrBadName);
 

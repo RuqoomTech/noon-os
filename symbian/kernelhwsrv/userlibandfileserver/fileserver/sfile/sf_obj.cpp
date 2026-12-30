@@ -123,7 +123,7 @@ void CFsObjectConIx::Remove(CFsObjectCon* aCon)
 		{
 		if (*pS==aCon)
 			{
-			Mem::Move((TAny*)pS,(TAny*)(pS+1),TInt(pE)-TInt(pS)-sizeof(CFsObjectCon*));
+			Mem::Move((TAny*)pS,(TAny*)(pS+1),(TInt)((TUint8*)pE-(TUint8*)pS-sizeof(CFsObjectCon*)));	// NOON: was -TInt(
 			TInt newAlloc=--iCount;
 			newAlloc=(newAlloc+(KObjectConIxGranularity-1))&~(KObjectConIxGranularity-1);
 			if (newAlloc!=iAllocated)
@@ -685,7 +685,7 @@ void CFsObjectCon::Remove(CFsObject *anObj,TBool aLock)
 		{
 		if (*pS==anObj)
 			{
-			Mem::Move((TAny*)pS,(TAny*)(pS+1),TInt(pE)-TInt(pS)-sizeof(CFsObject*));
+			Mem::Move((TAny*)pS,(TAny*)(pS+1),(TInt)((TUint8*)pE-(TUint8*)pS-sizeof(CFsObject*)));	// NOON: was -TInt(
 			TInt newAlloc=--iCount;
 			newAlloc=(newAlloc+(KObjectConGranularity-1))&~(KObjectConGranularity-1);
 			if (newAlloc!=iAllocated)
@@ -869,7 +869,7 @@ void CFsDispatchObject::DoInitL(TInt aDrvNumber)
 	PR->Set(DispatchObjectCloseOp,NULL);
 	iRequest = PR;
 	iRequest->SetDriveNumber(aDrvNumber);
-	iRequest->SetScratchValue((TUint)this);
+	iRequest->SetScratchValue((T_UintPtr)this);	// NOON: a whole address
 	iDriveNumber=aDrvNumber;
 	}
 

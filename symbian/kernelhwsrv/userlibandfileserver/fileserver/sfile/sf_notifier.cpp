@@ -317,7 +317,7 @@ void FsNotificationManager::RemoveNotificationRequest(CSessionFs* aSession)
 TBool FsNotificationManager::IsInitialised()
 	{
 	__PRINT(_L("FsNotificationManager::IsInitialised()"));
-	return (TBool)iNotifyRequests;
+	return iNotifyRequests != NULL;	// NOON: was a cast to TBool, half of the address
 	}
 
 void FsNotificationManager::OpenL()

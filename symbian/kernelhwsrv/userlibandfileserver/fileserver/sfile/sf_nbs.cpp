@@ -361,7 +361,7 @@ TInt TFsReadFileSection::DoRequestL(CFsRequest* aRequest)
 		msgRequest.SetState(CFsRequest::EReqStatePostInitialise);	// DO call PostInitialise()
 		if (r == KErrNone)
 			{
-			aRequest->SetScratchValue64( MAKE_TINT64(ETrue, (TUint) share) );
+			aRequest->SetScratchValues(ETrue, share);	// NOON
 			return CFsRequest::EReqActionBusy; // dispatch the request again
 			}
 		FsReadFileSectionFileClose(aRequest, share);

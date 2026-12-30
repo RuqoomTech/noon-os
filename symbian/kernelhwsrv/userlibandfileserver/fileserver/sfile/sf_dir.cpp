@@ -39,7 +39,7 @@ LOCAL_C TInt DoInitialise(CFsRequest* aRequest)
 	if(!dir)
 		return(KErrBadHandle);
 	aRequest->SetDrive(&dir->Drive());
-	aRequest->SetScratchValue((TUint)dir);
+	aRequest->SetScratchValue((T_UintPtr)dir);	// NOON: a whole address
 	return KErrNone;
 	}
 

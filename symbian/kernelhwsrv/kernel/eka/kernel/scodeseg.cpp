@@ -85,7 +85,9 @@ TInt DCodeSeg::RCodeSegsByAddress::Remove(DCodeSeg* aCodeseg)
 DCodeSeg* DCodeSeg::RCodeSegsByAddress::Find(TLinAddr aAddress)
 	{
 	DCodeSeg* s = NULL;
-	DCodeSeg* st = (DCodeSeg*)(TLinAddr(&aAddress)+1);
+	// NOON: was the address of aAddress plus 1, which Compare looked for. The compiler takes it that
+	// a DCodeSeg is at a multiple of 8, and leaves such a check out.
+	DCodeSeg* st = _LOFF(&aAddress, DCodeSeg, iRunAddress);
 	RPointerArray<DCodeSeg>& array = iArray[iActive];
 	TInt ix;
 	array.SpecificFindInOrder(st, ix, Compare, EArrayFindMode_Last);
@@ -101,8 +103,7 @@ DCodeSeg* DCodeSeg::RCodeSegsByAddress::Find(TLinAddr aAddress)
 
 TInt DCodeSeg::RCodeSegsByAddress::Compare(const DCodeSeg& aA, const DCodeSeg& aB)
 	{
-	TLinAddr aa = (TLinAddr)&aA;
-	TLinAddr a = (aa&1) ? *(TLinAddr*)(aa&~3) : aA.iRunAddress;
+	TLinAddr a = aA.iRunAddress;	// NOON: Find no longer gives an odd address
 	TLinAddr b = aB.iRunAddress;
 	if (a > b)
 		return 1;

@@ -199,7 +199,7 @@ void CRomMountCB::FindL(const TDesC& aName, TUint anAtt, TLinAddr aDir, TLinAddr
 	else
 		{
 		pE = (const TRomEntry*)anEntry;
-		pE = PtrAdd(pE, Align4(__SIZE(pE->iNameLength) + KRomEntrySize));
+		pE = PtrAdd(pE, _ALIGN_UP(__SIZE(pE->iNameLength) + KRomEntrySize, (TInt)sizeof(TLinAddr)));	// NOON: was Align4
 		}
 	const TRomEntry* pEnd = PtrAdd(&pD->iEntry, pD->iSize);
 	while (pE<pEnd)
@@ -210,7 +210,7 @@ void CRomMountCB::FindL(const TDesC& aName, TUint anAtt, TLinAddr aDir, TLinAddr
 			anEntry = (TLinAddr)pE;
 			return;
 			}
-		pE = PtrAdd(pE, Align4(__SIZE(pE->iNameLength) + KRomEntrySize));
+		pE = PtrAdd(pE, _ALIGN_UP(__SIZE(pE->iNameLength) + KRomEntrySize, (TInt)sizeof(TLinAddr)));	// NOON: was Align4
 		}
 	User::Leave(anError);
 	}
@@ -616,7 +616,7 @@ TInt CRomFileCB::Address(TInt& aPos) const
 
 	if (aPos>=iSize)
 		return(KErrEof);
-	aPos=(TInt)(iBase+aPos);
+	aPos=(TInt)(T_IntPtr)(iBase+aPos);	// NOON: the ROM's addresses fit in 32 bits with a sign
 	return(KErrNone);
 	}
 

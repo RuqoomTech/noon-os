@@ -612,7 +612,7 @@ inline TInt CMountCB::ProxyDrive(CProxyDrive*& aProxyDrive)
 inline TInt CMountCB::AddToCompositeMount(TInt aMountIndex)
 	{ 
 		TAny *mountInterface = NULL; 
-		return(GetInterface(EAddToCompositeMount, mountInterface, (TAny*)aMountIndex)); 
+		return(GetInterface(EAddToCompositeMount, mountInterface, (TAny*)(T_IntPtr)aMountIndex));	// NOON: a whole address
 	}
 
 /**
@@ -1030,7 +1030,7 @@ inline void RLocalMessage::SetArgs(TIpcArgs& aArgs)
 
 	}
 
-inline TInt RLocalMessage::Arg(TInt aIndex) const
+inline T_IntPtr RLocalMessage::Arg(TInt aIndex) const	// NOON: was TInt
 	{return iArgs[aIndex];}
 
 //---------------------------------------------------------------------------------------------------------------------------------

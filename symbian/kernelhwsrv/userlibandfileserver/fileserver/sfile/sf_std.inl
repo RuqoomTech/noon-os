@@ -174,14 +174,18 @@ TBool CFsRequest::IsCompleted()
 	{return(iIsCompleted);}
 void CFsRequest::SetCompleted(TBool aIsCompleted) 
 	{iIsCompleted=aIsCompleted;}
-TUint CFsRequest::ScratchValue() 
-	{return I64LOW(iScratchValue);}
-void CFsRequest::SetScratchValue(const TUint aValue) 
+T_UintPtr CFsRequest::ScratchValue()	// NOON: a whole address
+	{return (T_UintPtr)iScratchValue;}
+void CFsRequest::SetScratchValue(const T_UintPtr aValue) 
 	{OpenDispatchObject(aValue);}
 TInt64 CFsRequest::ScratchValue64() 
 	{return(iScratchValue);}
 void CFsRequest::SetScratchValue64(const TInt64& aValue) 
 	{OpenDispatchObject(aValue);}
+T_UintPtr CFsRequest::ScratchValueHigh()	// NOON: new
+	{return iScratchValueHigh;}
+void CFsRequest::SetScratchValues(const T_UintPtr aHigh, const TAny* aValue)	// NOON: new
+	{OpenDispatchObject((T_UintPtr)aValue, aHigh);}
 TBool CFsRequest::IsSeparateThread() 
 	{return(!iOperation->IsSync());}
 TBool CFsRequest::IsPostOperation() const

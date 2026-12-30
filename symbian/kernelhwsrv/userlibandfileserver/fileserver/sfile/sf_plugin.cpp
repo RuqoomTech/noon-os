@@ -522,7 +522,7 @@ EXPORT_C CFsRequest* TFsPluginRequest::Request() const
 /**
 @return		The scratch value of the request
 */
-EXPORT_C TUint TFsPluginRequest::ScratchValue() const
+EXPORT_C T_UintPtr TFsPluginRequest::ScratchValue() const	// NOON
 	{ return iFsRequest->ScratchValue(); }
 
 /**

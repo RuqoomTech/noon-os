@@ -54,7 +54,7 @@ TInt CInflater::ReadL(TUint8* aBuffer,TInt aLength, TMemoryMoveFunction aMemMove
 	TInt tfr=0;
 	for (;;)
 		{
-		TInt len=Min(aLength,iLimit-iAvail);
+		TInt len=Min(aLength,(TInt)(iLimit-iAvail));	// NOON: 64-bit
 		if (len && aBuffer)
 			{
 			aMemMovefn(aBuffer,iAvail,len);
@@ -160,7 +160,7 @@ TInt CInflater::InflateL()
 		}
 useHistory:
 		{
-		TInt tfr=Min(end-out,iLen);
+		TInt tfr=Min((TInt)(end-out),iLen);	// NOON: 64-bit
 		iLen-=tfr;
 		const TUint8* from=iRptr;
 		do
@@ -174,7 +174,7 @@ useHistory:
 		}
 
 		};
-	return out-iOut;
+	return (TInt)(out-iOut);	// NOON: 64-bit
 
 error:
 	LEAVE_FAILURE(KErrCorrupt);

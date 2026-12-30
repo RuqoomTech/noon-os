@@ -170,7 +170,7 @@ public:
 	TInt Next();
 	TBool IsSection(const TDesC8& aSection = KNullDesC8);
 	TBool IsProperty(const TDesC8& aProperty, TBool& aPropVal);
-	TBool IsProperty(const TDesC8& aProperty, TInt32& aPropVal);
+	TBool IsIntProperty(const TDesC8& aProperty, TInt32& aPropVal);	// NOON: was IsProperty; TInt32 and TBool are the same type here
 	TBool IsProperty(const TDesC8& aProperty, TDes8& aPropVal);
 public:
 	const TPtrC8& iData;
@@ -312,7 +312,7 @@ TBool TIniFileReader::IsProperty(const TDesC8& aProperty, TBool& aPropVal)
 
 Examines the current INI line, returning ETrue if the line contains the requested property
 */
-TBool TIniFileReader::IsProperty(const TDesC8& aProperty, TInt32& aPropVal)
+TBool TIniFileReader::IsIntProperty(const TDesC8& aProperty, TInt32& aPropVal)	// NOON: was IsProperty
 	{
 	TPtrC8 token;
 	TLex8 lex(iCurrentLine);
@@ -398,7 +398,7 @@ EXPORT_C TBool F32Properties::GetString(const TDesC8& aSection, const TDesC8& aP
 		return(EFalse);
 		}
 
-	TPtrC8 iniPtr((TUint8*)iRomAddress, iRomLength);
+	TPtrC8 iniPtr((TUint8*)(T_IntPtr)iRomAddress, iRomLength);	// NOON: a whole address
 	TIniFileReader iniReader(iniPtr);
 
 	FOREVER
@@ -455,7 +455,7 @@ EXPORT_C TBool F32Properties::GetInt(const TDesC8& aSection, const TDesC8& aProp
 		return(EFalse);
 		}
 
-	TPtrC8 iniPtr((TUint8*)iRomAddress, iRomLength);
+	TPtrC8 iniPtr((TUint8*)(T_IntPtr)iRomAddress, iRomLength);	// NOON: a whole address
 	TIniFileReader iniReader(iniPtr);
 
 	FOREVER
@@ -483,7 +483,7 @@ EXPORT_C TBool F32Properties::GetInt(const TDesC8& aSection, const TDesC8& aProp
 					return(EFalse);
 					}
 
-				if(iniReader.IsProperty(aProperty, aPropVal))
+				if(iniReader.IsIntProperty(aProperty, aPropVal))	// NOON: was IsProperty
 					{
 					return(ETrue);
 					}
@@ -513,7 +513,7 @@ EXPORT_C TBool F32Properties::GetBool(const TDesC8& aSection, const TDesC8& aPro
 		return(EFalse);
 		}
 
-	TPtrC8 iniPtr((TUint8*)iRomAddress, iRomLength);
+	TPtrC8 iniPtr((TUint8*)(T_IntPtr)iRomAddress, iRomLength);	// NOON: a whole address
 	TIniFileReader iniReader(iniPtr);
 
 	FOREVER

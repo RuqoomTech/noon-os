@@ -87,9 +87,12 @@ class NanokernelTest(unittest.TestCase):
                                                              "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf",
                                                              "_virt_kc_exe.lib", "_virt_ekern.exe", "evar.lib",
                                                              "eext.lib", "edev.lib", "ekll.lib", "_virt_boot.bin",
-                                                             "_virt_ecust.dll", "_virt_power.dll", "_virt_kerneltest.dll", "exstart.dll",
-                                                             "eexe.lib", "edll.lib", "euser.dll", "_virt_hal.dll", "_virt_ustart.lib",
-                                                             "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe", *tests])
+                                                             "_virt_ecust.dll", "_virt_power.dll", "_virt_options.dll",
+                                                             "_virt_kerneltest.dll", "exstart.dll",
+                                                             "eexe.lib", "edll.lib", "euser.dll", "_virt_hal.dll",
+                                                             "efsrv.dll", "efile.exe", "_virt_ustart.lib",
+                                                             "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe",
+                                                             "t_files.exe", "_virt_runner.exe", *tests])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [f"out/test/{s}" if s.startswith("epoc32/") else s for lib in plan.libs for s in lib.sources])
@@ -278,6 +281,22 @@ class SmallTreeTest(unittest.TestCase):
             "type": "kext", "libraries": ["ekern.lib"], "def": "eabi/extu.def", "uid": ["0x1000008d", "5"],
             "capability": ["all"]}})
 
+    def test_programs_with_exports(self) -> None:
+        """Symbian's file server: a program that other programs link to. Without a DEFFILE, the
+        numbers of its functions are in the file that has its name."""
+        self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\n../kern/eexe\n../kern/edll\np\nq\n")
+        for name in ("eexe", "edll"):
+            self.write(f"kern/{name}.mmp", f"TARGET {name}.lib\nTARGETTYPE lib\nSOURCE a.cpp\n")
+        self.write("board/p.mmp", "TARGET p.exe\nTARGETTYPE exexp\nSOURCE main.cpp\n")
+        self.write("board/q.mmp", "TARGET q.fsy\nTARGETTYPE fsy\nSOURCE main.cpp\n")
+        self.write("board/main.cpp", "")
+        self.write("eabi/pu.def", "")
+        plan = self.plan()
+        self.assertRegex(generate.ninja_text(plan, TOOLS), r"build out/b/q.fsy: join .*out/b/edll.lib")
+        programs = json.loads(generate.programs_json(self.root, plan))
+        self.assertEqual((programs["p.exe"]["type"], programs["p.exe"]["def"]), ("exe", "eabi/pu.def"))
+        self.assertEqual((programs["q.fsy"]["type"], programs["q.fsy"]["def"]), ("fsy", ""))
+
     def test_link_errors(self) -> None:
         self.add_program("STATICLIBRARY y.lib")
         self.fails("board/p.mmp: no .mmp makes y.lib")
@@ -300,8 +319,8 @@ class SmallTreeTest(unittest.TestCase):
         self.assertIn("\nbuild ready: phony out/b/obj/x/kern/a.cpp.o\n", generate.ninja_text(plan, TOOLS))
 
     def test_errors(self) -> None:
-        self.write("kern/x.mmp", "TARGET x.dll\nTARGETTYPE fsy\nSOURCE a.cpp\n")
-        self.fails("unsupported TARGETTYPE fsy")
+        self.write("kern/x.mmp", "TARGET x.dll\nTARGETTYPE ani\nSOURCE a.cpp\n")
+        self.fails("unsupported TARGETTYPE ani")
         self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cia\n")
         self.fails("no rule to compile kern/a.cia")
         self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\n")

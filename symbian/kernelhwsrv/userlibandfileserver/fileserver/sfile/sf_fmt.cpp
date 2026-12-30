@@ -497,6 +497,6 @@ TInt TFsFormatNext::Initialise(CFsRequest* aRequest)
 	if(!format)
 		return(KErrBadHandle);	
 	aRequest->SetDrive(&format->Drive());
-	aRequest->SetScratchValue((TUint)format);
+	aRequest->SetScratchValue((T_UintPtr)format);	// NOON: a whole address
 	return KErrNone;
 	}

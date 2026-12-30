@@ -247,7 +247,7 @@ public:
 	IMPORT_C TDrive* SubstedDrive() const;
 	IMPORT_C const RMessage2& Message() const;
 	IMPORT_C CFsRequest* Request() const;
-	IMPORT_C TUint ScratchValue() const;
+	IMPORT_C T_UintPtr ScratchValue() const;	// NOON: was TUint; it often holds an address
 	IMPORT_C TInt64 ScratchValue64() const;
 	IMPORT_C TBool IsPostOperation() const;
 	

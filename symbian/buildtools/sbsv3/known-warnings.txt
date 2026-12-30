@@ -22,6 +22,7 @@ src:*kern_priv.h
 # One line of Symbian's character tables is indented as if it belonged to the "if" above it.
 [misleading-indentation]
 src:*Compare.cpp
+src:*/fileserver/*
 
 # The rest is how Symbian's authors wrote. Each place was read in tasks 3.11 to 3.15 and does what
 # it should.
@@ -34,6 +35,7 @@ src:*skernel.cpp
 src:*/kerneltest/*
 src:*sipc.cpp
 src:*mdatapaging.cpp
+src:*/fileserver/*
 [overloaded-virtual]
 src:*mdatapaging.cpp
 src:*mptalloc.cpp
@@ -43,6 +45,7 @@ src:*mslaballoc.h
 src:*mpager.h
 [logical-op-parentheses]
 src:*ramalloc.cpp
+src:*/fileserver/*
 [shift-op-parentheses]
 src:*page_alloc.h
 src:*heap_hybrid.cpp
@@ -54,6 +57,8 @@ src:*ramalloc.cpp
 src:*/kerneltest/*
 [uninitialized-const-reference]
 src:*/kerneltest/*
+[mismatched-new-delete]
+src:*/kerneltest/*
 [unused-value]
 src:*/kerneltest/*
 [unused-variable]
@@ -64,7 +69,19 @@ src:*/kerneltest/*
 src:*/kerneltest/*
 [self-assign]
 src:*/kerneltest/*
+src:*/fileserver/*
 [delete-non-abstract-non-virtual-dtor]
 src:*/kerneltest/*
+src:*/fileserver/*
 [c++11-compat-deprecated-writable-strings]
 src:*/kerneltest/*
+
+# */fileserver/*, read in task 4.2: indented lines after an `if` that ends on its own line, checks
+# of `this` (the build keeps them: -fno-delete-null-pointer-checks), and objects copied as bytes to
+# objects of the same class.
+[undefined-bool-conversion]
+src:*/fileserver/*
+[tautological-undefined-compare]
+src:*/fileserver/sfsrv/cl_notification.cpp
+[dynamic-class-memaccess]
+src:*/fileserver/sfile/sf_notify.cpp

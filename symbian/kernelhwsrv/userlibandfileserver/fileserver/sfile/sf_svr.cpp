@@ -36,7 +36,7 @@ TInt DoFsSubClose(CFsRequest* aRequest)
 
 	// this request has also opened this object, so close it here before it 
 	// gets to a plugin as a plugin may attempt to open the file/dir itself
-	aRequest->SetScratchValue64( MAKE_TUINT64(I64HIGH(aRequest->ScratchValue64()), 0));
+	aRequest->SetScratchValues(aRequest->ScratchValueHigh(), 0);	// NOON
 
 	return(KErrNone);
 	}
@@ -88,7 +88,7 @@ TInt TFsSubClose::Initialise(CFsRequest* aRequest)
 			User::Leave(KErrBadHandle);
 
 		HBufC* pFileName = pShare->File().FileName().Alloc();
-		aRequest->SetScratchValue64( MAKE_TUINT64((TUint) pFileName, (TUint) pShare) );
+		aRequest->SetScratchValues((T_UintPtr) pFileName, pShare);	// NOON
 		TInt driveNumber = pShare->File().Drive().DriveNumber();
 		aRequest->SetDriveNumber(driveNumber);
 		}

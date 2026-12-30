@@ -283,7 +283,7 @@ public:
 	TInt RelocateCode();
 	TInt RelocateExports();
 	TInt LoadAndRelocateData();
-	TInt RelocateSection(E32RelocSection* aSection, TUint32 aLoadAddress);
+	TInt RelocateSection(E32RelocSection* aSection, TLinAddr aLoadAddress);	// NOON: was TUint32
 	static TUint8* WordCopy(TAny* aDestination, const TAny* aSource, TInt aNumberOfBytes);
 	static TUint8* MemCopy(TAny* aDestination, const TAny* aSource, TInt aNumberOfBytes);
 	TInt ReadImportData();
@@ -308,7 +308,7 @@ public:
 	TInt LoadCompressionDataNoCompress();
 	void LoadCompressionDataBytePairUnpakL();
 	TInt BuildCodeBlockMap();
-	TInt AllocateRelocationData(E32RelocSection* aSection, TUint32 aAreaSize, TUint32 aLoadAddress, TUint32*& aProcessedBlock);
+	TInt AllocateRelocationData(E32RelocSection* aSection, TUint32 aAreaSize, TLinAddr aLoadAddress, TUint32*& aProcessedBlock);	// NOON: was TUint32
 	TInt BuildImportFixupTable();
 public:
 	const TRomImageHeader* iRomImageHeader;
@@ -322,9 +322,9 @@ public:
 	RFile iFile;
 	TUint8* iFileData;						// file data if it's been loaded
 	TUint32 iFileSize;						// size of loaded data
-	TUint32* iCopyOfExportDir;
-	TUint32 iExportDirLoad;
-	TUint32 iExportDirEntryDelta; // value to add to all values read from iExportDirLoad
+	TLinAddr* iCopyOfExportDir;	// NOON: three that were TUint32
+	TLinAddr iExportDirLoad;
+	TLinAddr iExportDirEntryDelta; // value to add to all values read from iExportDirLoad
 	E32Image* iMain;
 	TAny* iCloseCodeSeg;
 	TInt iCurrentImportCount;

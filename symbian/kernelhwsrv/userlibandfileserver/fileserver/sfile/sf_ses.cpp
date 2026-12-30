@@ -525,7 +525,7 @@ TInt TFsInitialisePropertiesFile::DoRequestL(CFsRequest* aRequest)
 		if (leaveErr == KErrNone)
 			{
 			const TInt length = aRequest->Message().Int1();
-			err = isInRom ? F32Properties::Initialise((TInt)romAddress, length) : KErrNotSupported;
+			err = isInRom ? F32Properties::Initialise((TInt)(T_IntPtr)romAddress, length) : KErrNotSupported;	// NOON: a whole address
 			}
 		}
 	else

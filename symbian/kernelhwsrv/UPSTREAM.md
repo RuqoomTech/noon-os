@@ -105,7 +105,10 @@ section.
 | `common/`: `gcchelp`, `heap_hybrid` and `mem.cpp`; `include/`: `slab.h`, `e32hashtab.h`, `e32wins.h` | 3.35, 3.7b | The user library in 64-bit: whole addresses; `new` takes `T_Size`; small blocks of 16, 32 and 48 bytes; `RHeap::Reset` measures from the first block; a small alignment becomes 16 |
 | `euser/`: `euser.mmh`, `eexe.mmp`, `edll.mmp`; `include/e32cmn.h` | 3.35, 3.37, 3.39 | AArch64 branches: file lists; `TTrap` has room for the registers (ADR 0037) |
 | `euser/`: `us_decode`, `us_exec`, `us_func`, `us_htab`, `us_ksvr`, `us_regn`, `cbase/ub_act`, `ub_array`, `ub_circ`, `ub_cln`, `ub_cons`, `ub_obj`, `epoc/up_utl`, `maths/um_dtor` and `unicode/collate.cpp` | 3.35, 3.36 | Whole addresses; distances are cut to 32 bits on purpose |
-| `euser/us_test.cpp` | 3.35, 3.41 | Whole addresses; `RTest` prints to the debug port without a console, and goes on without a loader |
+| `euser/us_test.cpp`, `include/e32test.h` | 3.35, 3.41, 4.3 | Whole addresses; `RTest` prints to the debug port without a console, looks for it once, and goes on without a loader |
+| `kernel/scodeseg.cpp` | 4.3 | The search by address uses an aligned stand-in object, because the compiler removes a check for an odd address |
+| `include/gcc.h`, `include/e32def.h` | 4.1 | `IMPORT_D` without `dllimport`; `_FOFF` is a `TInt` again |
+| `euser/us_htab.cpp` | 4.1 | A set of pointers no longer writes past its element |
 | `kernel/sutils.cpp` | 3.6b | `Kern::AppendFormat` prints whole addresses |
 | `include/nkern/nkern.h` | 1.4a | Two overloads left out on AArch64, where they would clash |
 | `nkern/nkerns.cpp` | 1.4a | Trace data and two alignment checks keep whole pointers |
@@ -129,13 +132,18 @@ section.
 | `benchmark.cpp` | 3.4d | The compiler cannot remove the loop that is timed |
 | `fastmutex.cpp` | 3.4c | Whole addresses. With one core: no wait for a thread that does not exist, a random delay before each interruption, fewer rounds, no tests that move a thread to another core |
 
-| `include/gcc.h`, `include/e32def.h` | 4.1 | `IMPORT_D` without `dllimport`; `_FOFF` is a `TInt` again |
-| `euser/us_htab.cpp` | 4.1 | A set of pointers no longer writes past its element |
-
 | File in `halservices/hal/` | Task | Change |
 | --- | --- | --- |
 | `inc/hal_data.h` | 4.1 | Names for AArch64 and for Noon OS |
 | `src/hal_main.cpp`, `src/userhal.cpp` | 4.1 | Numbers in the place of addresses are widened; the click volume's limit is read |
+
+| File in `userlibandfileserver/fileserver/` | Task | Change |
+| --- | --- | --- |
+| `sfile/`: `Sf_plugin_util`, `sf_dir`, `sf_file`, `sf_file_cache`, `sf_fmt`, `sf_local`, `sf_nbs`, `sf_obj`, `sf_plugin`, `sf_plugin_ops`, `sf_raw`, `sf_request` and `sf_svr.cpp`, `sf_std.h` and `.inl`; `inc/F32plugin.h` | 4.2 | A request's own value, 64 bits, held two halves of 32: it now holds two whole values |
+| `sfile/`: `sf_cache`, `sf_cache_man`, `sf_dat`, `sf_debug`, `sf_ext`, `sf_inflate`, `sf_ldr`, `sf_memory_man`, `sf_notifier` and `sf_ses.cpp`, `sf_cache.h`; `sfsrv/cl_ftext.cpp`; `inc/`: `f32file.h`, `f32fsys.h` and `.inl` | 4.2 | Whole addresses |
+| `inc/f32image.h`, `sfile/sf_image.h`, `sfile/sf_lepoc.cpp` | 4.2 | The format of a program file on AArch64: 64-bit addresses in the header, the export directory, the imports and the relocations |
+| `sfile/sf_utl.cpp`, `sfsrv/cl_notification.cpp` | 4.2 | No reading of more bytes at once than the address allows (ADR 0024) |
+| `srom/sr_rom.cpp`, `sfile/sf_lepoc.cpp` | 4.3 | Entries of a ROM folder end at a multiple of 8 (ADR 0033) |
 
 | File in `kerneltest/e32test/` | Task | Change |
 | --- | --- | --- |

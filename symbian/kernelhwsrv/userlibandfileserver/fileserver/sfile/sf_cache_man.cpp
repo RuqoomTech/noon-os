@@ -992,7 +992,7 @@ TUint8* CCacheManager::Base()
 
 TInt CCacheManager::Lock(TUint8* const aAddr, TInt aSegmentCount)
 	{
-	TInt r = iChunk.Lock(aAddr-iBase, aSegmentCount << KSegmentSizeLog2);
+	TInt r = iChunk.Lock((TInt)(aAddr-iBase), aSegmentCount << KSegmentSizeLog2);	// NOON: 64-bit
 //RDebug::Print(_L("RChunk::Lock(%08X, %d) %d"), aAddr-iBase, aSegmentCount << KSegmentSizeLog2, r);
 	__ASSERT_DEBUG(r == KErrNone || r == KErrNoMemory || r == KErrNotFound, Fault(EUnexpectedLockFailure));
 
@@ -1029,7 +1029,7 @@ TInt CCacheManager::Lock(TUint8* const aAddr, TInt aSegmentCount)
 
 TInt CCacheManager::Unlock(TUint8* const aAddr, TInt aSegmentCount)
 	{
-	TInt r = iChunk.Unlock(aAddr-iBase, aSegmentCount << KSegmentSizeLog2);
+	TInt r = iChunk.Unlock((TInt)(aAddr-iBase), aSegmentCount << KSegmentSizeLog2);	// NOON: 64-bit
 //RDebug::Print(_L("RChunk::Unlock(%08X, %d) %d"), aAddr-iBase, aSegmentCount << KSegmentSizeLog2, r);
 
 	__CACHE_PRINT3(_L("CACHEMAN: UNLOCK %08X %d %d"), aAddr, aSegmentCount, r);
@@ -1059,7 +1059,7 @@ TInt CCacheManager::Commit(TUint8* const aAddr, TInt aSegmentCount)
 		}
 #endif
 
-	TInt r = iChunk.Commit(aAddr-iBase, aSegmentCount << KSegmentSizeLog2);
+	TInt r = iChunk.Commit((TInt)(aAddr-iBase), aSegmentCount << KSegmentSizeLog2);	// NOON: 64-bit
 //RDebug::Print(_L("RChunk::Commit(%08X, %d) %d, "), aAddr-iBase, aSegmentCount << KSegmentSizeLog2, r);
 	
 	__CACHE_PRINT3(_L("CACHEMAN: COMMIT: %08X %d %d, "), aAddr, aSegmentCount, r);
@@ -1088,7 +1088,7 @@ TInt CCacheManager::Commit(TUint8* const aAddr, TInt aSegmentCount)
 
 TInt CCacheManager::Decommit(TUint8* const aAddr, TInt aSegmentCount)
 	{
-	TInt r = iChunk.Decommit(aAddr-iBase, aSegmentCount << KSegmentSizeLog2);
+	TInt r = iChunk.Decommit((TInt)(aAddr-iBase), aSegmentCount << KSegmentSizeLog2);	// NOON: 64-bit
 //RDebug::Print(_L("RChunk::Decommit(%08X, %d), %d"), aAddr-iBase, aSegmentCount << KSegmentSizeLog2, r);
 
 	__CACHE_PRINT3(_L("CACHEMAN: DECOMMIT: %08X %d %d, "), aAddr, aSegmentCount, r);

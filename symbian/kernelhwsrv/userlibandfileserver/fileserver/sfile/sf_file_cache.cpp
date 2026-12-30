@@ -905,7 +905,7 @@ TInt CFileCache::DoReadBuffered(CFsMessageRequest& aMsgRequest, TUint aMode, CFs
 					{
 					// store readLen & addr in scratch area
 					currentOperation->iScratchValue0 = addr;						
-					currentOperation->iScratchValue1 = (TAny*) readLen;						
+					currentOperation->iScratchValue1 = (TAny*)(T_IntPtr) readLen;	// NOON: a whole address
 
 					// read into cache segment(s)
 					__CACHE_PRINT2(_L("CACHEFILE: read pos %ld, readLen %d"), segmentStartPos, readLen);
@@ -1003,7 +1003,7 @@ TInt CFileCache::DoReadBuffered(CFsMessageRequest& aMsgRequest, TUint aMode, CFs
 				// restore readLen etc from scratch area
 				segmentStartPos = currentPos & segmentSizeMask;
 				addr = (TUint8*) currentOperation->iScratchValue0;
-				readLen = (TInt) currentOperation->iScratchValue1;
+				readLen = (TInt)(T_IntPtr) currentOperation->iScratchValue1;	// NOON: a whole address
 				
 				TRACETHREADID(aMsgRequest.Message());
 				OstTraceExt3(TRACE_FILECACHE, FILECACHE_READ_COMPLETE, "Read, media to cache, clientThreadId %x fileCache %x r %d", 
@@ -1422,7 +1422,7 @@ TInt CFileCache::DoWriteBuffered(CFsMessageRequest& aMsgRequest, CFsClientMessag
 				// Save address & segmentCount in scratch area
 				currentOperation->iScratchValue0 = addr;	
 				__ASSERT_DEBUG(segmentCount < 0xFFFF, Fault(EBadSegmentCount));
-				currentOperation->iScratchValue1 = (TAny*) ((readFlags << 16) | segmentCount);
+				currentOperation->iScratchValue1 = (TAny*)(T_IntPtr) ((readFlags << 16) | segmentCount);	// NOON: a whole address
 
 				TInt maxReadLen = readSegmentCount << segmentSizeLog2;
 #ifdef __VC32__
@@ -1463,8 +1463,8 @@ TInt CFileCache::DoWriteBuffered(CFsMessageRequest& aMsgRequest, CFsClientMessag
 				// restore addr & segmentCount etc from scratch area
 				firstSegmentStartPos = currentPos & segmentSizeMask;
 				addr = (TUint8*) currentOperation->iScratchValue0;
-				segmentCount = ((TInt) currentOperation->iScratchValue1) & 0xFFFF;
-				readFlags = ((TInt) currentOperation->iScratchValue1) >> 16;
+				segmentCount = ((TInt)(T_IntPtr) currentOperation->iScratchValue1) & 0xFFFF;	// NOON: a whole address
+				readFlags = ((TInt)(T_IntPtr) currentOperation->iScratchValue1) >> 16;
 
 				if (readFlags & EReadLastSegment)
 					{
@@ -1642,7 +1642,7 @@ TInt CFileCache::AllocateRequest(CFsClientMessageRequest*& aNewRequest, TBool aW
 
 	// Scratch value is a CFileCB pointer NOT a CFileShare for requests
 	// allocated by the file cache
-	aNewRequest->SetScratchValue64( MAKE_TINT64(EFalse, (TUint) iFileCB) );
+	aNewRequest->SetScratchValues(EFalse, iFileCB);	// NOON
 
 	// don't call Initialise(), don't call PostInitialise()
 	aNewRequest->SetState(CFsRequest::EReqStateDoRequest);
@@ -2022,7 +2022,7 @@ TInt CFileCache::FlushDirtySm(CFsMessageRequest& aMsgRequest)
 					}
 
 
-				switch((TFlushMode) (TInt) currentOperation->iScratchValue0)
+				switch((TFlushMode) (TInt)(T_IntPtr) currentOperation->iScratchValue0)	// NOON: a whole address
 					{
 					case EFlushSingle:
 						currentOperation->iState = EStEnd;
@@ -2555,7 +2555,7 @@ void TClosedFileUtils::Remove()
 // Remove all closed files belonging to a particular TDrive from closed file container and close them for good
 void TClosedFileUtils::Remove(TInt aDrvNumber)
 	{
-	RemoveFiles(&TClosedFileUtils::TestDrive, (TAny*) aDrvNumber);
+	RemoveFiles(&TClosedFileUtils::TestDrive, (TAny*)(T_IntPtr) aDrvNumber);	// NOON: a whole address
 	}
 
 // Remove a closed file from closed file container and close it for good
@@ -2585,7 +2585,7 @@ void TClosedFileUtils::RemoveFiles(TTestFunc aTestFunc, TAny* aTestVal)
 
 TBool TClosedFileUtils::TestDrive(CFileCache& aFileCache, TAny* aVal)
 	{
-	TBool r = (aFileCache.iDriveNum == (TInt) aVal)?(TBool) ETrue: (TBool) EFalse;
+	TBool r = (aFileCache.iDriveNum == (TInt)(T_IntPtr) aVal)?(TBool) ETrue: (TBool) EFalse;	// NOON: a whole address
 	if (r)
 		{
 		__CACHE_PRINT1(_L("CLOSEDFILES: TestDrive() closing %S\n"), &aFileCache.FileNameF() );

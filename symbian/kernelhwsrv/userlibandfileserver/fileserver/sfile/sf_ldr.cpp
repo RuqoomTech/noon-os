@@ -1610,11 +1610,11 @@ GLDEF_C TInt LoadLocale(RLdrReq& aReq, TLibraryFunction* aExportsList)
 		_LIT8(KLoc, "elocl.");
         if(aReq.iFileName->Find(KLocLan) != KErrNotFound)
             {
-			TheCodePage.SetLocaleCodePage((TFatUtilityFunctions*)aExportsList[FnFatUtilityFunctionsV2]());
+			TheCodePage.SetLocaleCodePage((TFatUtilityFunctions*)(T_IntPtr)aExportsList[FnFatUtilityFunctionsV2]());	// NOON: a whole address
             }		
         if(aReq.iFileName->Find(KLoc) != KErrNotFound)
             {
-			TheCodePage.SetLocaleCodePage((TFatUtilityFunctions*)aExportsList[FnFatUtilityFunctions]());
+			TheCodePage.SetLocaleCodePage((TFatUtilityFunctions*)(T_IntPtr)aExportsList[FnFatUtilityFunctions]());	// NOON: a whole address
             }				
 #else
 		// The 'old' version of the locale DLL contained a set of code page conversion exports.
@@ -1622,7 +1622,7 @@ GLDEF_C TInt LoadLocale(RLdrReq& aReq, TLibraryFunction* aExportsList)
 		//  - To ease migration both are currently supported.
 		//  - If both locale and CP DLL functions are present, CP DLL's will take precedence
 		//  - This functionality will eventually be deprecated.
-		TheCodePage.SetLocaleCodePage((TFatUtilityFunctions*)aExportsList[FnFatUtilityFunctions]());
+		TheCodePage.SetLocaleCodePage((TFatUtilityFunctions*)(T_IntPtr)aExportsList[FnFatUtilityFunctions]());	// NOON: a whole address
 #endif
 		}
 	delete e;
@@ -2291,7 +2291,7 @@ void CSlottedChunkAllocator::Free(TAny* aPtr)
 	if (!aPtr)
 		return;
 
-	TInt offset = ((TUint8*)aPtr) - iBase;
+	TInt offset = (TInt)(((TUint8*)aPtr) - iBase);	// NOON: 64-bit
 	TInt slot = offset / KSlotSize;
 	__ASSERT_DEBUG(offset % KSlotSize == 0 && slot >= 0 && slot < KSlots, Fault(ELdrFileDataAllocError));
 #ifdef _DEBUG

@@ -34,7 +34,8 @@ Value used for E32ImageHeader::iCpuIdentifier.
 */
 enum TCpu
 	{
-	ECpuUnknown=0, ECpuX86=0x1000, ECpuArmV4=0x2000, ECpuArmV5=0x2001, ECpuArmV6=0x2002, ECpuMCore=0x4000
+	ECpuUnknown=0, ECpuX86=0x1000, ECpuArmV4=0x2000, ECpuArmV5=0x2001, ECpuArmV6=0x2002, ECpuMCore=0x4000,
+	ECpuAArch64=0x8000	// NOON: 64-bit files (ADR 0038)
 	};
 
 /**
@@ -125,7 +126,7 @@ Summary of an executable image structure...
 - Code part,		iCodeOffset..iCodeOffset+iCodeSize-1
 	- .text section,				0 + iTextSize
 	- Import Address Table (IAT),	iText + ?
-	- Export Directory,				iExportDirOffset + iExportDirCount*4 (in .text Section)
+	- Export Directory,				iExportDirOffset + iExportDirCount*sizeof(TLinAddr) (in .text Section)	// NOON: was 4
 - Rest of data,		iCodeOffset+iCodeSize..EOF
 	- .data section,				iDataOffset + iDataSize
 	- Import section, 				iImportOffset + sizeof(E32ImportSection)+?
@@ -177,8 +178,9 @@ public:
 	TInt iStackSize;			///< Size for stack required by an EXEs initial thread.
 	TInt iBssSize;				///< Size of executables uninitialised data.
 	TUint iEntryPoint;			///< Offset into code of the entry point.
-	TUint iCodeBase;			///< Virtual address that the executables code is linked for.
-	TUint iDataBase;			///< Virtual address that the executables data is linked for.
+	TUint32 iSpare1;			///< Zero. NOON: new, keeps the addresses at a multiple of 8.
+	TLinAddr iCodeBase;			///< Virtual address that the executables code is linked for.
+	TLinAddr iDataBase;			///< Virtual address that the executables data is linked for.
 	TInt iDllRefTableCount;		///< Number of executable against which this executable is linked. The number of files mention in the import section at iImportOffset.
 	TUint iExportDirOffset;		///< Byte offset into file of the export directory.
 	TInt iExportDirCount;		///< Number of entries in the export directory.
@@ -445,7 +447,7 @@ A block of relocations for a single page (4kB) of code/data.
 Immediately following this structure are an array of TUint16 values
 each representing a single value in the page which is to be relocated.
 The lower 12 bits of each entry is the offset, in bytes, from start of this page.
-The Upper 4 bits are the relocation type to be applied to the 32-bit value located
+The Upper 4 bits are the relocation type to be applied to the 32-bit value (NOON: 64-bit on AArch64) located
 at that offset.
 	- 1 means relocate relative to code section.
 	- 2 means relocate relative to data section.
@@ -637,8 +639,12 @@ TInt E32ImageHeaderV::ValidateHeader(TInt aFileSize, TUint32& aUncompressedSize)
 
 	// check iCpuIdentifier...
 	TCpu cpu = (TCpu)iCpuIdentifier;
-	TBool isARM = (cpu==ECpuArmV4 || cpu==ECpuArmV5 || cpu==ECpuArmV6);
-#if defined(__CPU_ARM)
+	// NOON: AArch64 has the rules of ARM, with pointers of 8 bytes
+	TBool isARM = (cpu==ECpuArmV4 || cpu==ECpuArmV5 || cpu==ECpuArmV6 || cpu==ECpuAArch64);
+#if defined(__AARCH64__)
+	if(cpu!=ECpuAArch64)
+		RETURN_FAILURE(KErrNotSupported);
+#elif defined(__CPU_ARM)
 	if(!isARM)
 		RETURN_FAILURE(KErrNotSupported);
 #elif defined(__CPU_X86)
@@ -646,6 +652,7 @@ TInt E32ImageHeaderV::ValidateHeader(TInt aFileSize, TUint32& aUncompressedSize)
 		RETURN_FAILURE(KErrNotSupported);
 #endif
 	TUint32 pointerAlignMask = isARM ? 3 : 0;	// mask of bits which must be zero for aligned pointers/offsets
+												// NOON: here only for places in the file, where 4 is enough
 
 	// check iUid1,iUid2,iUid3,iUidChecksum...
 	TUidType uids = *(const TUidType*)&iUid1;
@@ -806,16 +813,16 @@ TInt E32ImageHeaderV::ValidateHeader(TInt aFileSize, TUint32& aUncompressedSize)
 	if(iExportDirCount)
 		{
 		TUint exportsStart = iExportDirOffset;
-		TUint exportsEnd = exportsStart+iExportDirCount*sizeof(TUint32);
+		TUint exportsEnd = exportsStart+iExportDirCount*sizeof(TLinAddr);	// NOON: was TUint32
 		if(iFlags&KImageNmdExpData)
-			exportsStart -= sizeof(TUint32); // allow for 0th ordinal
+			exportsStart -= sizeof(TLinAddr); // allow for 0th ordinal
 		if(exportsEnd<exportsStart)
 			RETURN_FAILURE(KErrCorrupt);
 		if(exportsStart<codeStart)
 			RETURN_FAILURE(KErrCorrupt);
 		if(exportsEnd>codeEnd)
 			RETURN_FAILURE(KErrCorrupt);
-		if((exportsStart-codeStart)&pointerAlignMask)
+		if((exportsStart-codeStart)&(isARM ? sizeof(TLinAddr)-1 : 0))	// NOON: was pointerAlignMask
 			RETURN_FAILURE(KErrCorrupt); // not aligned within code section
 		}
 
@@ -972,8 +979,9 @@ TInt E32ImageHeaderV::ValidateRelocations(TAny* aBufferStart, TUint aBufferSize,
 
 	// get alignment requirements...
 	TCpu cpu = (TCpu)iCpuIdentifier;
-	TBool isARM = (cpu==ECpuArmV4 || cpu==ECpuArmV5 || cpu==ECpuArmV6);
-	TUint32 pointerAlignMask = isARM ? 3 : 0;	// mask of bits which must be zero for aligned pointers/offsets
+	// NOON: AArch64 has the rules of ARM, with pointers of 8 bytes
+	TBool isARM = (cpu==ECpuArmV4 || cpu==ECpuArmV5 || cpu==ECpuArmV6 || cpu==ECpuAArch64);
+	TUint32 pointerAlignMask = isARM ? sizeof(TLinAddr)-1 : 0;	// mask of bits which must be zero for aligned pointers/offsets
 
 	// buffer pointer to read relocation from...
 	TUint8* bufferStart = (TUint8*)aBufferStart;
@@ -1041,7 +1049,7 @@ TInt E32ImageHeaderV::ValidateRelocations(TAny* aBufferStart, TUint aBufferSize,
 
 			// check relocation is within section being relocated...
 			TUint offset = pageOffset+(entry&0x0fff);
-			if(offset>=aRelocatedSectionSize || offset+4>aRelocatedSectionSize)
+			if(offset>=aRelocatedSectionSize || offset+sizeof(TLinAddr)>aRelocatedSectionSize)	// NOON: was 4
 				RETURN_FAILURE(KErrCorrupt); // not within section
 			if(offset&pointerAlignMask)
 				RETURN_FAILURE(KErrCorrupt); // not aligned correctly
@@ -1086,8 +1094,9 @@ TInt E32ImageHeaderV::ValidateImports(TAny* aBufferStart, TUint aBufferSize, TUi
 
 	// get alignment requirements...
 	TCpu cpu = (TCpu)iCpuIdentifier;
-	TBool isARM = (cpu==ECpuArmV4 || cpu==ECpuArmV5 || cpu==ECpuArmV6);
-	TUint32 pointerAlignMask = isARM ? 3 : 0;	// mask of bits which must be zero for aligned pointers/offsets
+	// NOON: AArch64 has the rules of ARM, with pointers of 8 bytes
+	TBool isARM = (cpu==ECpuArmV4 || cpu==ECpuArmV5 || cpu==ECpuArmV6 || cpu==ECpuAArch64);
+	TUint32 pointerAlignMask = isARM ? sizeof(TLinAddr)-1 : 0;	// mask of bits which must be zero for aligned pointers/offsets
 
 	// buffer pointer to read imports from...
 	TUint8* bufferStart = (TUint8*)aBufferStart;
@@ -1162,7 +1171,7 @@ TInt E32ImageHeaderV::ValidateImports(TAny* aBufferStart, TUint aBufferSize, TUi
 		if(importFormat==KImageImpFmt_ELF)
 			{
 			// check imports are in code section...
-			TUint32 limit = iCodeSize-sizeof(TUint32);
+			TUint32 limit = iCodeSize-sizeof(TLinAddr);	// NOON: was TUint32
 			while(imports<importsEnd)
 				{
 				TUint32 i = *imports++;
@@ -1193,7 +1202,7 @@ TInt E32ImageHeaderV::ValidateImports(TAny* aBufferStart, TUint aBufferSize, TUi
 		TUint importAddressTable = iTextSize; // offset for IAT
 		if(importAddressTable&pointerAlignMask)
 			RETURN_FAILURE(KErrCorrupt); // Fuzzer can't trigger this because PE imports are for X86 which doesn't have alignment restrictions
-		TUint importAddressTableEnd = importAddressTable+sizeof(TUint32)*totalImports;
+		TUint importAddressTableEnd = importAddressTable+sizeof(TLinAddr)*totalImports;	// NOON: was TUint32
 		if(importAddressTableEnd<importAddressTable || importAddressTableEnd>TUint(iCodeSize))
 			RETURN_FAILURE(KErrCorrupt); // import address table overflows code part of file
 		E32IMAGEHEADER_TRACE(("E32ImportSection IAT offsets 0x%x..0x%x",importAddressTable,importAddressTableEnd));

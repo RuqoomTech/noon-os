@@ -391,9 +391,7 @@ TInt TestThread(TAny*) {
         Crash(number - '0');
         Kern::Printf("No crash");
     } else {
-        if (!RunPrograms()) {
-            AllTests();
-        }
+        AllTests();
         Kern::Printf("Kernel test: %d checks, %d failed", checks, failures);
     }
     virt::PowerOff();

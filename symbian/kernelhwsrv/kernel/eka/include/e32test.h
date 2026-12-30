@@ -92,6 +92,9 @@ private:
 	TBuf<0x40> iTitle;
 	TInt iStack[EMaxStack];
 	TText iBuf[EMaxBuffer];
+#ifdef __AARCH64__	// NOON: looking for the console takes long, so once is enough
+	TBool iNoConsole;
+#endif
 	};
 
 

@@ -227,8 +227,9 @@ def run_e32test(elf: Path, timeout: float, only: list[str]) -> int:
     def run(name: str) -> tuple[str, str, str | None]:
         more = [*([] if name in SLOW_TESTS else NKTEST_ARGS), "-fw_cfg", f"name=opt/noon/test,string={name}"]
         text, problem = run_qemu(elf, timeout, more=more, name=name)
-        if not problem and not re.search(r"^Kernel test: 1 checks, 0 failed\s*\Z", text, re.M):
-            problem = "it did not end well"
+        ended = re.search(rf"^Program {name}: (.*?)\s*\Z", text, re.M)
+        if not problem and not (ended and re.fullmatch(r"it ended well, \d+ ms", ended[1])):
+            problem = ended[1] if ended else "it did not end"
         return name, text, problem
 
     failed = 0

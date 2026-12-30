@@ -199,7 +199,7 @@ LOCAL_C TInt DoInitNoParse(CFsRequest* aRequest)
 	if(!share)
 		return(KErrBadHandle);
 	aRequest->SetDrive(&share->File().Drive());
-	aRequest->SetScratchValue64( MAKE_TINT64(ETrue, (TUint) share) );
+	aRequest->SetScratchValues(ETrue, share);	// NOON
 	return KErrNone;
 	}
 
@@ -213,7 +213,7 @@ LOCAL_C TInt DoInitialise(CFsRequest* aRequest)
 	if(!share)
 		return(KErrBadHandle);
 	aRequest->SetDrive(&share->File().Drive());
-	aRequest->SetScratchValue64( MAKE_TINT64(ETrue, (TUint) share) );
+	aRequest->SetScratchValues(ETrue, share);	// NOON
 	TBuf<2> drive(KDrivePath);
 	drive[0]=TText(aRequest->DriveNumber()+'A');
 	aRequest->Src().Set(share->File().FileName(),NULL,&drive);
@@ -228,7 +228,7 @@ LOCAL_C TInt InitialiseScratchToShare(CFsRequest* aRequest)
 	CFileShare* share=GetShareFromHandle(aRequest->Session(), aRequest->Message().Int3());
 	if(!share)
 		return(KErrBadHandle);
-	aRequest->SetScratchValue64( MAKE_TINT64(ETrue, (TUint) share) );
+	aRequest->SetScratchValues(ETrue, share);	// NOON
 
 	return(KErrNone);
 	}
@@ -369,7 +369,7 @@ const char* FmtPlatSecMessage(TBufC<KMsgBuffSize>& buff, CFsRequest& req, const 
     // append filename
     const TDesC& fname = req.Src().FullName();
     const TInt end = Min(fname.Length(), 
-                         KMsgBuffSize * sizeof(*buff.Ptr()) - (p - base) - 1);
+                         (TInt)(KMsgBuffSize * sizeof(*buff.Ptr()) - (p - base) - 1));	// NOON: cast
     for(TInt i = 0; i < end; ++i)
         *p++ = (char)fname[i];
     *p = 0;
@@ -903,9 +903,9 @@ TInt TFsFileRead::Complete(CFsRequest* aRequest)
 void GetFileFromScratch(CFsRequest* aRequest, CFileShare*& aShare, CFileCB*& aFile)
 	{
 
-	TInt64 scratchValue = aRequest->ScratchValue64();
-	TBool scratchValueIsShare  I64HIGH(scratchValue);
-	TUint32 scratchValueLow = I64LOW(scratchValue);
+	// NOON: two whole addresses
+	TBool scratchValueIsShare = aRequest->ScratchValueHigh() != 0;
+	T_UintPtr scratchValueLow = aRequest->ScratchValue();
 	
 	aShare = NULL;
 	aFile = NULL;
@@ -2050,7 +2050,7 @@ TInt TFsFileDuplicate::Initialise(CFsRequest* aRequest)
 		return aRequest->Message().Int1()?KErrBadHandle:KErrArgument;
 
 	aRequest->SetDrive(&share->File().Drive());
-	aRequest->SetScratchValue64( MAKE_TINT64(ETrue, (TUint) share) );
+	aRequest->SetScratchValues(ETrue, share);	// NOON
 	return(KErrNone);
 	}
 
@@ -2105,7 +2105,7 @@ TInt TFsFileAdopt::Initialise(CFsRequest* aRequest)
 	if (share)
 		aRequest->SetDrive(&share->File().Drive());
 
-	aRequest->SetScratchValue64( MAKE_TINT64(ETrue, (TUint) share) );
+	aRequest->SetScratchValues(ETrue, share);	// NOON
 	return(KErrNone);
 	}
 
@@ -2795,7 +2795,7 @@ void CFileShare::InitL()
 	// override the close operation so that we can flush the write cache if necessary
 	iRequest->Set(FileShareCloseOp,NULL);
 	iRequest->SetDriveNumber(DriveNumber());
-	iRequest->SetScratchValue((TUint)this);
+	iRequest->SetScratchValue((T_UintPtr)this);	// NOON: was TUint
 	}
 
 // Mark the start of a request - 

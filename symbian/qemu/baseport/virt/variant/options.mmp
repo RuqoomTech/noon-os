@@ -1,0 +1,21 @@
+// What QEMU's command line tells programs on the virt board, options.dll. Only ROMs for tests have it.
+
+#include <variant.mmh>
+#include "kernel/kern_ext.mmh"
+
+target			VariantTarget(options,dll)
+targettype		kext
+linkas			options.dll
+
+sourcepath		.
+source			options.cpp
+sourcepath		..
+source			fwcfg.cpp
+
+userinclude		..
+
+epocallowdlldata
+
+uid				0x1000008d 0x100039e8
+vendorid		0x70000001
+capability		all

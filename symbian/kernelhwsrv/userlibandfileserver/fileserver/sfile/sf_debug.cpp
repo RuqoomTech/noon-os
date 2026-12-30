@@ -433,7 +433,7 @@ TInt TFsControlIo::DoRequestL(CFsRequest* aRequest)
 		case KControlIoGetCorruptLogRecord:
 			{
 			// number of the log record to be retrieved (1-based)
-			TInt logRecNum=(TInt)param2;
+			TInt logRecNum=(TInt)(T_IntPtr)param2;	// NOON: a whole address
 			TFsDebugCorruptLogRecordBuf logBuf;
 			TInt r=TCorruptLogRec::GetLogRecord(logBuf,logRecNum);
 			if(r!=KErrNone)

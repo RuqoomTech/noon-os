@@ -169,7 +169,8 @@ EXPORT_C TInt TFsNotification::FileSize(TInt64& aSize) const
 	if(NotificationType() != EFileChange)
 		return KErrNotSupported;
 
-	aSize = *PtrAdd((TInt64*)this, KNotificationHeaderSize + Align4(PathSize()));
+	// NOON: the number is only at a multiple of 4, so it is copied as bytes
+	Mem::Copy(&aSize, PtrAdd((TUint8*)this, KNotificationHeaderSize + Align4(PathSize())), sizeof(aSize));
 	return KErrNone;
 	}
 
