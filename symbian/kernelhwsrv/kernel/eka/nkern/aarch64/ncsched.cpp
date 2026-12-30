@@ -87,6 +87,9 @@ extern "C" TLinAddr __AArch64Reschedule(TLinAddr aSavedSP)
 		if (t->i_ThrdAttr & KThreadAttAddressSpace)
 			((void (*)())s.iProcessHandler)();		// it looks at iCurrentThread
 		}
+	// Another thread's floating-point registers may be loaded. They are exchanged only when this
+	// thread uses them: __AArch64FpTrap.
+	AArch64::AllowFp(AArch64::FpThread==s.iCurrentThread);
 	s.iKernCSLocked = 0;
 	return s.iCurrentThread->iSavedSP;
 	}

@@ -12,6 +12,9 @@
 // An interrupt (IRQ) in the kernel goes to the board's handler. It follows __X86VectorIrq in
 // e32\nkern\x86\vectors.cia, by Nokia Corporation.
 //
+// A system call (SVC) goes to the thread's own tables, through vectors.cpp. The first use of
+// floating point by a program, after another program used it, exchanges the registers.
+//
 // Anything else is an exception. If a thread caused it, the thread's own handler gets it: in
 // the full kernel, Exc::Dispatch. If not, it is fatal: ExcFault, in the kernel or the board,
 // reports the registers.
@@ -51,6 +54,10 @@
 // moment, and nothing else may use it.
 	.macro	VECTOR index
 	.balign	128
+	FATAL	\index
+	.endm
+
+	.macro	FATAL index
 	msr		tpidr_el1, x0
 	adrp	x0, ExcInfo						// x0 = where the registers are saved
 	add		x0, x0, :lo12:ExcInfo
@@ -108,7 +115,19 @@ __AArch64Vectors:
 	b		IrqEntry
 	VECTOR	6
 	VECTOR	7
-	VECTOR	8								// from user mode, 64-bit
+	.balign	128								// from user mode, 64-bit
+	// The supervisor stack is empty then, and always there. Its first thing is a TAArch64ExcInfo.
+	sub		sp, sp, #EXC_SIZE
+	stp		x0, x1, [sp, #EXC_X(0)]
+	mrs		x1, esr_el1
+	ubfx	x0, x1, #26, #6					// what kind of exception?
+	cmp		x0, #0x15						// KEsrClassSvc
+	b.eq	SystemCall
+	cmp		x0, #0x07						// KEsrClassFp
+	b.eq	FloatingPoint
+	ldp		x0, x1, [sp, #EXC_X(0)]
+	add		sp, sp, #EXC_SIZE
+	FATAL	8
 	.balign	128
 	b		UserIrqEntry
 	VECTOR	10
@@ -162,6 +181,63 @@ __AArch64Vectors:
 
 	IRQ_ENTRY IrqEntry, 5, 0
 	IRQ_ENTRY UserIrqEntry, 9, 1
+
+// SVC in user mode: x0 and x1 are saved, x1 = ESR_EL1, and its low 16 bits are the number in the
+// instruction. The arguments are in x0 to x3. Interrupts are off.
+	.type	SystemCall, %function
+SystemCall:
+	stp		x29, x30, [sp, #EXC_X(29)]
+	mrs		x29, elr_el1					// where the program goes on
+	mrs		x30, spsr_el1
+	stp		x29, x30, [sp, #EXC_PC]
+	add		x29, sp, #EXC_X(29)				// a frame, so that a report can say who called
+	tbz		w1, #15, 1f						// EXECUTIVE_FAST
+
+	and		w1, w1, #0x7fff					// a fast call: x0 = its argument
+	bl		__AArch64FastExec				// keeps x19 to x28, as any function does
+	ldp		x29, x30, [sp, #EXC_PC]
+	msr		elr_el1, x29
+	msr		spsr_el1, x30
+	ldp		x29, x30, [sp, #EXC_X(29)]
+	add		sp, sp, #EXC_SIZE
+	eret
+
+1:	stp		x2, x3, [sp, #EXC_X(2)]			// a slow call: all registers are saved
+	stp		x4, x5, [sp, #EXC_X(4)]
+	stp		x6, x7, [sp, #EXC_X(6)]
+	stp		x8, x9, [sp, #EXC_X(8)]
+	stp		x10, x11, [sp, #EXC_X(10)]
+	stp		x12, x13, [sp, #EXC_X(12)]
+	stp		x14, x15, [sp, #EXC_X(14)]
+	stp		x16, x17, [sp, #EXC_X(16)]
+	stp		x18, x19, [sp, #EXC_X(18)]
+	stp		x20, x21, [sp, #EXC_X(20)]
+	stp		x22, x23, [sp, #EXC_X(22)]
+	stp		x24, x25, [sp, #EXC_X(24)]
+	stp		x26, x27, [sp, #EXC_X(26)]
+	str		x28, [sp, #EXC_X(28)]
+	mrs		x2, sp_el0
+	add		x3, sp, #EXC_SIZE
+	stp		x3, x2, [sp, #EXC_SP]
+	mov		x2, #8
+	stp		x1, xzr, [sp, #EXC_SYNDROME]
+	str		x2, [sp, #EXC_VECTOR]
+	and		w1, w1, #0x7fff
+	mov		x0, sp
+	bl		__AArch64SlowExec				// puts the result in the saved x0
+	b		RestoreAll
+	.size	SystemCall, . - SystemCall
+
+// A program used a floating-point register that belongs to another thread. Interrupts are off.
+	.type	FloatingPoint, %function
+FloatingPoint:
+	ldp		x0, x1, [sp, #EXC_X(0)]
+	add		sp, sp, #EXC_SIZE
+	SAVE_FRAME
+	bl		__AArch64FpTrap
+	RESTORE_FRAME
+	eret									// the instruction runs again
+	.size	FloatingPoint, . - FloatingPoint
 
 // x0 = ExcInfo, x1 = number of the entry. x1 is already saved, x0 is in TPIDR_EL1. The
 // processor has switched interrupts off.
@@ -235,6 +311,7 @@ HandleException:
 	bl		__AArch64ExcDispatch
 	add		sp, sp, #16
 
+RestoreAll:
 	ldp		x0, x1, [sp, #EXC_PC]			// the handler may have changed any of them
 	msr		elr_el1, x0
 	msr		spsr_el1, x1

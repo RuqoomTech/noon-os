@@ -724,8 +724,11 @@ NO_EFFECT_KEYWORDS = {
     "NOSTRICTDEF",  # the .def file may list functions that are gone
     "EPOCALLOWDLLDATA",  # a DLL may have data of its own; the ROM builder allows it
 }
+# The same, with values: where Symbian's build put a copy of the program for its own ROMs.
+NO_EFFECT_WITH_VALUES = {"ROMTARGET", "RAMTARGET"}
 # Kept in ExactMmp.image, for the ROM builder.
-IMAGE_KEYWORDS = {"UID", "VENDORID", "CAPABILITY", "EPOCSTACKSIZE", "DEFFILE", "LINKAS"}
+IMAGE_KEYWORDS = {"UID", "VENDORID", "SECUREID", "CAPABILITY", "EPOCSTACKSIZE", "EPOCHEAPSIZE", "EPOCPROCESSPRIORITY",
+                  "DEFFILE", "LINKAS"}
 # START blocks for another compiler or system, skipped whole.
 OTHER_COMPILER_BLOCKS = {"ARMCC", "WINS"}
 
@@ -760,7 +763,7 @@ def read_mmp_exact(
                 raise line.error(f"unsupported block: {line.text}")
             skipping = line
             continue
-        if keyword in NO_EFFECT_KEYWORDS and not values:
+        if (keyword in NO_EFFECT_KEYWORDS and not values) or keyword in NO_EFFECT_WITH_VALUES:
             continue
         if keyword not in ("MACRO", "TARGET", "TARGETTYPE", "SOURCEPATH", "SOURCE",
                            "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY", "LIBRARY", "OPTION", "LINKEROPTION",

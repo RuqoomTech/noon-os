@@ -197,7 +197,7 @@
 // NOON: Executive call macros for AArch64 (ADR 0033)
 // The processor hands the kernel the 16-bit number in SVC, so the kernel need not read the
 // instruction from memory, as it does on ARM. Arguments are in X0 to X3, the result in X0.
-// SVC also works from the kernel itself and leaves the return address in X30 alone.
+// SVC leaves the return address in X30 alone.
 
 #define EXECUTIVE_FAST	0x8000
 #define EXECUTIVE_SLOW	0x0000

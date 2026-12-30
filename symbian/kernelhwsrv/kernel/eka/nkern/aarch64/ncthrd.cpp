@@ -40,6 +40,8 @@ TInt NThread::Create(SNThreadCreateInfo& aInfo, TBool aInitial)
 	TInt r=NThreadBase::Create(aInfo,aInitial);
 	if (r!=KErrNone)
 		return r;
+	iUserCall = EFalse;
+	memclr(iFpState, sizeof(iFpState));
 	if (!aInitial)
 		{
 		// From the top of the stack down: the parameter block, if there is one, then the frame
@@ -87,11 +89,15 @@ void NThreadBase::ForceExit()
 	}
 
 // ARM notes here how the thread last left user mode, for a debugger that reads the user's
-// registers of a dead thread. There is no user mode before Phase 3. Empty on x86.
+// registers of a dead thread. Here they are always in the same place. Empty on x86.
 void NThreadBase::OnKill()
 	{
 	}
 
 void NThreadBase::OnExit()
 	{
+	NKern::Lock();
+	if (AArch64::FpThread==this)
+		AArch64::FpThread = 0;		// nobody needs its floating-point registers any more
+	NKern::Unlock();
 	}

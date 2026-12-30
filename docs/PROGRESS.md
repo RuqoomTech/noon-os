@@ -13,8 +13,8 @@ Symbian's own nanokernel tests run in QEMU, all that apply to one core.
 Messages between programs can carry 64-bit pointers. Symbian's text classes run as user code,
 and text formatting reads its arguments the 64-bit way.
 The kernel's heap works in 64-bit.
-**The full kernel starts in QEMU, from its ROM to its idle loop**: `run.py kernel`.
-Next: task 3.29, user mode, and then straight on.
+**The full kernel starts in QEMU and runs a program in user mode**: `run.py kernel`.
+Next: task 3.35, the user library, and then straight on.
 
 ## Phase 3 tasks
 
@@ -39,6 +39,8 @@ Next: task 3.29, user mode, and then straight on.
 | 3.16 | The full kernel links | Done | No stubs; [log/phase-3.md](log/phase-3.md) |
 | 3.17 to 3.21 | ROM builder, bootstrap, board library | Done | [ADR 0035](decisions/0035-the-rom-and-the-start-up.md); [log/phase-3.md](log/phase-3.md) |
 | 3.22 to 3.28 | The full kernel starts and idles | Done | `run.py kernel`, `kerneltest`, `kernelcrash`; [log/phase-3.md](log/phase-3.md) |
+| 3.29 to 3.34 | User mode, system calls, processes, programs that crash | Done | [ADR 0036](decisions/0036-user-mode.md); `run.py kerneltest`; [log/phase-3.md](log/phase-3.md) |
+| 3.38 | Floating point in programs | Done | Before 3.35, because the compiler needs it; [ADR 0036](decisions/0036-user-mode.md) |
 
 ## Phase 2 gate review
 

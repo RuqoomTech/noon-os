@@ -50,6 +50,8 @@ class AArch64
 public:
 	IMPORT_C static void SetIrqHandler(TLinAddr aHandler);
 	static void Init1Interrupts();
+	static NThread* FpThread;		// whose floating-point registers are loaded, or 0
+	inline static void AllowFp(TBool aAllow);
 	inline static TLinAddr SupervisorStackTop(const NThread& aThread);
 	inline static TUint ExceptionClass(const TAArch64ExcInfo& aInfo);
 	inline static TBool IsDataAbort(const TAArch64ExcInfo& aInfo);
@@ -87,6 +89,7 @@ __ASSERT_COMPILE(sizeof(TAArch64ExcInfo) == 304);
 // Reference Manual for A-profile (DDI 0487), "ESR_EL1, Exception Syndrome Register".
 const TInt KEsrClassShift = 26;
 const TUint KEsrClassMask = 0x3f;
+const TUint KEsrClassFp = 0x07;				// floating point is switched off
 const TUint KEsrClassSvc = 0x15;			// SVC: a system call
 const TUint KEsrClassCodeUser = 0x20;		// no access to an instruction, in user mode
 const TUint KEsrClassCodeKernel = 0x21;		// the same, in the kernel
@@ -104,6 +107,13 @@ inline TBool AArch64::IsDataAbort(const TAArch64ExcInfo& aInfo)
 	const TUint c = ExceptionClass(aInfo);
 	return c==KEsrClassDataUser || c==KEsrClassDataKernel;
 	}
+
+/**
+Says whether a program may use the floating-point registers now, or should cause an exception.
+The kernel itself always may. Bits 21 and 20 of CPACR_EL1 (DDI 0487, "CPACR_EL1").
+*/
+inline void AArch64::AllowFp(TBool aAllow)
+	{ asm volatile("msr cpacr_el1, %0" : : "r"(aAllow ? TUint64(3)<<20 : TUint64(1)<<20)); }
 
 /**
 Where the supervisor stack of a user thread starts, whenever it enters the kernel. The first

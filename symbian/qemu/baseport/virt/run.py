@@ -83,6 +83,7 @@ KERNEL_CASES = [
 # Programs that are a ROM, which rom/<name>.oby describes.
 ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest"}
 IDLE = "Null calling Idle()"  # the kernel's last step, in the debug build
+HELLO = "Hello from user mode"  # from user/hello.cpp, the first process
 
 
 def image(program: str, debug: bool) -> Path:
@@ -254,7 +255,9 @@ def check_output(program: str, text: str) -> str | None:
     if program == "hello":
         return None if "Noon" in lines else '"Noon" was not printed'
     if program == "kernel":
-        return "the kernel stopped" if "FAULT" in text or IDLE not in text else None
+        if "FAULT" in text or IDLE not in text:
+            return "the kernel stopped"
+        return None if HELLO in text else "the first process printed nothing"
     if program == "kerneltest":
         passed = lines and re.fullmatch(r"Kernel test: [1-9]\d* checks, 0 failed", lines[-1].strip())
         return None if passed else "a check failed, or the kernel stopped"

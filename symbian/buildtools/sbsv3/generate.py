@@ -4,12 +4,12 @@
 Reads the board's bld.inf, the .mmp files it lists and the .mmh files they include, and
 writes out/<board>/build.ninja. Anything it does not understand stops it with an error.
 
-TARGETTYPE klib makes a library of kernel code, and lib one of user code. TARGETTYPE exe
-makes a program of kernel code, linked with the board's <board>.ld and with the whole of
+TARGETTYPE klib makes a library of kernel code, and lib one of user code. TARGETTYPE standalone
+makes a program of kernel code that runs without a ROM, linked with the board's <board>.ld and with the whole of
 each STATICLIBRARY, so that a missing function always shows (ADR 0014).
 
 The other types run in the ROM: exexp is the kernel, var the variant, kext an extension, and
-ldd and pdd are drivers. Ninja links each into one object file, still without addresses.
+ldd and pdd are drivers; exe and dll are user code (ADR 0036). Ninja links each into one object file, still without addresses.
 programs.json says what the .mmp files say about them. The ROM builder places them and makes
 a ROM from each .oby file in the board's rom/ folder (ADR 0035).
 
@@ -107,10 +107,12 @@ LIBRARY_TYPES = ("klib", "lib")
 # Programs that run in the ROM, with the library that holds the entry point. Symbian's build
 # added it by itself too, except for the kernel, whose .mmp file names one with FIRSTLIB.
 ROM_TYPES = {"exexp": "", "var": "evar.lib", "kext": "eext.lib", "ldd": "edev.lib", "pdd": "edev.lib",
-             "kdll": "ekll.lib",
+             "kdll": "ekll.lib", "exe": "eexe.lib", "dll": "edll.lib",
              "boot": ""}  # ours: the bootstrap, which Symbian built with a makefile
+USER_TYPES = ("lib", "exe", "dll")  # code that runs in user mode
 ROM_BUILDER = ("symbian/buildtools/rom/rombuild.py", "symbian/buildtools/rom/romformat.py")
-TARGET_TYPES = (*LIBRARY_TYPES, "exe", *ROM_TYPES)
+STANDALONE = "standalone"  # ours: a program that runs without the full kernel and a ROM
+TARGET_TYPES = (*LIBRARY_TYPES, STANDALONE, *ROM_TYPES)
 RULES = {".cpp": "cxx", ".s": "as"}  # by lower-case extension
 
 
@@ -184,6 +186,9 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
             raise BuildFileError(f"{path}: unsupported TARGETTYPE {mmp.targettype}")
         if mmp.target.lower() in (lib.target.lower() for lib in plan.libs):
             raise BuildFileError(f"{path}: another .mmp already makes {mmp.target}")
+        # The name of the .mmp file names the folder for its objects.
+        if twin := next((lib.path for lib in plan.libs if PurePosixPath(lib.path).stem == PurePosixPath(path).stem), None):
+            raise BuildFileError(f"{path}: {twin} has the same name")
         if not mmp.sources:
             raise BuildFileError(f"{path}: no SOURCE files")
         for source in mmp.sources:
@@ -210,7 +215,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
         for library in mmp.libraries:
             if library not in made:
                 raise BuildFileError(f"{mmp.path}: no .mmp makes {library}")
-        if mmp.targettype == "exe" and not (root / plan.script).is_file():
+        if mmp.targettype == STANDALONE and not (root / plan.script).is_file():
             raise BuildFileError(f"{mmp.path}: no linker script {plan.script}")
     return plan
 
@@ -311,7 +316,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
     ready: list[str] = []
     for lib in plan.libs:
         name = PurePosixPath(lib.path).stem
-        flags = [] if lib.targettype == "lib" else list(KERNEL_FLAGS)
+        flags = [] if lib.targettype in USER_TYPES else list(KERNEL_FLAGS)
         flags += [f"-D{macro}" for macro in lib.macros]
         for folder in lib.user:
             flags += ["-iquote", built(folder)]

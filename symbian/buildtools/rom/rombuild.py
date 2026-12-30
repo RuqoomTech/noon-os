@@ -220,7 +220,7 @@ def read_description(root: Path, rel: str) -> Description:
 
 
 # --- Programs ------------------------------------------------------------------------
-@dataclass
+@dataclass(eq=False)
 class Program:
     name: str  # of its file
     facts: dict
@@ -236,6 +236,22 @@ class Program:
     @property
     def kernel(self) -> bool:
         return self.file is None or self.file.kind in KERNEL_KINDS
+
+    @property
+    def executable(self) -> bool:
+        return self.facts["type"] in ("exexp", "exe")
+
+    @staticmethod
+    def with_all(programs: list[Program]) -> list[Program]:
+        """These programs, those they load, and so on."""
+        found: list[Program] = []
+        waiting = list(programs)
+        while waiting:
+            program = waiting.pop()
+            if program not in found:
+                found.append(program)
+                waiting += program.loads
+        return found
 
     @property
     def loads(self) -> list[Program]:
@@ -356,6 +372,17 @@ def capability_words(values: list[str]) -> list[int]:
     return [bits, 0]
 
 
+PRIORITIES = {"low": 150, "background": 250, "foreground": 350, "high": 450, "windowserver": 650,
+              "fileserver": 750, "realtimeserver": 850, "supervisor": 950}  # TProcessPriority
+
+
+def priority(facts: dict) -> int:
+    word = facts.get("epocprocesspriority", ["foreground"])[0].lower()
+    if word not in PRIORITIES and not word.isdigit():
+        raise RomError(f"no process priority is called {word}")
+    return PRIORITIES.get(word) or int(word)
+
+
 def uid_checksum(uids: list[int]) -> int:
     """TCheckedUid: a CRC of the odd bytes and one of the even bytes."""
     data = struct.pack("<3I", *uids)
@@ -454,11 +481,22 @@ class Builder:
         at = self.base + len(self.image)
         data = self.description.values["kerneldataaddress"]
         for program in sorted(self.programs, key=lambda p: p.file.kind != "primary"):
-            if not program.kernel and data_size(program.elf):
-                raise RomError(f"{program.name}: data of user programs is not supported yet")
+            if not program.kernel:
+                continue
             program.data = align(data, data_align(program.elf))
             data = align(program.data + data_size(program.elf), 64)
         self.kernel_data = data - self.description.values["kerneldataaddress"]
+        # In a program's own memory: its data comes first, that of the DLLs last. Every DLL has a
+        # place of its own, whether a program uses it or not.
+        end = USER_DATA_END
+        for program in self.programs:
+            if program.kernel or not data_size(program.elf):
+                continue
+            if program.executable:
+                program.data = USER_DATA_START
+            else:
+                end = program.data = (end - data_size(program.elf)) // PAGE_SIZE * PAGE_SIZE
+        self.user_data = USER_DATA_END - end
         for program in self.programs:
             program.header = align(at, self.step)
             program.code = align(program.header + rom.ROM_IMAGE_HEADER.size, code_align(program.elf))
@@ -498,13 +536,17 @@ class Builder:
         at = {s.name: s.value for s in sorted(elf.symbols, key=lambda s: s.bind) if s.section}
         entry = elf.entry
         file, facts = program.file, program.facts
-        exe = program.facts["type"] == "exexp"
+        exe = program.executable
         uids = [int(value, 0) for value in facts.get("uid", [])]
         uids = [KEXE_UID if exe else KDLL_UID, *uids, 0, 0][:3]
         flags = (KINDS[file.kind] | FLAG_ABI | FLAG_ENTRY | FLAG_CODE_UNPAGED | FLAG_DATA_UNPAGED
                  | (0 if exe else FLAG_DLL))
         if data_size(elf):
             flags |= FLAG_DATA_PRESENT | (0 if file.kind in ("primary", "variant", "extension") else FLAG_DATA)
+        if not program.kernel and any(data_size(used.elf) for used in program.with_all(program.loads)):
+            flags |= FLAG_DATA_PRESENT | FLAG_DATA_INIT  # the kernel gives them their data
+        if not program.kernel and not exe and data_size(elf):
+            flags |= FLAG_DATA_INIT
         header = self.put(bytes(rom.ROM_IMAGE_HEADER.size), self.step)
         code = self.put(code_of(elf), code_align(elf))
         data = self.put(elf.section(".data").data, 16)
@@ -517,17 +559,19 @@ class Builder:
                 data_size(elf) and data_start(elf) != program.data):
             raise RomError(f"{program.name}: it is not where it should be")
         primary = file.kind == "primary"
+        heap = [int(value, 0) for value in facts.get("epocheapsize", ["0x1000", "0x100000"])]
+        secure = int(facts["secureid"][0], 0) if "secureid" in facts else uids[2]
         values = self.description.values
         self.image[header - self.base:header - self.base + rom.ROM_IMAGE_HEADER.size] = rom.ROM_IMAGE_HEADER.pack(
             iUid1=uids[0], iUid2=uids[1], iUid3=uids[2], iUidChecksum=uid_checksum(uids), iEntryPoint=entry,
             iCodeAddress=code, iDataAddress=data, iCodeSize=code_size(elf), iTextSize=elf.section(".text").size,
             iDataSize=len(elf.section(".data").data), iBssSize=data_size(elf) - len(elf.section(".data").data),
-            iHeapSizeMin=values.get("kernelheapmin", 0) if primary else 0x1000,
-            iHeapSizeMax=values.get("kernelheapmax", 0) if primary else 0x100000,
+            iHeapSizeMin=values.get("kernelheapmin", 0) if primary else heap[0],
+            iHeapSizeMax=values.get("kernelheapmax", 0) if primary else heap[1],
             iStackSize=int(facts.get("epocstacksize", ["0x2000"])[0], 0), iDllRefTable=references,
             iExportDirCount=len(program.exports), iExportDir=table if program.exports else 0,
-            iS=[uids[2], int(facts.get("vendorid", ["0"])[0], 0), *capability_words(facts.get("capability", []))],
-            iToolsVersion=[3, 0], iFlags=flags, iPriority=350, iDataBssLinearBase=program.data if data_size(elf) else 0,
+            iS=[secure, int(facts.get("vendorid", ["0"])[0], 0), *capability_words(facts.get("capability", []))],
+            iToolsVersion=[3, 0], iFlags=flags, iPriority=priority(facts), iDataBssLinearBase=program.data if data_size(elf) else 0,
             iHardwareVariant=file.hardware, iTotalDataSize=data_size(elf), iModuleVersion=0x000A0000)
         self.sizes[file.target.lower()] = self.base + len(self.image) - header
 
@@ -615,7 +659,7 @@ class Builder:
             "iRomHeaderSize": rom.ROM_HEADER_SIZE, "iTotalSvDataSize": self.kernel_data,
             "iVariantFile": entry(kinds["variant"][0]) if kinds["variant"] else 0,
             "iExtensionFile": entry(kinds["extension"][0]) if kinds["extension"] else 0,
-            "iUserDataAddress": USER_DATA_END, "iDebugPort": values.get("debugport", 0),
+            "iUserDataAddress": USER_DATA_END, "iTotalUserDataSize": self.user_data, "iDebugPort": values.get("debugport", 0),
             "iVersion": [major | minor << 8, number],
             "iUncompressedSize": len(self.image), "iTraceMask": self.description.trace,
         }.items():
@@ -632,7 +676,9 @@ class Builder:
         return self.finish()
 
 
-USER_DATA_END = 0x7F000000  # KUserLocalDataEnd in mmboot.h; the kernel checks that they agree
+# KUserLocalDataBase and KUserLocalDataEnd in mmboot.h; the kernel checks that they agree
+USER_DATA_START, USER_DATA_END = 0x00400000, 0x7F000000
+PAGE_SIZE = 4096
 
 
 def code_of(elf: Elf) -> bytes:

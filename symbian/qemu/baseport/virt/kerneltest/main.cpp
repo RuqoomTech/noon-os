@@ -15,10 +15,6 @@ namespace {
 int checks;
 int failures;
 
-bool Near(TInt value, TInt expected, TInt more) {
-    return value >= expected && value <= expected + more;
-}
-
 // --- Threads -------------------------------------------------------------------------
 struct Shared {
     DSemaphore* start;
@@ -385,6 +381,7 @@ void AllTests() {
     TestChunk();
     TestPhysical();
     TestHardware();
+    TestProcesses();
 }
 
 TInt TestThread(TAny*) {

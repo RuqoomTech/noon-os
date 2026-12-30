@@ -44,6 +44,8 @@ public:
 public:
 	// Whether a user or the kernel called the function that runs now. ARM finds it in spsr_svc.
 	TBool iUserCall;
+	// The user's floating-point registers while another thread's are loaded: v0 to v31, FPCR, FPSR
+	TUint64 iFpState[66];
 	};
 
 /**

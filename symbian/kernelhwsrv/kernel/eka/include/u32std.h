@@ -360,6 +360,9 @@ struct SIpcCopyInfo
 	TUint8* iLocalPtr;
 	TInt iLocalLen;
 	TInt iFlags;
+#ifdef __AARCH64__	// NOON: a system call copies this as three 64-bit arguments
+	TInt64 iSpare;	// NOON:
+#endif	// NOON:
 	};
 
 enum TChunkAdjust

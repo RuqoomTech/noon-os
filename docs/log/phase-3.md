@@ -2,6 +2,22 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Tasks 3.29 to 3.34 and 3.38, user mode.
+  - Programs run in user mode, each in its own address space, and make system calls
+    ([ADR 0036](../decisions/0036-user-mode.md)). Symbian's `exstart` starts the first process
+    from the ROM: `user/hello.cpp`, which prints one line without `euser.dll`.
+  - The build and the ROM builder know programs and DLLs in user space. `exe` was our name for
+    programs without a ROM; those are now `standalone`. Two `.mmp` files with the same name
+    stop the build, because their object files would mix.
+  - `kerneltest` starts 21 processes from `user/usertest.cpp`. Pairs of them take turns for
+    200 ms with different values in all registers and at the same addresses. Sixteen crash in
+    different ways, and each ends alone, with Symbian's reason. No memory is left behind.
+  - Check: `run.py kernel` prints the program's line; 163 checks pass in both builds. Leaving
+    four floating-point registers or the thread register out of the switch is caught. Before
+    the two programs of a pair really overlapped it was not: the test's own thread had a lower
+    priority than they, so the first had ended when the second started.
+  - Not covered: messages between programs and copying another program's memory (Phase 4).
+  - Next: task 3.35, the user library.
 - 2026-12-30 — Tasks 3.22 to 3.28, the full kernel starts.
   - `run.py kernel` starts the ROM and prints each step, to the idle loop. Memory model, first
     process, supervisor thread, timers, clock and extensions all start.

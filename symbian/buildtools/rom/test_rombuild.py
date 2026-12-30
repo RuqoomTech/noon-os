@@ -216,11 +216,38 @@ class SmallRomTest(unittest.TestCase):
             "rom size": "unsupported", "???": "cannot read: ???", "time=2026": "time is day/month/year",
             kernel + "file=k.exe": "file needs a file and its path",
             kernel + "data=none b": "none: no such file", kernel + kernel: "twice in the ROM: ekern.exe", "data=rom\\x.oby b": "a ROM needs one primary file",
-            "file=none.exe a": "none.exe: no .mmp file makes it", kernel + "file=u.dll u.dll": "user programs is not supported",
+            "file=none.exe a": "none.exe: no .mmp file makes it",
             kernel + "romsize=0x800": "and romsize is 0x800",
         }.items():
             with self.subTest(text=text):
                 self.fails(text, message)
+
+    def test_user_programs_have_their_data_in_their_own_memory(self) -> None:
+        self.add_kernel()
+        library = "extern \"C\" int _E32Dll(int) { return 0; } "
+        self.add("a.dll", library + "__attribute__((visibility(\"default\"))) int a = 4; int big[2000]; int* p = big;",
+                 "dll")
+        self.add("b.dll", library + "extern int a; __attribute__((visibility(\"default\"))) int* B() { return &a; }",
+                 "dll", libraries=["a.dll"])
+        self.add("c.dll", library + "int c = 1; __attribute__((visibility(\"default\"))) int* C() { return &c; }", "dll")
+        self.add("p.exe", "int* B(); int n[2] = {5}; extern \"C\" int* _E32Startup(int i) { return i ? B() : n; }",
+                 "exe", libraries=["b.dll"], epocheapsize=["0x2000", "0x3000"], secureid=["7"],
+                 epocprocesspriority=["fileserver"])
+        image = self.build("primary=k.exe ekern.exe\nsecondary=p.exe p.exe\nfile=a.dll a.dll\nfile=b.dll b.dll\n"
+                           "file=c.dll c.dll\n")
+        data, init, present = rombuild.FLAG_DATA, rombuild.FLAG_DATA_INIT, rombuild.FLAG_DATA_PRESENT
+        for name, address, flags in (("p.exe", 0x400000, data | init | present), ("a.dll", 0x7EFFE000, data | init | present),
+                                     ("b.dll", 0, init | present), ("c.dll", 0x7EFFD000, data | init | present)):
+            head = self.head(image, name)
+            self.assertEqual((head["iDataBssLinearBase"], head["iFlags"] & (data | init | present)), (address, flags), name)
+        head = self.head(image, "p.exe")
+        self.assertEqual((head["iUid1"], head["iHeapSizeMin"], head["iHeapSizeMax"], head["iPriority"]),
+                         (rombuild.KEXE_UID, 0x2000, 0x3000, 750))
+        self.assertEqual(head["iS"][0], 7)
+        self.programs["p.exe"]["epocprocesspriority"] = ["urgent"]
+        self.fails("primary=k.exe ekern.exe\nfile=p.exe p.exe\nfile=b.dll b.dll\nfile=a.dll a.dll\n",
+                   "no process priority is called urgent")
+        self.assertEqual(rom.ROM_HEADER.get(image, 0, "iTotalUserDataSize"), 0x3000)
 
     def test_defines_and_included_files(self) -> None:
         self.add_kernel()

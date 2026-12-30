@@ -3956,6 +3956,10 @@ public:
 		TUint32 iA2;
 		TUint32 iA3;
 		TUint32 iPc;
+#ifdef __AARCH64__	// NOON: a system call copies this as three 64-bit arguments
+		TUint32 iSpare;	// NOON:
+		TUint64 iSpare2;	// NOON:
+#endif	// NOON:
 		};
 
 	/**

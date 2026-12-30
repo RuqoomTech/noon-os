@@ -96,9 +96,10 @@ class CrashTest(unittest.TestCase):
             self.assertIsNotNone(run.check_output("kerneltest", text))
 
     def test_the_kernel_must_reach_its_idle_loop(self) -> None:
-        self.assertIsNone(run.check_output("kernel", f"Start\n{run.IDLE}\n"))
+        self.assertIsNone(run.check_output("kernel", f"Start\n{run.IDLE}\n{run.HELLO}\n"))
+        self.assertIsNotNone(run.check_output("kernel", f"Start\n{run.IDLE}\n"))
         self.assertIsNotNone(run.check_output("kernel", "Start\n"))
-        self.assertIsNotNone(run.check_output("kernel", f"{run.IDLE}\nFAULT: KERN\n"))
+        self.assertIsNotNone(run.check_output("kernel", f"{run.IDLE}\n{run.HELLO}\nFAULT: KERN\n"))
 
     def test_text_without_a_report_has_no_places(self) -> None:
         self.assertEqual(run.places(Path("none.elf"), "Noon nanokernel\npc 0x0000000000000010\n"), {})

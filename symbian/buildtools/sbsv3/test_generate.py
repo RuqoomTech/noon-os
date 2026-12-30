@@ -85,7 +85,8 @@ class NanokernelTest(unittest.TestCase):
                                                              "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf",
                                                              "_virt_kc_exe.lib", "_virt_ekern.exe", "evar.lib",
                                                              "eext.lib", "edev.lib", "ekll.lib", "_virt_boot.bin",
-                                                             "_virt_ecust.dll", "_virt_power.dll", "_virt_kerneltest.dll"])
+                                                             "_virt_ecust.dll", "_virt_power.dll", "_virt_kerneltest.dll", "exstart.dll",
+                                                             "_virt_ustart.lib", "_virt_uhello.exe", "_virt_usertest.exe"])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [s for lib in plan.libs for s in lib.sources])
@@ -200,7 +201,7 @@ class SmallTreeTest(unittest.TestCase):
 
     def add_program(self, *lines: str) -> None:
         self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\np\n")
-        self.write("board/p.mmp", "\n".join(("TARGET p.elf", "TARGETTYPE exe", "SOURCE main.cpp", *lines)) + "\n")
+        self.write("board/p.mmp", "\n".join(("TARGET p.elf", "TARGETTYPE standalone", "SOURCE main.cpp", *lines)) + "\n")
         self.write("board/main.cpp", "")
         self.write("board/board.ld", "")
 
@@ -211,6 +212,24 @@ class SmallTreeTest(unittest.TestCase):
         self.assertIn("build out/b/p.elf: ld out/b/obj/p/board/main.cpp.o | board/board.ld out/b/x.lib\n"
                       "  libs = out/b/x.lib\n", text)
         self.assertIn("\nbuild all: phony out/b/x.lib out/b/p.elf\n", text)
+
+    def test_a_program_in_the_rom_is_user_code_with_its_first_library(self) -> None:
+        self.write("board/bld.inf", "PRJ_MMPFILES\np\nq\nfirst\n")
+        self.write("board/main.cpp", "")
+        self.write("board/first.mmp", "TARGET eexe.lib\nTARGETTYPE lib\nSOURCE first.cpp\n")
+        self.write("board/first.cpp", "")
+        self.write("board/p.mmp", "TARGET p.exe\nTARGETTYPE exe\nSOURCE main.cpp\n")
+        self.write("board/q.mmp", "TARGET q.dll\nTARGETTYPE dll\nFIRSTLIB eexe.lib\nSOURCE main.cpp\n")
+        text = generate.ninja_text(self.plan(), TOOLS)
+        self.assertNotIn("-mgeneral-regs-only", text)
+        self.assertRegex(text, r"build out/b/p.exe: join .*out/b/eexe.lib")
+        self.assertRegex(text, r"build out/b/q.dll: join .*out/b/eexe.lib")
+
+    def test_two_files_with_one_name_would_share_a_folder(self) -> None:
+        self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\nx\n")
+        self.write("board/x.mmp", "TARGET y.lib\nTARGETTYPE lib\nSOURCE main.cpp\n")
+        self.write("board/main.cpp", "")
+        self.fails("board/x.mmp: kern/x.mmp has the same name")
 
     def test_options_reach_only_their_own_program(self) -> None:
         self.add_program("SOURCE start.S", "OPTION CLANG -ffunction-sections", "LINKEROPTION CLANG --gc-sections")
@@ -262,7 +281,7 @@ class SmallTreeTest(unittest.TestCase):
         self.add_program("STATICLIBRARY p.elf")
         self.fails("board/p.mmp: no .mmp makes p.elf")
         (self.root / "board/board.ld").unlink()
-        self.write("board/p.mmp", "TARGET p.elf\nTARGETTYPE exe\nSOURCE main.cpp\n")
+        self.write("board/p.mmp", "TARGET p.elf\nTARGETTYPE standalone\nSOURCE main.cpp\n")
         self.fails("no linker script board/board.ld")
         for kind in ("klib", "lib"):
             self.write("kern/x.mmp", f"TARGET x.lib\nTARGETTYPE {kind}\nSOURCE a.cpp\nSTATICLIBRARY z.lib\n")

@@ -112,6 +112,11 @@ class ExactTest(unittest.TestCase):
         mmp = self.read("TARGET x.dll\nTARGETTYPE kext\nLIBRARY b.lib a.lib\nlibrary b.lib\nEPOCALLOWDLLDATA\n")
         self.assertEqual((mmp.libraries, mmp.imports), ([], ["b.lib", "a.lib"]))
 
+    def test_facts_for_the_rom(self) -> None:
+        mmp = self.read(self.HEAD + "ROMTARGET + \\a\\\nEPOCHEAPSIZE 0x1000 0x2000\nEPOCPROCESSPRIORITY fileserver\nSECUREID 5\n")
+        self.assertEqual(mmp.image, {"EPOCHEAPSIZE": ["0x1000", "0x2000"], "EPOCPROCESSPRIORITY": ["fileserver"],
+                                     "SECUREID": ["5"]})
+
     def test_options(self) -> None:
         mmp = self.read(self.HEAD + "option clang -a -b\nLINKEROPTION CLANG --c\nOPTION CLANG -d\n")
         self.assertEqual((mmp.options, mmp.linker_options), (["-a", "-b", "-d"], ["--c"]))
@@ -159,9 +164,10 @@ class ExactTest(unittest.TestCase):
         self.assertEqual(mmp.macros, ["A"])
 
     def test_errors_name_the_file_and_line(self) -> None:
-        self.fails(self.HEAD + "/* two\nlines */\nEPOCHEAPSIZE 1 2\n",
-                   "group/x.mmp:5: unsupported keyword: EPOCHEAPSIZE 1 2")
-        self.fails('#include "y.mmh"\n', "group/y.mmh:2: unsupported keyword: EPOCHEAPSIZE", group__y_mmh="\nEPOCHEAPSIZE 1 2\n")
+        self.fails(self.HEAD + "/* two\nlines */\nEPOCFIXEDPROCESS 1 2\n",
+                   "group/x.mmp:5: unsupported keyword: EPOCFIXEDPROCESS 1 2")
+        self.fails('#include "y.mmh"\n', "group/y.mmh:2: unsupported keyword: EPOCFIXEDPROCESS",
+                   group__y_mmh="\nEPOCFIXEDPROCESS 1 2\n")
 
     def test_errors(self) -> None:
         for text, message in {

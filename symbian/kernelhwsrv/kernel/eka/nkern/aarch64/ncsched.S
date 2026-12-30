@@ -47,4 +47,41 @@ _ZN10TScheduler10RescheduleEv:
 	ret										// to its x30; __StartThread if it is new
 	.size	_ZN10TScheduler10RescheduleEv, . - _ZN10TScheduler10RescheduleEv
 
+// void __AArch64FpSave(TUint64* aState), void __AArch64FpLoad(const TUint64* aState)
+// The floating-point registers of a program. The assembler refuses them otherwise.
+	.arch_extension	simd
+	.globl	__AArch64FpSave
+	.type	__AArch64FpSave, %function
+__AArch64FpSave:
+	st1		{v0.2d-v3.2d}, [x0], #64		// unlike stp, this needs only 8 bytes of alignment
+	st1		{v4.2d-v7.2d}, [x0], #64
+	st1		{v8.2d-v11.2d}, [x0], #64
+	st1		{v12.2d-v15.2d}, [x0], #64
+	st1		{v16.2d-v19.2d}, [x0], #64
+	st1		{v20.2d-v23.2d}, [x0], #64
+	st1		{v24.2d-v27.2d}, [x0], #64
+	st1		{v28.2d-v31.2d}, [x0], #64
+	mrs		x1, fpcr
+	mrs		x2, fpsr
+	stp		x1, x2, [x0]
+	ret
+	.size	__AArch64FpSave, . - __AArch64FpSave
+
+	.globl	__AArch64FpLoad
+	.type	__AArch64FpLoad, %function
+__AArch64FpLoad:
+	ld1		{v0.2d-v3.2d}, [x0], #64
+	ld1		{v4.2d-v7.2d}, [x0], #64
+	ld1		{v8.2d-v11.2d}, [x0], #64
+	ld1		{v12.2d-v15.2d}, [x0], #64
+	ld1		{v16.2d-v19.2d}, [x0], #64
+	ld1		{v20.2d-v23.2d}, [x0], #64
+	ld1		{v24.2d-v27.2d}, [x0], #64
+	ld1		{v28.2d-v31.2d}, [x0], #64
+	ldp		x1, x2, [x0]
+	msr		fpcr, x1
+	msr		fpsr, x2
+	ret
+	.size	__AArch64FpLoad, . - __AArch64FpLoad
+
 	.section .note.GNU-stack, "", %progbits

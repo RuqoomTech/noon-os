@@ -169,6 +169,10 @@ void KernMsgTest()
 	}
 
 
+// The nanokernel copies the extra arguments of a system call as 64-bit words (ADR 0036)
+__ASSERT_COMPILE(sizeof(SIpcCopyInfo)==3*sizeof(TUint64));
+__ASSERT_COMPILE(sizeof(BTrace::SExecExtension)==3*sizeof(TUint64));
+
 TInt ExecHandler::SetFloatingPointMode(TFloatingPointMode /*aMode*/, TFloatingPointRoundingMode /*aRoundingMode*/)
 	{
 	return KErrNotSupported;
