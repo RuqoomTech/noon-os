@@ -159,12 +159,12 @@ error:
 done_s:
 	*dst++ = (TUint8)p1;
 	srcNext = src;
-	return dst-dstStart;
+	return (TInt)(dst-dstStart);	// NOON:
 
 done_d:
 	--src;
 	srcNext = src;
-	return dst-dstStart;
+	return (TInt)(dst-dstStart);	// NOON:
 	}
 
 

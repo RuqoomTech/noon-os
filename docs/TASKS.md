@@ -115,26 +115,13 @@ Check: the same calls, numbers and flags as `genexec.pl` gives.
 
 ## Stage C — The kernel links
 
-**3.10 Build the full kernel's file list.** The generator reads `ekern.mmp`, `kc_exe.mmp` and
-`memmodel.mmp`, with the flexible memory model, and lists what does not compile.
-Check: a count of files that compile, compared in CI.
+**3.10 Build the full kernel's file list.** Done: the generator reads `ekern.mmp`, `kc_exe.mmp`
+and `memmodel.mmp`, with the flexible memory model. The ordinary build compiles every file.
 
-**3.11 `common/` and `klib/` compile.** 12 warnings: 3.7a fixed the others. The text
-classes (`des8.cpp`, `des16.cpp`) already compile as user code. Collation, the sorting of text by
-a country's rules, is still to do: `euser/unicode/collate.cpp` has 4 warnings.
-
-**3.12 `kernel/` compiles, first half.** 140 warnings in all, and the silent bugs in
-`skernel.cpp`. The kernel's copies of a descriptor's header, `TRawDesHeader` and `TDesHeader`,
-keep only 32 bits of an address: widen them, and read the 64-bit layout of `TPtr` and `TPtrC`.
-
-**3.13 `kernel/` compiles, second half.**
-
-**3.14 The memory model compiles, first half.** 95 warnings, the masks in `mvalloc.cpp`, and
-the new constants from 3.1.
-
-**3.15 The memory model compiles, second half.**
-Check for 3.11 to 3.15: the files compile, release and debug, with no new exception in
-`known-warnings.txt`. `lp64.py` shows the numbers falling.
+**3.11 to 3.15 `common/`, `klib/`, `kernel/` and the memory model compile.** Done: release and debug,
+with the AArch64 files that Symbian has for ARM and x86 ([ADR 0034](decisions/0034-the-kernel-on-aarch64.md)).
+Collation, the sorting of text by a country's rules, is still to do in user code:
+`euser/unicode/collate.cpp` has 4 warnings.
 
 **3.16 Link it with stubs.** The full kernel links, and a new page lists every stub in the
 order the kernel should reach them, with its x86 and ARM version. It includes nanokernel

@@ -227,7 +227,7 @@ TInt DCodePagedMemoryManager::CleanPage(DMemoryObject* aMemory, SPageInfo* aPage
 TInt ReadFunc(TAny* aArg1, TAny* aArg2, TLinAddr aBuffer, TInt aBlockNumber, TInt aBlockCount)
 	{
 	START_PAGING_BENCHMARK;
-	TInt drive = (TInt)aArg1;
+	TInt drive = (TInt)(T_IntPtr)aArg1;	// NOON:
 	TThreadMessage* msg = (TThreadMessage*)aArg2;
 	DPagingDevice* device = CodePagingDevice(drive);
 	TInt r = device->Read(msg, aBuffer, aBlockNumber, aBlockCount, drive);
@@ -295,7 +295,7 @@ TInt DCodePagedMemoryManager::ReadPages(DMemoryObject* aMemory, TUint aIndex, TU
 												dataSize,
 												device.iReadUnitShift,
 												ReadFunc,
-												(TAny*)info.iCodeLocalDrive,
+												(TAny*)(T_IntPtr)info.iCodeLocalDrive,	// NOON:
 												(TAny*)&message);
 
 		r = ThePager.EmbedErrorContext(EPagingErrorContextCodeRead, bufferStart); 

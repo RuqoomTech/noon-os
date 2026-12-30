@@ -50,7 +50,7 @@ public:
 		{
 		const char* end = aString;
 		while(*end) ++end;
-		Append((const TUint8*)aString, end-aString);
+		Append((const TUint8*)aString, (TInt)(end-aString));	// NOON:
 		}
 
 	void AppendKU(const TUint8* aString,TInt aLength,TBool aCalledFromKernel)

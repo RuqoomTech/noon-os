@@ -14,6 +14,7 @@
 #pragma clang diagnostic ignored "-Wcast-function-type-mismatch"
 
 #undef __KERNEL_MODE__
+#undef _UNICODE                                 // the headers above read e32def.h in kernel mode, 8-bit
 #define __E32_COMMON_H__                        // instead of common/common.h: what follows
 #include <e32cmn.h>
 #include <e32panic.h>

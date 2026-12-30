@@ -122,6 +122,14 @@ source			xsched.cia
 sourcepath		../memmodel/epoc/flexible/mmu/x86
 source			xmmu.cpp xmmu.cia
 #endif //X86
+#ifdef AARCH64	// NOON: AArch64 port, after the X86 list above
+userinclude		../memmodel/epoc/flexible/mmu/aarch64
+sourcepath		../memmodel/epoc/flexible/aarch64
+source			xinit.cpp xkernel.cpp
+source			xsched.cpp
+sourcepath		../memmodel/epoc/flexible/mmu/aarch64
+source			xmmu.cpp
+#endif //AARCH64	// NOON:
 
 #endif // MM_FLEXIBLE
 

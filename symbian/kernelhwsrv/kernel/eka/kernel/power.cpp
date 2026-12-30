@@ -197,7 +197,7 @@ TInt DPowerManager::PowerHalFunction(TInt aFunction, TAny* a1, TAny* a2)
 			{
 			return KErrPermissionDenied;
 			} 
-		iTestMode = (TInt) a1;
+		iTestMode = (TInt)(T_IntPtr)a1;	// NOON:
 		return KErrNone;
 		}
 	TInt r;

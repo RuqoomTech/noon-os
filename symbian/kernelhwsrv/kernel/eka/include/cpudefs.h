@@ -664,6 +664,7 @@
 #endif	// __CPU_X86
 
 #ifdef	__CPU_AARCH64	// NOON: AArch64 port (ADR 0011)
+#define	EXC_TRAP_CTX_SZ		26		// NOON: x19 to x30 and sp, as 32-bit words
 // NOON: Causes exception. 0xff is the number X86 uses.
 #define	__crash()						asm("brk #0xff " : : : "memory")	// NOON:
 #endif	// NOON: __CPU_AARCH64

@@ -234,7 +234,7 @@ EXPORT_C TInt TBitMapAllocator::AllocFrom(TUint aOffset)
 		}
 	TInt n = __e32_find_ms1_32(word);
 	*pW &= ~(1 << n);
-	n = (31 - n) + ((pW - iMap) << 5);
+	n = (31 - n) + (TInt)((pW - iMap) << 5);	// NOON:
 	return n;
 	}
 
@@ -287,7 +287,7 @@ EXPORT_C TInt TBitMapAllocator::Alloc()
 	iCheckFirst=pW;
 	TInt n=__e32_find_ms1_32(*pW);
 	*pW &= ~(1<<n);
-	n=(31-n)+((pW-iMap)<<5);
+	n=(31-n)+(TInt)((pW-iMap)<<5);	// NOON:
 	return n;
 	}
 
@@ -642,7 +642,7 @@ EXPORT_C TInt TBitMapAllocator::AllocAligned(TInt aLength, TInt aAlign, TInt aBa
 		}
 	const TUint32* pW=aCarry?iMap:iCheckFirst;
 	const TUint32* pE=iMap+((iSize+31)>>5);
-	TInt n=((pW-iMap)<<5);
+	TInt n=(TInt)((pW-iMap)<<5);	// NOON:
 	TInt p=-1;
 	TInt q=-aCarry;
 	TUint32 s=aCarry?~0:0;	// 0 when searching for 1's, FFFFFFFF when searching for 0's

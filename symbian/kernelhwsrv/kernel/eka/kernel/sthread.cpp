@@ -110,7 +110,7 @@ DThread::DThread()
 void DThread::Destruct()
 	{
 	__KTRACE_OPT(KTHREAD,Kern::Printf("DThread::Destruct %O",this));
-	__NK_ASSERT_DEBUG(((TUint)iNThread.iUserModeCallbacks & ~3) == NULL);
+	__NK_ASSERT_DEBUG(((TLinAddr)iNThread.iUserModeCallbacks & ~3) == NULL);	// NOON:
 	iTls.Close();
 	if (iSyncMsgPtr)
 		{
@@ -151,7 +151,7 @@ void CheckSupervisorStackUsage(DThread* aT)
 		const TUint32* pE = p + (aT->iSupervisorStackSize / sizeof(TUint32));
 		while(p<pE && *p==0xeeeeeeeeu)
 			++p;
-		used = (pE - p) * sizeof(TUint32);
+		used = (TUint32)(pE - p) * (TUint32)sizeof(TUint32);	// NOON:
 		free = TUint32(aT->iSupervisorStackSize) - used;
 		}
 	Kern::Printf("Thread %O used %d bytes of kernel stack (%d bytes free)", aT, used, free);
@@ -1182,9 +1182,19 @@ TInt* RUserAllocator::GetHandleList(TInt& aCount)
 	{
 	__KTRACE_OPT(KTHREAD,Kern::Printf("RUserAllocator::GetHandleList() %08x", this));
 	TInt* h[2] = {NULL, NULL};
+#ifdef __CPU_AARCH64	// NOON: the count has half the size of the pointer behind it
+	TInt count = 0;	// NOON:
+	if (Close())	// NOON:
+		{	// NOON:
+		kumemget32(&count, &iHandleCount, sizeof(count));	// NOON:
+		kumemget32(&h[1], &iHandles, sizeof(h[1]));	// NOON:
+		}	// NOON:
+	aCount = count;	// NOON:
+#else	// NOON:
 	if (Close())
 		kumemget32(h, &iHandleCount, sizeof(h));
 	aCount = (TInt)h[0];
+#endif	// NOON:
 	return h[1];
 	}
 

@@ -2,6 +2,25 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Tasks 3.10 to 3.15, the full kernel compiles.
+  - The generator reads `ekern.mmp`, `kc_exe.mmp` and `memmodel.mmp`. All 202 source files of the
+    build compile in release and debug. The ordinary build includes them, so CI fails as soon as one
+    does not; there is no separate count to keep.
+  - The kernel, its library and the memory model have their AArch64 files
+    ([ADR 0034](../decisions/0034-the-kernel-on-aarch64.md)): page tables, reading and writing a
+    program's memory, faults, the context of a thread, the kernel's start and process switches.
+  - Two groups of silent mistakes are fixed: the list of waiting threads and the search for free
+    addresses both lost the top half of a kernel address.
+  - One mistake of Symbian's own: `DProcess::SetPaging` tested one bit where it meant two.
+  - `lp64.py` reads the real build and fails on a place nobody reviewed. It found nothing new.
+  - `_UNICODE` is now defined for the kernel too, as in Symbian's build. Two tests of the build
+    tools changed for it and for `DEFFILE`, which the generator now accepts.
+  - `known-warnings.txt` has eight new kinds of warning about style, each only for the files where
+    it was read. No pointer warning is among them.
+  - Check: the self-test passes the same 33561 checks in release and 33595 in debug, and all else
+    as before.
+  - Not covered: none of the new code has run yet. It runs from 3.20 on.
+  - Next: task 3.16, link it.
 - 2026-12-30 — Tasks 3.8 and 3.9, the ROM format and the system call list.
   - Every address in the ROM's structures is 64-bit, and the header keeps its 512 bytes
     ([ADR 0033](../decisions/0033-rom-format-and-system-calls.md)). `TCodeSegCreateInfo`, which

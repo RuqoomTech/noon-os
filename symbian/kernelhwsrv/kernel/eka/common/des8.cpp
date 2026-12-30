@@ -81,7 +81,7 @@ inline TInt StringLength(const TUint8* aPtr)
 	const TUint8* p = aPtr;
 	while (*p)
 		++p;
-	return p-aPtr;
+	return (TInt)(p-aPtr);	// NOON:
 	}
 #endif
 

@@ -1460,7 +1460,7 @@ EXPORT_C TInt Kern::ChunkCommitPhysical(DChunk* aChunk, TInt aOffset, TInt aSize
 	CHECK_PRECONDITIONS(MASK_THREAD_CRITICAL,"Kern::ChunkCommitPhysical(DChunk* aChunk, TInt aOffset, TInt aSize, TUint32 aPhysicalAddress)");		
 	__KTRACE_OPT(KMMU,Kern::Printf("Kern::ChunkCommitPhysical aChunk=%08x, aOffset=%08x, aSize=%08x aPhysicalAddress=%08x", aChunk, aOffset, aSize, aPhysicalAddress));
 	__ASSERT_DEBUG(aChunk->iChunkType == ESharedKernelSingle || aChunk->iChunkType == ESharedKernelMultiple, K::Fault(K::EChunkCommitBadType));
-	TInt r = aChunk->Commit(aOffset, aSize, DChunk::ECommitContiguousPhysical, (TUint32*)aPhysicalAddress);
+	TInt r = aChunk->Commit(aOffset, aSize, DChunk::ECommitContiguousPhysical, (TPhysAddr*)(TLinAddr)aPhysicalAddress);	// NOON: an address in place of a list
 	__KTRACE_OPT(KMMU,Kern::Printf("Kern::ChunkCommit returns %d",r));
 	return r;
 	}
@@ -2071,7 +2071,7 @@ DThread* TThreadWaitList::First() const
 		return 0;
 	if (!(iWaitPtr & EFlagList))
 		return (DThread*)iWaitPtr;
-	TList* l = (TList*)(iWaitPtr&~EFlagList);
+	TList* l = (TList*)(iWaitPtr&~(TLinAddr)EFlagList);	// NOON: EFlagList is unsigned: ~ gave a mask that cut the address
 	return _LOFF(l->First(),DThread,iWaitLink);
 	}
 
@@ -2082,7 +2082,7 @@ TInt TThreadWaitList::HighestPriority() const
 		return -1;
 	if (!(iWaitPtr & EFlagList))
 		return ((DThread*)iWaitPtr)->iWaitLink.iPriority;
-	TList* l = (TList*)(iWaitPtr&~EFlagList);
+	TList* l = (TList*)(iWaitPtr&~(TLinAddr)EFlagList);	// NOON: EFlagList is unsigned: ~ gave a mask that cut the address
 	return l->HighestPriority();
 	}
 
@@ -2096,7 +2096,7 @@ void TThreadWaitList::Add(DThread* aThread)
 		}
 	TList* l = 0;
 	if (iWaitPtr&EFlagList)
-		l = (TList*)(iWaitPtr&~EFlagList);
+		l = (TList*)(iWaitPtr&~(TLinAddr)EFlagList);	// NOON: EFlagList is unsigned: ~ gave a mask that cut the address
 	else
 		{
 		DThread* t0 = (DThread*)iWaitPtr;
@@ -2118,7 +2118,7 @@ void TThreadWaitList::Remove(DThread* aThread)
 		iWaitPtr = EEmpty;
 		return;
 		}
-	TList* l = (TList*)(iWaitPtr&~EFlagList);
+	TList* l = (TList*)(iWaitPtr&~(TLinAddr)EFlagList);	// NOON: EFlagList is unsigned: ~ gave a mask that cut the address
 	l->Remove(&aThread->iWaitLink);
 	TUint p0 = l->iPresent[0];
 	TUint p1 = l->iPresent[1];
@@ -2143,7 +2143,7 @@ void TThreadWaitList::ChangePriority(DThread* aThread, TInt aNewPriority)
 		aThread->iWaitLink.iPriority = (TUint8)aNewPriority;
 	else
 		{
-		TList* l = (TList*)(iWaitPtr&~EFlagList);
+		TList* l = (TList*)(iWaitPtr&~(TLinAddr)EFlagList);	// NOON: EFlagList is unsigned: ~ gave a mask that cut the address
 		l->ChangePriority(&aThread->iWaitLink, aNewPriority);
 		}
 	}

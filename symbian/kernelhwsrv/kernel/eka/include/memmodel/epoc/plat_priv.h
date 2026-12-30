@@ -129,7 +129,7 @@ public:
 	static TInt UserThreadStackGuard;
 	static TInt MaxStackSpacePerProcess;
 	static TInt SupervisorThreadStackGuard;
-	static TUint32 MonitorEntryPoint[3];
+	static TLinAddr MonitorEntryPoint[3];	// NOON: was TUint32
 	static TLinAddr RomRootDirAddress;
 public:
 	};

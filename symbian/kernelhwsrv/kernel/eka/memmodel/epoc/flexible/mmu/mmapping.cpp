@@ -85,7 +85,7 @@ void DMemoryMapping::Destruct()
 void DMemoryMapping::BTraceCreate()
 	{
 	MmuLock::Lock();
-	TUint32 data[4] = { iStartIndex, iSizeInPages, OsAsid(), Base() };
+	TUint32 data[4] = { iStartIndex, iSizeInPages, OsAsid(), BTRACE_WORD(Base()) };	// NOON:
 	BTraceContextN(BTrace::EFlexibleMemModel,BTrace::EMemoryMappingCreate,this,Memory(),data,sizeof(data));
 	MmuLock::Unlock();
 	}
@@ -204,7 +204,7 @@ TInt DMemoryMapping::AllocateVirtualMemory(TMappingCreateFlags aFlags, TInt aOsA
 
 		// adjust for colour...
 		TUint allocSize = aSize+colourOffset;
-		TUint allocAddr = aAddr;
+		TLinAddr allocAddr = aAddr;	// NOON: was TUint
 		if(allocAddr)
 			{
 			allocAddr -= colourOffset;

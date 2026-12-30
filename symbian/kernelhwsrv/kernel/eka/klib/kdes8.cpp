@@ -293,9 +293,9 @@ EXPORT_C void Kern::KUDesSetLength(TDes8& aDes, TInt aLength)
 	kumemput32(&aDes,deshdr,sizeof(TUint32));
 	if (type==EBufCPtr)
 		{
-		TUint32 bufcptr;
+		TAny* bufcptr;	// NOON:
 		kumemget32(&bufcptr,(&aDes)+1,sizeof(bufcptr));
-		kumemput32((TAny*)bufcptr,deshdr+1,sizeof(TUint32));
+		kumemput32(bufcptr,deshdr+1,sizeof(TUint32));	// NOON:
 		}
 	}
 #endif

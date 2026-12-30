@@ -171,7 +171,7 @@ TInt DSharedIoBuffer::DoCreate(TUint32 aPhysAddr, TUint32 aSize, TUint aAttribs)
 	c.iOperations = SChunkCreateInfo::EAdjust;
 	TInt r = K::TheKernelProcess->NewChunk(iChunk, c, iAddress);
 	if(r==KErrNone)
-		r = iChunk->Commit(0, aSize, DChunk::ECommitContiguousPhysical, (TUint32*)aPhysAddr);
+		r = iChunk->Commit(0, aSize, DChunk::ECommitContiguousPhysical, (TPhysAddr*)(TLinAddr)aPhysAddr);	// NOON:
 	iSize = aSize;
 	__KTRACE_OPT(KMMU,Kern::Printf("DSharedIoBuffer::DoCreate returns %d iAddress=%x",r,iAddress));
 	return r;
@@ -256,7 +256,7 @@ EXPORT_C TInt DSharedIoBuffer::UserMap(DProcess* aUserProcess)
 		r=aUserProcess->AddChunk(iChunk,EFalse);
 		if(r==KErrNone)
 			{
-			iUserAddress = (TUint)iChunk->Base(aUserProcess);
+			iUserAddress = (TLinAddr)iChunk->Base(aUserProcess);	// NOON:
 			aUserProcess->Open();
 			iUserProcess = aUserProcess;
 			}

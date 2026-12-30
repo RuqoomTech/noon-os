@@ -572,12 +572,12 @@ public:
 public:
 	inline TPlatSecDiagnostic();
 	inline TPlatSecDiagnostic(TType aType);
-	inline TPlatSecDiagnostic(TType aType, TInt aInt1, TInt aInt2, const SCapabilitySet& aCaps);
-	inline TPlatSecDiagnostic(TType aType, TInt aInt1, const SSecurityInfo& aCaps);
+	inline TPlatSecDiagnostic(TType aType, T_IntPtr aInt1, TInt aInt2, const SCapabilitySet& aCaps);	// NOON: was TInt
+	inline TPlatSecDiagnostic(TType aType, T_IntPtr aInt1, const SSecurityInfo& aCaps);	// NOON: was TInt
 	inline TPlatSecDiagnostic(TType aType, TInt aInt, const TDesC8& aString, const SCapabilitySet& aCaps);
 	inline TPlatSecDiagnostic(TType aType, const TDesC8& aString1, const TDesC8& aString2, const SCapabilitySet& aCaps);
-	inline TPlatSecDiagnostic(TType aType, TInt aInt1, TInt aInt2);
-	inline TPlatSecDiagnostic(TType aType, TInt aInt1);
+	inline TPlatSecDiagnostic(TType aType, T_IntPtr aInt1, TInt aInt2);	// NOON: was TInt
+	inline TPlatSecDiagnostic(TType aType, T_IntPtr aInt1);	// NOON: was TInt
 	inline const TDesC8* String1();
 	inline const TDesC8* String2();
 public:
@@ -596,18 +596,18 @@ inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType)
 	: iType(aType)
 	{}
 
-inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType,TInt aInt1)
+inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType,T_IntPtr aInt1)	// NOON: was TInt
 	: iType(aType), iArg1(aInt1)
 	{}
 
-inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, TInt aInt1, TInt aInt2, const SCapabilitySet& aCaps)
+inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, T_IntPtr aInt1, TInt aInt2, const SCapabilitySet& aCaps)	// NOON: was TInt
 	: iType(aType), iArg1(aInt1), iArg2(aInt2), iContextText(0)
 	{
 	iSecurityInfo.iSecureId = 0;
 	iSecurityInfo.iVendorId = 0;
 	iSecurityInfo.iCaps = aCaps;
 	};
-inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, TInt aInt1, const SSecurityInfo& aInfo)
+inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, T_IntPtr aInt1, const SSecurityInfo& aInfo)	// NOON: was TInt
 	: iType(aType), iArg1(aInt1), iArg2(ECapability_None), iContextText(0), iSecurityInfo(aInfo)
 	{
 	};
@@ -628,7 +628,7 @@ inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, const TDesC8& aString
 	iSecurityInfo.iCaps = aCaps;
 	};
 
-inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, TInt aInt1, TInt aInt2)
+inline TPlatSecDiagnostic::TPlatSecDiagnostic(TType aType, T_IntPtr aInt1, TInt aInt2)	// NOON: was TInt
 	: iType(aType), iArg1(aInt1), iArg2(aInt2)
 	{
 	iSecurityInfo.iSecureId = 0;
@@ -653,31 +653,31 @@ inline TInt PlatSec::LoaderCapabilityViolation(const TDesC8& aImporterName, cons
 
 inline TInt PlatSec::CapabilityCheckFail(const DProcess* aViolatingProcess, TCapability aCapability, const char* aContextText)
 	{
-	TPlatSecDiagnostic d(TPlatSecDiagnostic::EProcessCapabilityCheckFail,(TInt)aViolatingProcess,(TInt)aCapability);
+	TPlatSecDiagnostic d(TPlatSecDiagnostic::EProcessCapabilityCheckFail,(T_IntPtr)aViolatingProcess,(TInt)aCapability);	// NOON: was TInt
 	return EmitDiagnostic(d,aContextText);
 	}
 
 inline TInt PlatSec::CapabilityCheckFail(const DThread* aViolatingThread, TCapability aCapability, const char* aContextText)
 	{
-	TPlatSecDiagnostic d(TPlatSecDiagnostic::EThreadCapabilityCheckFail,(TInt)aViolatingThread,(TInt)aCapability);
+	TPlatSecDiagnostic d(TPlatSecDiagnostic::EThreadCapabilityCheckFail,(T_IntPtr)aViolatingThread,(TInt)aCapability);	// NOON: was TInt
 	return EmitDiagnostic(d,aContextText);
 	}
 
 inline TInt PlatSec::SecureIdCheckFail(const DProcess* aViolatingProcess, TSecureId aSid, const char* aContextText)
 	{
-	TPlatSecDiagnostic d(TPlatSecDiagnostic::EKernelSecureIdCheckFail,(TInt)aViolatingProcess,(TInt)aSid);
+	TPlatSecDiagnostic d(TPlatSecDiagnostic::EKernelSecureIdCheckFail,(T_IntPtr)aViolatingProcess,(TInt)aSid);	// NOON: was TInt
 	return EmitDiagnostic(d,aContextText);
 	}
 
 inline TInt PlatSec::PolicyCheckFail(const DProcess* aProcess, const SSecurityInfo& aMissingSecurityInfo, const char* aContextText)
 	{
-	TPlatSecDiagnostic d(TPlatSecDiagnostic::EKernelObjectPolicyCheckFail,(TInt)aProcess,(const SSecurityInfo&)aMissingSecurityInfo);
+	TPlatSecDiagnostic d(TPlatSecDiagnostic::EKernelObjectPolicyCheckFail,(T_IntPtr)aProcess,(const SSecurityInfo&)aMissingSecurityInfo);	// NOON: was TInt
 	return EmitDiagnostic(d,aContextText);
 	}
 
 inline TInt PlatSec::PolicyCheckFail(const DThread* aThread, const SSecurityInfo& aMissingSecurityInfo, const char* aContextText)
 	{
-	TPlatSecDiagnostic d(TPlatSecDiagnostic::EKernelObjectPolicyCheckFail,(TInt)aThread,(const SSecurityInfo&)aMissingSecurityInfo);
+	TPlatSecDiagnostic d(TPlatSecDiagnostic::EKernelObjectPolicyCheckFail,(T_IntPtr)aThread,(const SSecurityInfo&)aMissingSecurityInfo);	// NOON: was TInt
 	return EmitDiagnostic(d,aContextText);
 	}
 
@@ -689,7 +689,7 @@ inline TInt PlatSec::ProcessIsolationFail(const char* aContextText)
 
 inline TInt PlatSec::ProcessIsolationIPCFail(RMessageK* aMessage, const char* aContextText)
 	{
-	TPlatSecDiagnostic d(TPlatSecDiagnostic::EKernelProcessIsolationIPCFail,(TInt)aMessage);
+	TPlatSecDiagnostic d(TPlatSecDiagnostic::EKernelProcessIsolationIPCFail,(T_IntPtr)aMessage);	// NOON: was TInt
 	return EmitDiagnostic(d,aContextText);
 	}
 

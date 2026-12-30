@@ -235,7 +235,7 @@ void RSlabAllocatorBase::CheckSlab(TSlabHeader* aSlab)
 //	Kern::Printf("CheckSlab %x %x %d",aSlab,aSlab->iHighWaterMark,aSlab->iAllocCount);
 	TAny* base = (TAny*)((TLinAddr)aSlab&~KPageMask);
 	SDblQueLink* o = aSlab->iFreeList.First();
-	TUint max = ((TLinAddr)aSlab->iHighWaterMark-(TLinAddr)base)/iObjectSize+1;
+	TUint max = (TUint)(((TLinAddr)aSlab->iHighWaterMark-(TLinAddr)base)/iObjectSize)+1;	// NOON:
 	__NK_ASSERT_DEBUG(aSlab->iAllocCount<=max);
 	__NK_ASSERT_DEBUG(max<=iObjectsPerSlab);
 	TUint freeCount = max-aSlab->iAllocCount;
@@ -352,7 +352,7 @@ void RSlabAllocatorBase::FreeSlab(TSlabHeader* aSlab)
 	__SPIN_UNLOCK_IRQ(iSpinLock);
 
 	MM::MemoryLock(iMemory);
-	TUint i = ((TLinAddr)aSlab-iBase)>>KPageShift;
+	TUint i = (TUint)(((TLinAddr)aSlab-iBase)>>KPageShift);	// NOON:
 	MM::MemoryFree(iMemory,i,1);
 	iSlabMap->Free(i);
 	MM::MemoryUnlock(iMemory);

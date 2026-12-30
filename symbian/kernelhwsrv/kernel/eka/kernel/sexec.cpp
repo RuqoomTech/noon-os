@@ -1354,7 +1354,7 @@ TInt ExecHandler::GetBTraceId(DObject* aObj)
 // this ID is simply a pointer to the associated DObject.
 //
 	{
-	return (TInt)aObj;
+	return (TInt)(T_IntPtr)aObj;	// NOON:
 	}
 
 void ExecHandler::HandleInfo(TInt aHandle, THandleInfo* anInfo)
@@ -1605,7 +1605,7 @@ void ExecHandler::KernelHeapDebug(TInt aFunction, TInt a1, TAny* a2)
 
 		case EDbgSetAllocFail:
 			NKern::ThreadEnterCS();
-			K::Allocator->__DbgSetAllocFail((RAllocator::TAllocFail)a1,(TInt)a2);
+			K::Allocator->__DbgSetAllocFail((RAllocator::TAllocFail)(T_IntPtr)a1,(TInt)(T_IntPtr)a2);	// NOON:
 			NKern::ThreadLeaveCS();
 			break;
 
@@ -2558,7 +2558,7 @@ TInt ExecHandler::ProcessSetHandleParameter(DProcess* aProcess, TInt aSlot, TInt
 		K::LockedPlatformSecurityPanic();
 	pObject->CheckedOpen();
 
-	aProcess->iEnvironmentData[aSlot] = (TInt)pObject | EHandle;
+	aProcess->iEnvironmentData[aSlot] = (T_IntPtr)pObject | EHandle;	// NOON:
 	return KErrNone;
 	}
 
@@ -2599,7 +2599,7 @@ TInt ExecHandler::ProcessSetDataParameter(TInt aProcess, TInt aSlot, const TUint
 	if (pProc->iEnvironmentData[aSlot] != 0)
 		K::PanicCurrentThread(EParameterSlotInUse);
 
-	pProc->iEnvironmentData[aSlot] = (TInt)pBuf | EBinaryData;
+	pProc->iEnvironmentData[aSlot] = (T_IntPtr)pBuf | EBinaryData;	// NOON:
 	currentThread->iTempAlloc = NULL;
 	NKern::UnlockSystem();
 
@@ -2618,7 +2618,7 @@ TInt ExecHandler::ProcessGetHandleParameter(TInt aSlot, TObjectType aObjectType,
 	if ((aSlot < 0) || (aSlot >= KArgIndex))
 		K::PanicCurrentThread(EParameterSlotRange);
 
-	TInt data = currentProcess->iEnvironmentData[aSlot];
+	T_IntPtr data = currentProcess->iEnvironmentData[aSlot];	// NOON:
 
 	if (!data)
 		return KErrNotFound;
@@ -2628,7 +2628,7 @@ TInt ExecHandler::ProcessGetHandleParameter(TInt aSlot, TObjectType aObjectType,
 	if (type != EHandle)
 		return KErrArgument;
 
-	DObject* pObject = (DObject*)(data&~3);
+	DObject* pObject = (DObject*)(data&~(T_IntPtr)3);	// NOON:
 
 	if ((TInt)aObjectType+1 != pObject->UniqueID())	//check it's the correct type
 		return KErrArgument;
@@ -2665,7 +2665,7 @@ TInt ExecHandler::ProcessGetDataParameter(TInt aSlot,  TUint8* aData, TInt aLen)
 	if ((aSlot < 0) || (aSlot >= KArgIndex))
 		K::PanicCurrentThread(EParameterSlotRange);
 
-	TInt data = currentProcess->iEnvironmentData[aSlot];
+	T_IntPtr data = currentProcess->iEnvironmentData[aSlot];	// NOON:
 	if (!data)
 		return KErrNotFound;
 
@@ -2673,7 +2673,7 @@ TInt ExecHandler::ProcessGetDataParameter(TInt aSlot,  TUint8* aData, TInt aLen)
 	if (type != EBinaryData)
 		return KErrArgument;
 
-	HBuf8* p = (HBuf8*)(data&~3);
+	HBuf8* p = (HBuf8*)(data&~(T_IntPtr)3);	// NOON:
 	if (!p)	//we've passed zero length binary data so nothing to copy
 		return 0;
 
@@ -2705,7 +2705,7 @@ TInt ExecHandler::ProcessDataParameterLength(TInt aSlot)
 	if ((aSlot < 0) || (aSlot >= KArgIndex))
 		K::PanicCurrentThread(EParameterSlotRange);
 
-	TInt data = currentProcess->iEnvironmentData[aSlot];
+	T_IntPtr data = currentProcess->iEnvironmentData[aSlot];	// NOON:
 
 	if (!data)
 		return KErrNotFound;
@@ -2715,7 +2715,7 @@ TInt ExecHandler::ProcessDataParameterLength(TInt aSlot)
 	if (type != EBinaryData)
 		return KErrArgument;
 
-	const HBuf8* p = (const HBuf8*)(data&~3);
+	const HBuf8* p = (const HBuf8*)(data&~(T_IntPtr)3);	// NOON:
 
 	return p ? p->Length() : 0;
 	}

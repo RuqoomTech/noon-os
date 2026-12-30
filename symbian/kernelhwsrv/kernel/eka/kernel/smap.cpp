@@ -42,7 +42,7 @@ SMap::~SMap()
 	entry point in the array for the new entry and performs a copy and swap
 	with a newly-allocated array.
 */
-TInt SMap::Add(TUint aKey, TAny* aObject)
+TInt SMap::Add(T_UintPtr aKey, TAny* aObject)	// NOON:
 	{
 	__NK_ASSERT_DEBUG(aObject);
 	__ASSERT_MUTEX(iSlowLock);
@@ -100,7 +100,7 @@ TInt SMap::Add(TUint aKey, TAny* aObject)
    entry point in the array for the entry to be removed. It shuffles the entries
    left flashing the fast lock so as not to prevent 'finds' from being blocked.
 */
-TAny* SMap::Remove(TUint aKey)
+TAny* SMap::Remove(T_UintPtr aKey)	// NOON:
 	{
 	__ASSERT_CRITICAL;
 	__ASSERT_MUTEX(iSlowLock);
@@ -148,7 +148,7 @@ TAny* SMap::Remove(TUint aKey)
    @returns    Zero if entry not found, otherwise returns 1 + index into
                the array of entries
 */
-TUint SMap::FindIndex(TUint aKey)
+TUint SMap::FindIndex(T_UintPtr aKey)	// NOON:
 	{
 	TEntry* list = iList;
 
@@ -159,7 +159,7 @@ TUint SMap::FindIndex(TUint aKey)
 	while (l < r)
 		{
 		m = (l + r) >> 1;
-		TUint32 x = list[m].iKey;
+		T_UintPtr x = list[m].iKey;	// NOON:
 		if (x <= aKey)
 			l = m + 1;
 		else
@@ -175,7 +175,7 @@ TUint SMap::FindIndex(TUint aKey)
    @returns    Returns NULL if entry not found, otherwise a pointer to the
                data corresponding to the key
 */
-TAny* SMap::Find(TUint aKey)
+TAny* SMap::Find(T_UintPtr aKey)	// NOON:
 	{
 	__NK_ASSERT_DEBUG(iFastLock->HeldByCurrentThread());
 

@@ -94,7 +94,7 @@ void RHeapK::Mutate(TInt aOffset, TInt aMaxLength)
 	iMinLength += aOffset;
 	iMaxLength = aMaxLength + aOffset;
 	iOffset = aOffset;
-	iChunkHandle = (TInt)K::HeapInfo.iChunk;
+	iChunkHandle = (TInt)(T_IntPtr)K::HeapInfo.iChunk;	// NOON:
 	iPageSize = KPageSize;
 	iGrowBy = iPageSize;
 	iFlags = 0;

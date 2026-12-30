@@ -27,7 +27,7 @@ TInt PP::UserThreadStackGuard;
 TInt PP::MaxStackSpacePerProcess;
 TInt PP::SupervisorThreadStackGuard;
 TUint32 PP::NanoWaitCal;
-TUint32 PP::MonitorEntryPoint[3];
+TLinAddr PP::MonitorEntryPoint[3];	// NOON: was TUint32
 TLinAddr PP::RamDriveStartAddress;
 TInt PP::RamDriveMaxSize;
 TInt PP::RamDriveRange;

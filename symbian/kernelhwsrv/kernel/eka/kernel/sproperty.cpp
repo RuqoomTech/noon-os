@@ -128,8 +128,8 @@ private:
 	static TProperty** Lookup(TUint aCategory, TUint aKey);
 	static TInt LookupOrCreate(TUint aCategory, TUint aKey, TProperty**);
 
-	TAny* operator new(TUint aSize) __NO_THROW
-		{ return Kern::AllocZ(aSize); }
+	TAny* operator new(T_Size aSize) __NO_THROW	// NOON:
+		{ return Kern::AllocZ((TInt)aSize); }	// NOON:
 
 	TProperty(TUint aCategory, TUint aKey);
 
@@ -723,7 +723,7 @@ void TProperty::Cancel(TPropertySubsRequest* aSubs)
 
 	// This is set if the request is about to be completed (in SVC thread). In that case, a 'dummy' CancelationDFC
 	// will be scheduled here. This will just ensure that we don't return from Cancel before ongoing completion has finished.  
-	TBool scheduledForCompletition = (TInt)(aSubs->iProcess) & TPropertySubsRequest::KScheduledForCompletion;
+	TBool scheduledForCompletition = (TInt)(TLinAddr)(aSubs->iProcess) & TPropertySubsRequest::KScheduledForCompletion;	// NOON:
 
 	if (!aSubs->iNext && !scheduledForCompletition)
 		{ // Neither in any queue nor scheduled for completion.
@@ -741,7 +741,7 @@ void TProperty::Cancel(TPropertySubsRequest* aSubs)
 		}
 	
 	// Set process to NULL (leave KScheduledForCompletion bit as it is)
-	aSubs->iProcess = (DProcess*)((TInt)aSubs->iProcess & ~TPropertySubsRequest::KProcessPtrMask);
+	aSubs->iProcess = (DProcess*)((TLinAddr)aSubs->iProcess & ~TPropertySubsRequest::KProcessPtrMask);	// NOON:
 	
 	if (&Kern::CurrentThread() == K::SvThread)
 		{   // Complete the request immediatelly if already running in supervisor thread...
@@ -775,7 +775,7 @@ void TProperty::CompleteRequest(TPropertySubsRequest* aSubs, TInt aResult)
 	TPropertyCompleteFn	fn = aSubs->iCompleteFn;
 	TAny* ptr = aSubs->iPtr;
 	// Mark that this request is about to be completed.
-	aSubs->iProcess = (DProcess*)((TInt)aSubs->iProcess | TPropertySubsRequest::KScheduledForCompletion);
+	aSubs->iProcess = (DProcess*)((TLinAddr)aSubs->iProcess | TPropertySubsRequest::KScheduledForCompletion);	// NOON:
 	NKern::UnlockSystem();
 	(*fn)(ptr, aResult);
 	}

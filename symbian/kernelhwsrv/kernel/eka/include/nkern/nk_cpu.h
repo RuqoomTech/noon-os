@@ -880,6 +880,13 @@ inline void _outpd(TUint16 port, TUint32 data)
 #endif // end of else __USER_MEMORY_GUARDS_ENABLED__
 
 #ifdef __CPU_AARCH64	// NOON: AArch64 port (ADR 0011)
+// NOON: The next four say what ARM's version of these macros says. The processor reads page
+// tables through the data cache (TCR_EL1 in the bootstrap asks for it), so a barrier is enough.
+#define	__CPU_HAS_MMU								// NOON:
+#define	__CPU_HAS_CACHE								// NOON:
+#define	__CPU_SUPPORTS_PAGE_TABLE_WALK_TO_L1_CACHE	// NOON:
+#define	__CPU_PAGE_TABLES_FULLY_CACHED				// NOON: so the kernel maps them as cached memory too
+#define	__MMU_USE_SYMMETRIC_ACCESS_PERMISSIONS		// NOON: users and the kernel have an execute permission each
 #define	__chill()	__asm__ __volatile__("yield ")	// NOON: tells the processor that this is a waiting loop
 #endif	// NOON:
 

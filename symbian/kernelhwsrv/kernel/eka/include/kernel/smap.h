@@ -41,9 +41,9 @@ public:
 	SMap(NFastMutex* aFastLock, DMutex* aSlowLock);
 	~SMap();
 
-	TInt Add(TUint aKey, TAny* aObject);
-	TAny* Remove(TUint aKey);
-	TAny* Find(TUint aKey);
+	TInt Add(T_UintPtr aKey, TAny* aObject);	// NOON: keys were TUint, but are addresses
+	TAny* Remove(T_UintPtr aKey);	// NOON:
+	TAny* Find(T_UintPtr aKey);	// NOON:
 
 	FORCE_INLINE TUint Count()
 		{
@@ -53,7 +53,7 @@ public:
 	class TEntry
 		{
 	public:
-		TUint	iKey;
+		T_UintPtr	iKey;	// NOON:
 		TAny*	iObj;
 		};
 
@@ -88,7 +88,7 @@ private:
 	    NKern::FMSignal(iFastLock);
 		}
 
-	TUint FindIndex(TUint aKey);
+	TUint FindIndex(T_UintPtr aKey);	// NOON:
 
 private:
 	TUint iCount;

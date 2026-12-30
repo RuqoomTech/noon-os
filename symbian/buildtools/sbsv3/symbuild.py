@@ -711,15 +711,21 @@ class ExactMmp:
     libraries: list[str] = field(default_factory=list)  # STATICLIBRARY, as written
     options: list[str] = field(default_factory=list)  # for the C++ compiler, from OPTION CLANG
     linker_options: list[str] = field(default_factory=list)  # from LINKEROPTION CLANG
+    first_library: str = ""  # FIRSTLIB: holds the entry point of a program in the ROM
+    image: dict[str, list[str]] = field(default_factory=dict)  # what the ROM's header of a program says
 
 
 # Accepted, with no effect on an AArch64 build.
 NO_EFFECT_KEYWORDS = {
     "SMPSAFE",  # says the code is safe on several cores; only the old loader's flag uses it
     "ALWAYS_BUILD_AS_ARM",  # ARM rather than Thumb instructions
+    "NOEXPORTLIBRARY",  # no library to link with is made here in any case
+    "NOSTRICTDEF",  # the .def file may list functions that are gone
 }
-# START blocks for another compiler, skipped whole.
-OTHER_COMPILER_BLOCKS = {"ARMCC"}
+# Kept in ExactMmp.image, for the ROM builder.
+IMAGE_KEYWORDS = {"UID", "VENDORID", "CAPABILITY", "EPOCSTACKSIZE", "DEFFILE", "LINKAS"}
+# START blocks for another compiler or system, skipped whole.
+OTHER_COMPILER_BLOCKS = {"ARMCC", "WINS"}
 
 
 def read_mmp_exact(
@@ -755,11 +761,12 @@ def read_mmp_exact(
         if keyword in NO_EFFECT_KEYWORDS and not values:
             continue
         if keyword not in ("MACRO", "TARGET", "TARGETTYPE", "SOURCEPATH", "SOURCE",
-                           "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY", "OPTION", "LINKEROPTION"):
+                           "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY", "OPTION", "LINKEROPTION",
+                           "FIRSTLIB", *IMAGE_KEYWORDS):
             raise line.error(f"unsupported keyword: {line.text}")
         if not values:
             raise line.error(f"{keyword} needs a value")
-        if keyword in ("TARGET", "TARGETTYPE", "SOURCEPATH") and len(values) > 1:
+        if keyword in ("TARGET", "TARGETTYPE", "SOURCEPATH", "FIRSTLIB") and len(values) > 1:
             raise line.error(f"{keyword} takes one value: {line.text}")
         if keyword == "MACRO":
             for value in values:
@@ -771,6 +778,12 @@ def read_mmp_exact(
         elif keyword == "STATICLIBRARY":
             for value in values:
                 add(mmp.libraries, value)
+        elif keyword in IMAGE_KEYWORDS:
+            if keyword in mmp.image:
+                raise line.error(f"a second {keyword}: {line.text}")
+            mmp.image[keyword] = values
+        elif keyword == "FIRSTLIB":
+            mmp.first_library = values[0]
         elif keyword == "TARGET":
             if mmp.target:
                 raise line.error(f"a second TARGET, after {mmp.target}")

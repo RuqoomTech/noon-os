@@ -118,10 +118,10 @@ TInt RAddressedContainer::Add(TLinAddr aAddress, TAny* aObject)
 			if(next<=entry)
 				{
 				// move the final remaining entries...
-				wordmove(entry+1,entry,(TUintPtr)prev-(TUintPtr)entry);
+				wordmove(entry+1,entry,(TUint)((TUintPtr)prev-(TUintPtr)entry));	// NOON:
 				break;
 				}
-			wordmove(next+1,next,(TUintPtr)prev-(TUintPtr)next);
+			wordmove(next+1,next,(TUint)((TUintPtr)prev-(TUintPtr)next));	// NOON:
 			prev = next;
 			// flash the read lock to give readers a chance to look at the list...
 			ReadFlash();
@@ -209,10 +209,10 @@ remove_without_resize:
 			if(next>=end)
 				{
 				// move the final remaining entries...
-				wordmove(prev-1,prev,(TUintPtr)end-(TUintPtr)prev);
+				wordmove(prev-1,prev,(TUint)((TUintPtr)end-(TUintPtr)prev));	// NOON:
 				break;
 				}
-			wordmove(prev-1,prev,(TUintPtr)next-(TUintPtr)prev);
+			wordmove(prev-1,prev,(TUint)((TUintPtr)next-(TUintPtr)prev));	// NOON:
 			prev = next;
 			// flash the read lock to give readers a chance to look at the list...
 			ReadFlash();
@@ -295,7 +295,13 @@ TAny* RAddressedContainer::Find(TLinAddr aAddress, TUint& aOffset)
 		return 0;
 	--entry;
 
+#ifdef __CPU_AARCH64	// NOON:
+	if((aAddress-entry->iAddress)>>32)	// NOON:
+		return 0;	// NOON: too far away for an object, and the offset would lose its top half
+	aOffset = (TUint)(aAddress-entry->iAddress);	// NOON:
+#else	// NOON:
 	aOffset = aAddress-entry->iAddress;
+#endif	// NOON:
 
 	TAny* result = entry->iObject;
 	__NK_ASSERT_DEBUG(result);
@@ -324,7 +330,7 @@ TUint RAddressedContainer::FindIndex(TLinAddr aAddress)
 	while(l<r)
 		{
 		m = (l+r)>>1;
-		TUint32 x = list[m].iAddress;
+		TLinAddr x = list[m].iAddress;	// NOON:
 		if(x<=aAddress)
 			l = m+1;
 		else

@@ -705,16 +705,16 @@ void TPagedCodeInfo::ApplyFixups(TLinAddr aBuffer, TUint iIndex)
 		__KTRACE_OPT(KPAGING, Kern::Printf("Performing code relocation: start == %x, end == %x", startOffset, endOffset));
 		__ASSERT_ALWAYS(startOffset<=endOffset && endOffset<=iCodeRelocTableSize, K::Fault(K::ECodeSegBadFixupTables));
 
-		const TUint32 codeDelta = iCodeDelta;
-		const TUint32 dataDelta = iDataDelta;
+		const TLinAddr codeDelta = iCodeDelta;	// NOON: was TUint32
+		const TLinAddr dataDelta = iDataDelta;	// NOON: was TUint32
 
 		const TUint16* ptr = (const TUint16*)(codeRelocTable + startOffset);
 		const TUint16* end = (const TUint16*)(codeRelocTable + endOffset);
 		while(ptr<end)
 			{
 			TUint16 entry = *ptr++;
-			TUint32* addr = (TUint32*)(aBuffer+(entry&0x0fff));
-			TUint32 word = *addr;
+			TLinAddr* addr = (TLinAddr*)(aBuffer+(entry&0x0fff));	// NOON: was TUint32, but words are addresses
+			TLinAddr word = *addr;	// NOON:
 #ifdef _DEBUG
 			TInt type = entry&0xf000;
 			__NK_ASSERT_DEBUG(type==KTextRelocType || type==KDataRelocType);
@@ -747,7 +747,7 @@ void TPagedCodeInfo::ApplyFixups(TLinAddr aBuffer, TUint iIndex)
 			TUint32 wordHigh = *ptr++;
 			TUint32 word = (wordHigh << 16) | wordLow;
 //			__KTRACE_OPT(KPAGING, Kern::Printf("DP: Fixup %08x=%08x", iRamInfo.iCodeRunAddr+(page<<KPageShift)+offset, word));
-			*(TUint32*)(aBuffer+offset) = word;
+			*(TLinAddr*)(aBuffer+offset) = (T_IntPtr)(TInt32)word;	// NOON: was TUint32. The low half of an address is enough (ADR 0023)
 			}
 		}
 	

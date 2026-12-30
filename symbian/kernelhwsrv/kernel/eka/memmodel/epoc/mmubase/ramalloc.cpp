@@ -402,7 +402,7 @@ void DRamAllocator::ZoneAllocPages(SZone* aZone, TUint32 aCount, TZonePageType a
 
 		if (iZoneCallbackInitSent)
 			{
-			TInt ret = (*iZonePowerFunc)(ERamZoneOp_PowerUp, (TAny*)aZone->iId, (TUint*)&iZonePwrState);
+			TInt ret = (*iZonePowerFunc)(ERamZoneOp_PowerUp, (TAny*)(TLinAddr)aZone->iId, (TUint*)&iZonePwrState);	// NOON:
 			if (ret != KErrNone && ret != KErrNotSupported)
 				{
 				Panic(EZonesCallbackErr);
@@ -547,7 +547,7 @@ void DRamAllocator::ZoneFreePages(SZone* aZone, TUint32 aCount, TZonePageType aT
 		// Don't invoke callback until Init callback sent.
 		if (iZoneCallbackInitSent)
 			{
-			TInt ret = (*iZonePowerFunc)(ERamZoneOp_PowerDown, (TAny*)aZone->iId, (TUint*)&iZonePwrState);
+			TInt ret = (*iZonePowerFunc)(ERamZoneOp_PowerDown, (TAny*)(TLinAddr)aZone->iId, (TUint*)&iZonePwrState);	// NOON:
 			if (ret != KErrNone && ret != KErrNotSupported)
 				{
 				Panic(EZonesCallbackErr);
@@ -698,7 +698,7 @@ TInt DRamAllocator::HalFunction(TInt aFunction, TAny* a1, TAny* a2)
 
 		case ERamHalGetZoneConfig:
 			{
-			TUint zoneIndex = (TUint)a1;
+			TUint zoneIndex = (TUint)(TLinAddr)a1;	// NOON:
 			if (zoneIndex < iNumZones)
 				{
 				SZone* pZone = iZones + zoneIndex;
@@ -722,7 +722,7 @@ TInt DRamAllocator::HalFunction(TInt aFunction, TAny* a1, TAny* a2)
 		
 		case ERamHalGetZoneUtilisation:
 			{
-			TUint zoneIndex = (TUint)a1;
+			TUint zoneIndex = (TUint)(TLinAddr)a1;	// NOON:
 			if (zoneIndex < iNumZones)
 				{
 				SZone* pZone = iZones + zoneIndex;
@@ -869,7 +869,7 @@ void DRamAllocator::Create(const SRamInfo& aInfo, const SRamZone* aZones, TRamZo
 			currentEnd += nextBank->iSize;
 			}
 		}
-	TUint num_coalesced_banks = coalescedBank - physBanks;
+	TUint num_coalesced_banks = (TUint)(coalescedBank - physBanks);	// NOON:
 	__KTRACE_OPT(KMMU, Kern::Printf("#Coalesced banks: %d", num_coalesced_banks));
 
 	///////////////////////////////////////////////////////////////////////////
@@ -933,7 +933,7 @@ void DRamAllocator::Create(const SRamInfo& aInfo, const SRamZone* aZones, TRamZo
 			zone->iPhysEnd = bank->iBase + bank->iSize - 1;
 			zone->iPhysPages = bank->iSize >> KPageShift;
 			zone->iAllocPages[EPageUnknown] = zone->iPhysPages;
-			zone->iId = (TUint)bank; // doesn't matter what it is as long as it is unique
+			zone->iId = (TUint)(TLinAddr)bank; // doesn't matter what it is as long as it is unique	// NOON:
 			InitSPageInfos(zone);
 			}
 		}
@@ -2524,7 +2524,7 @@ TInt DRamAllocator::NextAllocatedPage(SZone* aZone, TUint& aOffset, TZonePageTyp
 	TInt msOne = __e32_find_ms1_32(~bits);
 	__NK_ASSERT_DEBUG(msOne >= 0);	// Must have at least one allocated page in the word.
 	TUint msOneOffset = 31 - msOne;
-	aOffset = ((map - aZone->iBma[bmaIndex]->iMap) << 5) + msOneOffset;
+	aOffset = (TUint)((map - aZone->iBma[bmaIndex]->iMap) << 5) + msOneOffset;	// NOON:
 	return KErrNone;
 	}
 
@@ -2589,7 +2589,7 @@ TInt DRamAllocator::NextAllocatedRun(SZone* aZone, TUint& aOffset, TUint aEndOff
 	TInt msOne = __e32_find_ms1_32(~bits);
 	__NK_ASSERT_DEBUG(msOne >= 0);	// Must have at least one allocated page in the word.
 	TUint msOneOffset = 31 - msOne;
-	aOffset = ((map - aZone->iBma[bmaIndex]->iMap) << 5) + msOneOffset;
+	aOffset = (TUint)((map - aZone->iBma[bmaIndex]->iMap) << 5) + msOneOffset;	// NOON:
 	TUint32* runWord = map;
 
 	if (map < mapEnd && __e32_bit_count_32(~bits) == msOne + 1)
@@ -2608,7 +2608,7 @@ TInt DRamAllocator::NextAllocatedRun(SZone* aZone, TUint& aOffset, TUint aEndOff
 	TInt msFree = __e32_find_ms1_32(bits);
 	__NK_ASSERT_DEBUG(msFree >= 0 || map == mapEnd);
 	TUint msFreeOffset = (msFree >= 0)? 31 - msFree : 32;
-	TUint endIndex = map - aZone->iBma[bmaIndex]->iMap;
+	TUint endIndex = (TUint)(map - aZone->iBma[bmaIndex]->iMap);	// NOON:
 	TUint runEnd = (endIndex << 5) + msFreeOffset;
 	if (runEnd > aEndOffset + 1)	// Ensure we don't go past the range.
 		runEnd = aEndOffset + 1;

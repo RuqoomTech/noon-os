@@ -40,7 +40,9 @@ KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's he
 # Other folders whose files a board's bld.inf may name.
 MORE_FOLDERS = ("symbian/kernelhwsrv/kerneltest/e32test/nkernsa",)
 
-DEFINES = ["AARCH64"]  # what the .mmp files test, as MARM and X86 were for ARM and x86
+# What the .mmp files test. AARCH64 is ours, as MARM and X86 were for ARM and x86. EPOC32 means a
+# real device, not the emulator.
+DEFINES = ["AARCH64", "EPOC32"]
 
 KNOWN_WARNINGS = "symbian/buildtools/sbsv3/known-warnings.txt"
 
@@ -58,10 +60,10 @@ COMMON_FLAGS = [
     "-D__EPOC32__",
     "-D__GCC32__",
     "-D__AARCH64__",
+    "-D_UNICODE",  # Symbian's TDesC, TLex and _L are the 16-bit ones, except in kernel mode
 ]
 # Kernel code leaves the floating-point registers alone: they belong to the thread that runs.
 KERNEL_FLAGS = ["-mgeneral-regs-only"]
-USER_FLAGS = ["-D_UNICODE"]  # Symbian's TDesC, TLex and _L are the 16-bit ones in user code
 # The debug build adds Symbian's assertions and trace records. The code is optimised the
 # same way in both, so that a fault shows up in both.
 VARIANT_FLAGS = {"release": ["-DNDEBUG"], "debug": ["-D_DEBUG"]}
@@ -95,7 +97,8 @@ EXEC_LIST = "kernel/execs.txt"
 EXEC_HEADERS = {"-e": "epoc32/include/platform/exec_enum.h", "-u": "epoc32/include/platform/exec_user.h",
                 "-k": "epoc32/include/platform/kernel/exec_kernel.h"}
 LIBRARY_TYPES = ("klib", "lib")
-TARGET_TYPES = (*LIBRARY_TYPES, "exe")
+ROM_TYPES = ("exexp",)  # programs that run in the ROM: only their objects are made here so far
+TARGET_TYPES = (*LIBRARY_TYPES, "exe", *ROM_TYPES)
 RULES = {".cpp": "cxx", ".s": "as"}  # by lower-case extension
 
 
@@ -258,7 +261,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
     ready: list[str] = []
     for lib in plan.libs:
         name = PurePosixPath(lib.path).stem
-        flags = list(USER_FLAGS if lib.targettype == "lib" else KERNEL_FLAGS)
+        flags = [] if lib.targettype == "lib" else list(KERNEL_FLAGS)
         flags += [f"-D{macro}" for macro in lib.macros]
         for folder in lib.user:
             flags += ["-iquote", built(folder)]
@@ -276,7 +279,9 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
             own = f" {command(*extra)}" if extra else ""
             lines += [f"build {esc(obj)}: {rule} {esc(source)}{needs} || headers", f"  flags = ${name}_flags" + own]
         target = esc(f"{out}/{lib.target}")
-        if lib.targettype in LIBRARY_TYPES:
+        if lib.targettype in ROM_TYPES:
+            lines.append(f"build {name}: phony " + " $\n    ".join(objects))
+        elif lib.targettype in LIBRARY_TYPES:
             lines.append(f"build {target}: ar " + " $\n    ".join(objects))
         else:
             libraries = " ".join(esc(f"{out}/{library}") for library in lib.libraries)
@@ -288,7 +293,8 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         "",
         "# Every object whose source exists",
         " ".join(["build ready: phony", *ready]),
-        "build all: phony " + " ".join(esc(f"{out}/{lib.target}") for lib in plan.libs),
+        "build all: phony " + " ".join(PurePosixPath(lib.path).stem if lib.targettype in ROM_TYPES
+                                       else esc(f"{out}/{lib.target}") for lib in plan.libs),
         "default all",
         "",
     ]

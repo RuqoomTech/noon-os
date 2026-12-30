@@ -952,7 +952,7 @@ TInt MM::InitFixedKernelMemory(DMemoryObject*& aMemory,
 							   TMappingCreateFlags aMappingCreateFlags
 							   )
 	{
-	TUint maxSize = aEnd-aStart;
+	TUint maxSize = (TUint)(aEnd-aStart);	// NOON:
 	TInt r = MM::MemoryNew(aMemory, aType, MM::BytesToPages(maxSize), aMemoryCreateFlags, aMemoryAttributes);
 	if(r==KErrNone)
 		{

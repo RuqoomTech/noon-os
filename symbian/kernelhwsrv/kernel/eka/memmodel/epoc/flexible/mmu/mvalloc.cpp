@@ -37,7 +37,7 @@ Size, in bytes, of the size of the region covered by a single 'slab' of virtual 
 */
 const TUint KVirtualAllocSlabSize = 1<<KVirtualAllocSlabShift;
 
-const TUint KVirtualAllocSlabMask = KVirtualAllocSlabSize-1;
+const TLinAddr KVirtualAllocSlabMask = KVirtualAllocSlabSize-1;	// NOON: was TUint, and ~ gave a mask that cut the address
 
 __ASSERT_COMPILE(KVirtualAllocShift>=KPageShift+KPageColourShift);
 __ASSERT_COMPILE(KVirtualAllocSlabShift>=TUint(KChunkShift));
@@ -313,7 +313,7 @@ small_found:
 	*--bits &= ~mask;
 
 	// calculate index for allocated region...
-	TUint index = (bits-iBits)*32+offset;
+	TUint index = (TUint)(bits-iBits)*32+offset;	// NOON:
 
 	iAllocCount += size;
 	return index;
@@ -327,7 +327,7 @@ big_found:
 	while(bits>start);
 
 	// calculate index for allocated region...
-	TUint index = (bits-iBits)*32;
+	TUint index = (TUint)(bits-iBits)*32;	// NOON:
 
 	iAllocCount += size;
 	return index;
@@ -425,7 +425,7 @@ public:
 	@param aBase		The starting virtual address of the region covered by this slab.
 	@param aSlabType	The 'slab type'.
 	*/
-	TVirtualSlab(SDblQue& aHead, TUint aBase, TUint aSlabType);
+	TVirtualSlab(SDblQue& aHead, TLinAddr aBase, TUint aSlabType);	// NOON: was TUint
 
 	~TVirtualSlab();
 
@@ -497,7 +497,7 @@ private:
 	};
 
 
-TVirtualSlab::TVirtualSlab(SDblQue& aHead, TUint aBase, TUint aSlabType)
+TVirtualSlab::TVirtualSlab(SDblQue& aHead, TLinAddr aBase, TUint aSlabType)	// NOON: was TUint
 	: iBase(aBase),iSlabType(aSlabType)
 	{
 	TRACE2(("TVirtualSlab::TVirtualSlab(?,0x%08x,%d)",aBase, aSlabType));
@@ -531,7 +531,7 @@ TInt TVirtualSlab::Alloc(TLinAddr aAddr, TUint aSizeShift)
 	TRACE2(("TVirtualSlab::Alloc(0x%08x,%d)",aAddr,aSizeShift));
 	__NK_ASSERT_DEBUG(aSizeShift>=KVirtualAllocShift);
 	aSizeShift -= KVirtualAllocShift;
-	TUint index = (aAddr-iBase)>>KVirtualAllocShift;
+	TUint index = (TUint)((aAddr-iBase)>>KVirtualAllocShift);	// NOON:
 	__NK_ASSERT_DEBUG(iBase+(index<<KVirtualAllocShift)==aAddr);
 	TInt r = iAllocator.Alloc(index,aSizeShift);
 	if(r<0)
@@ -546,7 +546,7 @@ TBool TVirtualSlab::Free(TLinAddr aAddr, TUint aSizeShift)
 	TRACE2(("TVirtualSlab::Free(0x%08x,%d)",aAddr,aSizeShift));
 	__NK_ASSERT_DEBUG(aSizeShift>=KVirtualAllocShift);
 	aSizeShift -= KVirtualAllocShift;
-	TUint offset = aAddr-iBase;
+	TUint offset = (TUint)(aAddr-iBase);	// NOON:
 	TUint index = offset>>KVirtualAllocShift;
 	__NK_ASSERT_DEBUG((index<<KVirtualAllocShift)==offset);
 	return iAllocator.Free(index,aSizeShift);
@@ -840,7 +840,7 @@ TInt RVirtualAllocator::Construct(TLinAddr aStart, TLinAddr aEnd, TUint aNumSlab
 	{
 	if((aStart|aEnd)&KVirtualAllocSlabMask)
 		return KErrArgument; // region not aligned to KVirtualAllocSlabSize
-	TUint bitSize = (aEnd-aStart)>>KVirtualAllocSlabShift;
+	TUint bitSize = (TUint)((aEnd-aStart)>>KVirtualAllocSlabShift);	// NOON:
 	iAllocator = TBitMapAllocator::New(bitSize, ETrue);
 	if(!iAllocator)
 		return KErrNoMemory;
@@ -848,7 +848,7 @@ TInt RVirtualAllocator::Construct(TLinAddr aStart, TLinAddr aEnd, TUint aNumSlab
 	if(!iSlabSet)
 		return KErrNoMemory;
 	iBase = aStart;
-	iSize = aEnd-aStart;
+	iSize = (TUint)(aEnd-aStart);	// NOON:
 	return KErrNone;
 	}
 
@@ -864,7 +864,7 @@ TUint RVirtualAllocator::AdjustRegion(TLinAddr& aAddr, TUint& aSize)
 	first >>= granularity;
 	last >>= granularity;
 	aAddr = first<<granularity;
-	aSize = (last-first+1)<<granularity;
+	aSize = (TUint)((last-first+1)<<granularity);	// NOON:
 	return granularity;
 	}
 
@@ -947,7 +947,7 @@ void RVirtualAllocator::Free(TLinAddr aAddr, TUint aSize)
 		}
 
 	__NK_ASSERT_DEBUG(align==KVirtualAllocSlabShift);
-	TUint offset = (aAddr-iBase)>>KVirtualAllocSlabShift;
+	TUint offset = (TUint)((aAddr-iBase)>>KVirtualAllocSlabShift);	// NOON:
 	TUint size = aSize>>KVirtualAllocSlabShift;
 	iAllocator->Free(offset,size);
 	}

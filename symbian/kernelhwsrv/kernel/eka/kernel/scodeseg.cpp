@@ -282,7 +282,7 @@ DCodeSeg* DCodeSeg::FindCodeSeg(const TFindCodeSeg& aFind)
 		return NULL;
 	DCodeSeg* st = (DCodeSeg*)(TLinAddr(&aFind.iName)+1);
 	TBool newExe = (aFind.iUids.iUid[0].iUid==KExecutableImageUidValue);
-	DProcess* pP = (DProcess*)aFind.iProcess;
+	DProcess* pP = (DProcess*)(T_IntPtr)aFind.iProcess;	// NOON: the low half of a kernel address is enough (ADR 0023)
 	TInt first = CodeSegsByName.SpecificFindInOrder(st, &CompareCodeSegsByName, EArrayFindMode_First);
 	TInt last = CodeSegsByName.SpecificFindInOrder(st, &CompareCodeSegsByName, EArrayFindMode_Last);
 	__KTRACE_OPT(KDLL, Kern::Printf("FindCodeSeg %S first=%d last=%d", &aFind.iName, first, last));
@@ -817,7 +817,7 @@ void DCodeSeg::Info(TCodeSegCreateInfo& aInfo)
 	aInfo.iEntryPtVeneer=(TUint32)iEntryPtVeneer;
 	aInfo.iFileEntryPoint=(TUint32)iFileEntryPoint;
 	aInfo.iDepCount=iDepCount;
-	aInfo.iRootNameOffset=iRootName.Ptr()-iFileName->Ptr();
+	aInfo.iRootNameOffset=(TInt)(iRootName.Ptr()-iFileName->Ptr());	// NOON:
 	aInfo.iRootNameLength=iRootName.Length();
 	aInfo.iExtOffset=iExtOffset;
 	aInfo.iModuleVersion=iModuleVersion;
@@ -902,7 +902,7 @@ void DCodeSeg::AppendFullRootName(TDes& aDes)
 	if (!iFileName)
 		{
 		aDes.Append('@');
-		aDes.AppendNumFixedWidth((TUint32)this, EHex, 8);
+		aDes.AppendNumFixedWidth((TUint32)(T_UintPtr)this, EHex, 8);	// NOON:
 		return;
 		}
 	if (!(iAttr & ECodeSegAttExpVer))
@@ -910,7 +910,7 @@ void DCodeSeg::AppendFullRootName(TDes& aDes)
 		aDes.Append(iRootName);
 		return;
 		}
-	TInt root_offset = iRootName.Ptr() - iFileName->Ptr();
+	TInt root_offset = (TInt)(iRootName.Ptr() - iFileName->Ptr());	// NOON:
 	TInt root_base_len = iExtOffset - root_offset;
 	aDes.Append(iRootName.Left(root_base_len));
 	AppendVerExt(aDes);
@@ -921,7 +921,7 @@ void DCodeSeg::AppendFullFileName(TDes& aDes)
 	if (!iFileName)
 		{
 		aDes.Append('@');
-		aDes.AppendNumFixedWidth((TUint32)this, EHex, 8);
+		aDes.AppendNumFixedWidth((TUint32)(T_UintPtr)this, EHex, 8);	// NOON:
 		return;
 		}
 	if (!(iAttr & ECodeSegAttExpVer))
@@ -1616,7 +1616,7 @@ void ExecHandler::CodeSegNext(TAny*& aHandle, const TFindCodeSeg& aFind)
 		DProcess* pP=OpenProcess(find.iProcess, ETrue);
 		DThread& t=*TheCurrentThread;
 		t.iTempObj=pP;
-		find.iProcess=(TInt)pP;
+		find.iProcess=(TInt)(T_IntPtr)pP;	// NOON: FindCodeSeg turns it back
 		NKern::ThreadLeaveCS();
 		pS=DCodeSeg::FindCodeSeg(find);
 		if (pP)

@@ -4831,7 +4831,7 @@ public:
     /**
     The code base address (.text).
     */
-	TUint32 iCodeBase;
+	TLinAddr iCodeBase;	// NOON: was TUint32
 
 	
     /**
@@ -4843,7 +4843,7 @@ public:
     /**
     The base address of the constant data section (.radata).
     */
-	TUint32 iConstDataBase;
+	TLinAddr iConstDataBase;	// NOON: was TUint32
 	
 	
     /**
@@ -4856,7 +4856,7 @@ public:
     /**
     The base address of the initialised data section (.data).
     */
-	TUint32 iInitialisedDataBase;
+	TLinAddr iInitialisedDataBase;	// NOON: was TUint32
 	
 	
     /**
@@ -4868,7 +4868,7 @@ public:
     /**
     The base address of the uninitialised data section (.bss).
     */
-	TUint32 iUninitialisedDataBase;
+	TLinAddr iUninitialisedDataBase;	// NOON: was TUint32
 
 	
     /**

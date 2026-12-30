@@ -42,9 +42,9 @@ void DEpocCodeSeg::Destruct()
 	
 	if (iLoaderCookie!=NULL)
 		{
-		if ((TInt) iLoaderCookie&1) // Not set fully loaded
+		if ((TLinAddr) iLoaderCookie&1) // Not set fully loaded	// NOON:
 			{
-			iLoaderCookie = (TCodeSegLoaderCookieList*) ( ((TInt) iLoaderCookie) & ~1);
+			iLoaderCookie = (TCodeSegLoaderCookieList*) ( ((T_IntPtr) iLoaderCookie) & ~1);	// NOON:
 			delete iLoaderCookie;
 			iLoaderCookie=NULL;
 			}
@@ -267,7 +267,7 @@ TInt DEpocCodeSeg::DoCreate(TCodeSegCreateInfo& aInfo, DProcess* aProcess)
 												cbm->iBlockStartOffset;
 		iLoaderCookie->iCookie.iFileClamp = aInfo.iFileClamp;
 		// Mark cookie not to be closed yet
-		iLoaderCookie = (TCodeSegLoaderCookieList*) ( ((TInt) iLoaderCookie) | 1);
+		iLoaderCookie = (TCodeSegLoaderCookieList*) ( ((T_IntPtr) iLoaderCookie) | 1);	// NOON:
 		}
 		
 	SRamCodeInfo& ri=RamInfo();
@@ -353,7 +353,7 @@ void P::NormalizeExecutableFileName(TDes& /*aFileName*/)
 	
 TInt DEpocCodeSeg::Loaded(TCodeSegCreateInfo& aInfo)
 	{
-	iLoaderCookie = (TCodeSegLoaderCookieList*) ( ((TInt) iLoaderCookie) & ~1);
+	iLoaderCookie = (TCodeSegLoaderCookieList*) ( ((T_IntPtr) iLoaderCookie) & ~1);	// NOON:
 	return DCodeSeg::Loaded(aInfo);
 	}
 

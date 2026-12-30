@@ -388,7 +388,7 @@ TInt DMemModelChunk::DoCommit(TInt aOffset, TInt aSize, TCommitType aCommitType,
 		break;
 
 	case DChunk::ECommitContiguousPhysical:
-		r = MM::MemoryAddContiguous(iMemoryObject, MM::BytesToPages(aOffset), MM::BytesToPages(aSize), (TPhysAddr)aExtraArg);
+		r = MM::MemoryAddContiguous(iMemoryObject, MM::BytesToPages(aOffset), MM::BytesToPages(aSize), (TPhysAddr)(TLinAddr)aExtraArg);	// NOON:
 		break;
 
 	case DChunk::ECommitVirtual:

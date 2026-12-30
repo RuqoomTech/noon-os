@@ -216,7 +216,7 @@ TInt DMemModelAlignedShBuf::Map(TUint aMapAttr, DProcess* aProcess, TLinAddr& aB
 			}
 		}
 
-	DMemModelAlignedShPoolClient* client = reinterpret_cast<DMemModelAlignedShPoolClient*>(iPool->iClientMap->Find(reinterpret_cast<TUint>(aProcess)));
+	DMemModelAlignedShPoolClient* client = reinterpret_cast<DMemModelAlignedShPoolClient*>(iPool->iClientMap->Find(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 
 	__NK_ASSERT_DEBUG(client);
 
@@ -336,7 +336,7 @@ TInt DMemModelAlignedShBuf::UnMap(DProcess* aProcess)
 	MM::MappingUnmap(m->iMapping);
 
 	iPool->LockPool();
-	DMemModelAlignedShPoolClient* client = reinterpret_cast<DMemModelAlignedShPoolClient*>(iPool->iClientMap->Find(reinterpret_cast<TUint>(aProcess)));
+	DMemModelAlignedShPoolClient* client = reinterpret_cast<DMemModelAlignedShPoolClient*>(iPool->iClientMap->Find(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 
 	__NK_ASSERT_DEBUG(client);
 
@@ -457,7 +457,7 @@ TInt DMemModelAlignedShPool::SetBufferWindow(DProcess* aProcess, TInt aWindowSiz
 	Kern::MutexWait(*iProcessLock);
 
 	LockPool();
-	DMemModelAlignedShPoolClient* client = reinterpret_cast<DMemModelAlignedShPoolClient*>(iClientMap->Find(reinterpret_cast<TUint>(aProcess)));
+	DMemModelAlignedShPoolClient* client = reinterpret_cast<DMemModelAlignedShPoolClient*>(iClientMap->Find(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 	UnlockPool();
 
 	if (client)
@@ -549,7 +549,7 @@ TInt DMemModelAlignedShPool::AddToProcess(DProcess* aProcess, TUint aAttr)
 	Kern::MutexWait(*iProcessLock);
 
 	LockPool();
-	DShPoolClient* client = reinterpret_cast<DShPoolClient*>(iClientMap->Find(reinterpret_cast<TUint>(aProcess)));
+	DShPoolClient* client = reinterpret_cast<DShPoolClient*>(iClientMap->Find(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 	UnlockPool();
 
 	if (!client)
@@ -558,7 +558,7 @@ TInt DMemModelAlignedShPool::AddToProcess(DProcess* aProcess, TUint aAttr)
 		if (client)
 			{
 			client->iFlags = aAttr;
-			r = iClientMap->Add(reinterpret_cast<TUint>(aProcess), client);
+			r = iClientMap->Add(reinterpret_cast<T_UintPtr>(aProcess), client);	// NOON:
 
 			if (r == KErrNone)
 				{
@@ -568,7 +568,7 @@ TInt DMemModelAlignedShPool::AddToProcess(DProcess* aProcess, TUint aAttr)
 
 					if (r != KErrNone)
 						{
-						iClientMap->Remove(reinterpret_cast<TUint>(aProcess));
+						iClientMap->Remove(reinterpret_cast<T_UintPtr>(aProcess));	// NOON:
 						}
 					}
 				}
@@ -719,7 +719,7 @@ TInt DMemModelAlignedShPool::DestroyAllMappingsAndReservedHandles(DProcess* aPro
 
 	TInt r = KErrNone;
 	Kern::MutexWait(*iProcessLock);
-	DMemModelAlignedShPoolClient* client = reinterpret_cast<DMemModelAlignedShPoolClient*>(iClientMap->Remove(reinterpret_cast<TUint>(aProcess)));
+	DMemModelAlignedShPoolClient* client = reinterpret_cast<DMemModelAlignedShPoolClient*>(iClientMap->Remove(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 
 	__NK_ASSERT_DEBUG(client);
 	__NK_ASSERT_DEBUG(client->iAccessCount == 0);
@@ -1180,8 +1180,8 @@ TInt DMemModelNonAlignedShBuf::Pin(TPhysicalPinObject* aPinObject, TBool aReadOn
 
 	NKern::ThreadEnterCS();
 
-	TInt startPage = iRelAddress >> KPageShift;
-	TInt lastPage = MM::RoundToPageCount(iRelAddress + Size());
+	TInt startPage = (TInt)(iRelAddress >> KPageShift);	// NOON:
+	TInt lastPage = MM::RoundToPageCount((TUint)iRelAddress + Size());	// NOON:
 
 	TInt pages = lastPage - startPage;
 
@@ -1292,7 +1292,7 @@ TUint8* DMemModelNonAlignedShPool::Base(DProcess* aProcess)
 	TUint8 *base = 0;
 
 	LockPool();
-	DMemModelNonAlignedShPoolClient* client = reinterpret_cast<DMemModelNonAlignedShPoolClient*>(iClientMap->Find(reinterpret_cast<TUint>(aProcess)));
+	DMemModelNonAlignedShPoolClient* client = reinterpret_cast<DMemModelNonAlignedShPoolClient*>(iClientMap->Find(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 
 	__NK_ASSERT_DEBUG(client); // ASSERT because pool must be already opened in the clients address space
 	__NK_ASSERT_DEBUG(client->iMapping); // ASSERT because non-aligned buffers are mapped by default in user space
@@ -1365,7 +1365,7 @@ TInt DMemModelNonAlignedShPool::AddToProcess(DProcess* aProcess, TUint aAttr)
 	TInt r = KErrNone;
 
 	LockPool();
-	DMemModelNonAlignedShPoolClient* client = reinterpret_cast<DMemModelNonAlignedShPoolClient*>(iClientMap->Find(reinterpret_cast<TUint>(aProcess)));
+	DMemModelNonAlignedShPoolClient* client = reinterpret_cast<DMemModelNonAlignedShPoolClient*>(iClientMap->Find(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 	UnlockPool();
 
 	if (!client)
@@ -1400,7 +1400,7 @@ TInt DMemModelNonAlignedShPool::AddToProcess(DProcess* aProcess, TUint aAttr)
 				{
 				client->iMapping = mapping;
 				client->iFlags = aAttr;
-				r = iClientMap->Add(reinterpret_cast<TUint>(aProcess), client);
+				r = iClientMap->Add(reinterpret_cast<T_UintPtr>(aProcess), client);	// NOON:
 
 				if (r == KErrNone)
 					{
@@ -1410,7 +1410,7 @@ TInt DMemModelNonAlignedShPool::AddToProcess(DProcess* aProcess, TUint aAttr)
 
 						if (r != KErrNone)
 							{
-							iClientMap->Remove(reinterpret_cast<TUint>(aProcess));
+							iClientMap->Remove(reinterpret_cast<T_UintPtr>(aProcess));	// NOON:
 							}
 						}
 					}
@@ -1469,7 +1469,7 @@ TInt DMemModelNonAlignedShPool::DestroyAllMappingsAndReservedHandles(DProcess* a
 
 	TInt r = KErrNone;
 	Kern::MutexWait(*iProcessLock);
-	DMemModelNonAlignedShPoolClient* client = reinterpret_cast<DMemModelNonAlignedShPoolClient*>(iClientMap->Remove(reinterpret_cast<TUint>(aProcess)));
+	DMemModelNonAlignedShPoolClient* client = reinterpret_cast<DMemModelNonAlignedShPoolClient*>(iClientMap->Remove(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 
 	__NK_ASSERT_DEBUG(client);
 	__NK_ASSERT_DEBUG(client->iAccessCount == 0);
@@ -1514,8 +1514,8 @@ TInt DMemModelNonAlignedShPool::Close(TAny* aPtr)
 
 void DMemModelNonAlignedShPool::FreeBufferPages(TUint aOffset)
 	{
-	TLinAddr firstByte = aOffset;	// offset of first byte in buffer
-	TLinAddr lastByte = firstByte+iBufGap-1;	// offset of last byte in buffer
+	TUint firstByte = aOffset;	// offset of first byte in buffer	// NOON: was TLinAddr, but is an offset
+	TUint lastByte = firstByte+iBufGap-1;	// offset of last byte in buffer	// NOON: was TLinAddr
 	TUint firstPage = firstByte>>KPageShift;	// index of first page containing part of the buffer
 	TUint lastPage = lastByte>>KPageShift;		// index of last page containing part of the buffer
 
@@ -1664,7 +1664,7 @@ TInt DMemModelNonAlignedShPool::GrowPool()
 		while ((pLink = temp.GetFirst()) != NULL)
 			{
 			DShBuf* buf = _LOFF(pLink, DShBuf, iObjLink);
-			TLinAddr offset = buf->iRelAddress;
+			TUint offset = (TUint)buf->iRelAddress;	// NOON: was TLinAddr
 			iBufMap->Free(offset / iBufGap);
 			FreeBufferPages(offset);
 			buf->DObject::Close(NULL);
@@ -1728,7 +1728,7 @@ TInt DMemModelNonAlignedShPool::ShrinkPool()
 		pLink->Deque();
 		UnlockPool();
 
-		TLinAddr offset = pBuf->iRelAddress;
+		TUint offset = (TUint)pBuf->iRelAddress;	// NOON: was TLinAddr
 		iBufMap->Free(offset / iBufGap);
 		FreeBufferPages(offset);
 

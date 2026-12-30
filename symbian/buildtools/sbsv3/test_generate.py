@@ -81,7 +81,8 @@ class NanokernelTest(unittest.TestCase):
         plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
         self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
                                                              "_virt_text.lib", "_virt_selftest.elf", "_virt_crash.elf",
-                                                             "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf"])
+                                                             "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf",
+                                                             "_virt_kc_exe.lib", "_virt_ekern.exe"])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [s for lib in plan.libs for s in lib.sources])
@@ -94,6 +95,9 @@ class NanokernelTest(unittest.TestCase):
                                  cwd=REPO, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         for lib in plan.libs:
+            if lib.targettype in generate.ROM_TYPES:
+                self.assertIn(f"{Path(lib.path).stem}: phony", run.stdout)  # only its objects, until task 3.16
+                continue
             rule = "ar" if lib.targettype in generate.LIBRARY_TYPES else "ld"
             self.assertIn(f"out/test/{lib.target}: {rule}", run.stdout)
 
@@ -222,8 +226,8 @@ class SmallTreeTest(unittest.TestCase):
         self.write("board/u.cpp", "")
         text = generate.ninja_text(self.plan(), TOOLS)
         kernel, user = re.findall(r"^\w_flags = (.*)$", text, re.M)
-        self.assertEqual(("-mgeneral-regs-only" in kernel, "-D_UNICODE" in kernel), (True, False))
-        self.assertEqual(("-mgeneral-regs-only" in user, "-D_UNICODE" in user), (False, True))
+        self.assertIn("-mgeneral-regs-only", kernel)
+        self.assertNotIn("-mgeneral-regs-only", user)
         self.assertEqual(text.count("-mgeneral-regs-only"), 1)  # not in the rules, which serve both
         self.assertIn("build out/b/u.lib: ar out/b/obj/u/board/u.cpp.o\n", text)
 

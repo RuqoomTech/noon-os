@@ -649,7 +649,7 @@ TBool PageTableAllocator::FreeReserve(TSubAllocator& aSubAllocator)
 		return false;
 
 	// free the page...
-	TUint ptPageIndex = ((TLinAddr)pti-KPageTableInfoBase)>>(KPageTableInfoShift+KPtClusterShift);
+	TUint ptPageIndex = (TUint)(((TLinAddr)pti-KPageTableInfoBase)>>(KPageTableInfoShift+KPtClusterShift));	// NOON:
 	iPtPageAllocator.Free(ptPageIndex,aSubAllocator.iDemandPaged);
 	TInt r = ThePageTableMemoryManager.Free(iPageTableMemory,ptPageIndex,aSubAllocator.iDemandPaged);
 	(void)r;

@@ -962,7 +962,7 @@ TInt Mmu::AllocContiguousRam(TPhysAddr& aPhysAddr, TUint aCount, TUint aAlign, T
 	if(r!=KErrNone)
 		iRamAllocFailed = ETrue;
 	else
-		PagesAllocated((TPhysAddr*)(aPhysAddr|1), aCount, aFlags);
+		PagesAllocated((TPhysAddr*)(TLinAddr)(aPhysAddr|1), aCount, aFlags);	// NOON:
 	__KTRACE_OPT(KMMU,Kern::Printf("AllocContiguousRam returns %d and aPhysAddr=0x%08x",r,aPhysAddr));
 	return r;
 	}
@@ -1125,7 +1125,7 @@ void Mmu::AllocatedPhysicalRam(TPhysAddr aPhysAddr, TUint aCount, TRamAllocFlags
 	{
 	__KTRACE_OPT(KMMU,Kern::Printf("Mmu::AllocatedPhysicalRam(0x%08x,0x%x,d,%x)",aPhysAddr,aCount,aFlags));
 
-	PagesAllocated((TPhysAddr*)(aPhysAddr|1), aCount, aFlags);
+	PagesAllocated((TPhysAddr*)(TLinAddr)(aPhysAddr|1), aCount, aFlags);	// NOON:
 
 	// update page infos...
 	SetAllocPhysRam(aPhysAddr, aCount);
@@ -1445,8 +1445,12 @@ void Mmu::RemoveAliasesForPageTable(TPhysAddr aPageTable)
 		{
 		SDblQueLink* next = iAliasList.First()->Deque();
 		checkedList.Add(next);
-		DMemModelThread* thread = (DMemModelThread*)((TInt)next-_FOFF(DMemModelThread,iAliasLink));
+		DMemModelThread* thread = (DMemModelThread*)((TLinAddr)next-_FOFF(DMemModelThread,iAliasLink));	// NOON:
+#ifdef __CPU_AARCH64	// NOON: the entry has flags above the address
+		if(((thread->iAliasPde&KA64PdePageTableAddrMask)>>KPageTableShift)==ptId)	// NOON:
+#else	// NOON:
 		if((thread->iAliasPde>>KPageTableShift)==ptId)
+#endif	// NOON:
 			{
 			// the page table is being aliased by the thread, so remove it...
 			TRACE2(("Thread %O RemoveAliasesForPageTable", this));
@@ -1489,6 +1493,9 @@ void DMemModelThread::RefreshAlias()
 		MmuLock::Lock();
 		TInt osAsid = iAliasProcess->OsAsid();
 		TPde pde = *Mmu::PageDirectoryEntry(osAsid,iAliasTarget);
+#ifdef __CPU_AARCH64	// NOON:
+		pde = Mmu::AliasPde(pde);	// NOON: keeps users out
+#endif	// NOON:
 		iAliasPde = pde;
 		*iAliasPdePtr = pde;
 		SinglePdeUpdated(iAliasPdePtr);
@@ -1609,7 +1616,7 @@ TBool Mmu::MapPages(TPte* const aPtePtr, const TUint aCount, TPhysAddr* aPages, 
 		while(pPte!=pPteEnd);
 
 		// clean cache...
-		CacheMaintenance::MultiplePtesUpdated((TLinAddr)aPtePtr,(TLinAddr)pPte-(TLinAddr)aPtePtr);
+		CacheMaintenance::MultiplePtesUpdated((TLinAddr)aPtePtr,(TUint)((TLinAddr)pPte-(TLinAddr)aPtePtr));	// NOON:
 		}
 
 done:
@@ -1771,7 +1778,7 @@ TBool Mmu::UnmapPages(TPte* const aPtePtr, TUint aCount)
 			return true; // no PTEs changed, so nothing more to do
 
 		// clean cache...
-		CacheMaintenance::MultiplePtesUpdated((TLinAddr)aPtePtr,(TLinAddr)pPte-(TLinAddr)aPtePtr);
+		CacheMaintenance::MultiplePtesUpdated((TLinAddr)aPtePtr,(TUint)((TLinAddr)pPte-(TLinAddr)aPtePtr));	// NOON:
 		}
 
 	// update page table info...
@@ -1852,7 +1859,7 @@ TBool Mmu::UnmapPages(TPte* const aPtePtr, TUint aCount, TPhysAddr* aPages)
 			return true; // no PTEs changed, so nothing more to do
 
 		// clean cache...
-		CacheMaintenance::MultiplePtesUpdated((TLinAddr)aPtePtr,(TLinAddr)pPte-(TLinAddr)aPtePtr);
+		CacheMaintenance::MultiplePtesUpdated((TLinAddr)aPtePtr,(TUint)((TLinAddr)pPte-(TLinAddr)aPtePtr));	// NOON:
 		}
 
 	// update page table info...
@@ -1928,7 +1935,7 @@ void Mmu::RestrictPagesNA(TPte* const aPtePtr, TUint aCount, TPhysAddr* aPages)
 		while(pPte<pPteEnd);
 
 		// clean cache...
-		CacheMaintenance::MultiplePtesUpdated((TLinAddr)aPtePtr,(TLinAddr)pPte-(TLinAddr)aPtePtr);
+		CacheMaintenance::MultiplePtesUpdated((TLinAddr)aPtePtr,(TUint)((TLinAddr)pPte-(TLinAddr)aPtePtr));	// NOON:
 		}
 	}
 
@@ -2050,7 +2057,7 @@ TBool Mmu::PageInPages(TPte* const aPtePtr, const TUint aCount, TPhysAddr* aPage
 		while(pPte!=pPteEnd);
 
 		// clean cache...
-		CacheMaintenance::MultiplePtesUpdated((TLinAddr)aPtePtr,(TLinAddr)pPte-(TLinAddr)aPtePtr);
+		CacheMaintenance::MultiplePtesUpdated((TLinAddr)aPtePtr,(TUint)((TLinAddr)pPte-(TLinAddr)aPtePtr));	// NOON:
 		}
 
 done:
@@ -2501,7 +2508,7 @@ TInt M::MapAndPinMemory(TKernelMapObject* aMapObject, DThread* aThread, TLinAddr
 	if (mapping)
 		{
 		DKernelPinMapping* kernelMap = (DKernelPinMapping*)aMapObject;
-		TInt count = (((aStart + aSize + KPageMask) & ~KPageMask) - (aStart & ~KPageMask)) >> KPageShift;
+		TInt count = (TInt)((((aStart + aSize + KPageMask) & ~KPageMask) - (aStart & ~KPageMask)) >> KPageShift);	// NOON:
 		if (kernelMap->iReservePages && kernelMap->iReservePages < count)
 			{
 			mapping->Close();

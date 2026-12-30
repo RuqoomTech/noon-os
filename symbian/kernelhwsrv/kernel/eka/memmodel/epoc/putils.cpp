@@ -361,7 +361,7 @@ EXPORT_C void Epoc::SetMonitorEntryPoint(TDfcFn aFn)
 	{
 	if (aFn)
 		{
-		TUint32 x=(TUint32)aFn;
+		TLinAddr x=(TLinAddr)aFn;	// NOON: was TUint32
 		PP::MonitorEntryPoint[0]=x;
 		PP::MonitorEntryPoint[1]=~x;
 		PP::MonitorEntryPoint[2]=((x>>2)*~x);

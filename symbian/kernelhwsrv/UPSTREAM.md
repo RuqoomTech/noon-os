@@ -92,6 +92,13 @@ section.
 | `include/dla.h`, `include/heap_hybrid.h`, `include/e32cmn.h`, `common/heap_hybrid.cpp`, `common/debugfunction.cpp`, `common/alloc.cpp` | 3.7a | The heap: cells aligned to 16 bytes on 64-bit, block sizes stay 32-bit; whole addresses; two bug fixes (ADR 0032) |
 | `include/e32rom.h`, `include/e32ldr_private.h`, `include/e32svr.h`, `include/kernel/kern_priv.h`, `include/memmodel/epoc/*/memmodel.h`, `kernel/scodeseg.cpp`, `memmodel/epoc/pcodeseg.cpp`, `memmodel/epoc/*/mcodeseg.cpp` | 3.8 | Addresses in the ROM's structures and in the description of a program are 64-bit (ADR 0033) |
 | `include/u32exec.h`, `include/kernel/execs.h`, `include/cpudefs.h` | 3.9 | System call instruction and tables for AArch64; naked functions |
+| `bld.inf`, `kernel/ekern.mmp`, `kernel/kc_exe.mmp`, `kernel/kern_ext.mmh`, `kernel/kern_int.mmh`, `memmodel/memmodel.mmp` | 3.10 | AArch64 branches: file lists and include folders; exports the new headers |
+| `include/cpudefs.h`, `include/nkern/nk_cpu.h`, `include/kernel/cache_maintenance.inl` | 3.10 | What an AArch64 processor has: memory management, caches, page tables read through the cache |
+| `common/des8.cpp`, `klib/bma.cpp`, `klib/dbase.cpp`, `klib/kdes8.cpp` | 3.11 | Distances are cut to 32 bits on purpose; a text's address is read whole |
+| `include/e32cmn.h`, `include/u32std.h`, `include/kernel/kernel.h`, `include/kernel/kern_priv.h`, `include/kernel/klib.h`, `include/kernel/smap.h`, `include/memmodel/epoc/plat_priv.h` | 3.12 | Fields and arguments that hold addresses are widened |
+| `kernel/`: `byte_pair`, `object`, `power`, `sbtrace`, `scodeseg`, `sexec`, `sinit`, `skernel`, `smap`, `sprocess`, `sproperty`, `ssecure`, `ssharedio`, `sshbuf`, `sthread` and `sutils.cpp` | 3.12, 3.13 | The same; masks that cut the address of a waiting thread; the test in `DProcess::SetPaging` |
+| `memmodel/epoc/`: `pcodeseg`, `pglobals` and `putils.cpp`, `mmubase/ramalloc.cpp`; `flexible/`: `mchunk`, `mcodeseg`, `minit`, `mprocess` and `mshbuf.cpp`; `include/memmodel/epoc/mmubase/mmubase.h` | 3.14 | The same; a paged program's relocations are 8 bytes |
+| `memmodel/epoc/flexible/mmu/`: `maddrcont`, `maddressspace`, `mcodepaging`, `mdatapaging`, `mm`, `mmapping`, `mmu`, `mpagearray`, `mpager`, `mpdalloc`, `mptalloc`, `mrom`, `mslaballoc` and `mvalloc.cpp`, `mm.h`, `mmu.h` | 3.15 | The same; page table entries have flags above the address; level 1 tables; 64-byte page information (ADR 0034) |
 | `kernel/sutils.cpp` | 3.6b | `Kern::AppendFormat` prints whole addresses |
 | `include/nkern/nkern.h` | 1.4a | Two overloads left out on AArch64, where they would clash |
 | `nkern/nkerns.cpp` | 1.4a | Trace data and two alignment checks keep whole pointers |

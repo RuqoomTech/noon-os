@@ -240,7 +240,7 @@ def check() -> int:
     import generate
 
     clang = generate.find_tools(["clang"])["clang"]
-    flags = [*generate.COMMON_FLAGS, *generate.VARIANT_FLAGS["release"], *generate.CXX_FLAGS, *generate.USER_FLAGS,
+    flags = [*generate.COMMON_FLAGS, *generate.VARIANT_FLAGS["release"], *generate.CXX_FLAGS,
              "-std=gnu++17", f"-I{HEADERS}", f"-I{HEADERS}/platform", "-include", f"{HEADERS}/gcc.h"]
     result = subprocess.run([str(clang), *flags, "-Xclang", "-fdump-record-layouts", "-fsyntax-only", "-x", "c++", "-"],
                             input=probe(LAYOUTS), capture_output=True, text=True, cwd=REPO)

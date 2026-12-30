@@ -80,7 +80,7 @@ TInt K::ShPoolCreate(DShPool*& aPool, TShPoolCreateInfo& aInfo)
 TInt DShPool::ModifyClientFlags(DProcess* aProcess, TUint aSetMask, TUint aClearMask)
 	{
 	LockPool();
-	DShPoolClient* client = reinterpret_cast<DShPoolClient*>(iClientMap->Find(reinterpret_cast<TUint>(aProcess)));
+	DShPoolClient* client = reinterpret_cast<DShPoolClient*>(iClientMap->Find(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 
 	if ((client != NULL) && client->iAccessCount)
 		{
@@ -130,7 +130,7 @@ TInt ExecHandler::ShPoolAlloc(TInt aHandle, TUint aFlags, SShBufBaseAndSize& aBa
 				pC->Close(NULL);				// can't have been added so NULL
 			else
 				{
-				bs.iBase = reinterpret_cast<TUint>(pC->Base(TheCurrentThread->iOwningProcess));
+				bs.iBase = reinterpret_cast<TLinAddr>(pC->Base(TheCurrentThread->iOwningProcess));	// NOON:
 				bs.iSize = pool->BufSize();
 				}
 			}
@@ -232,7 +232,7 @@ TInt ExecHandler::ShBufMap(DShBuf* aBuf, TBool aReadOnly, SShBufBaseAndSize& aBa
 
 
 	pool->LockPool();
-	DShPoolClient* client = reinterpret_cast<DShPoolClient*>(pool->iClientMap->Find(reinterpret_cast<TUint>(pP)));
+	DShPoolClient* client = reinterpret_cast<DShPoolClient*>(pool->iClientMap->Find(reinterpret_cast<T_UintPtr>(pP)));	// NOON:
 	TUint attr = client->iFlags;
 	pool->UnlockPool();
 
@@ -280,7 +280,7 @@ TInt ExecHandler::ShBufBaseAndSize(DShBuf* aShBuf, SShBufBaseAndSize& aBaseAndSi
 	NKern::UnlockSystem();
 	SShBufBaseAndSize bs;
 
-	bs.iBase = reinterpret_cast<TUint>(aShBuf->Base(TheCurrentThread->iOwningProcess));
+	bs.iBase = reinterpret_cast<TLinAddr>(aShBuf->Base(TheCurrentThread->iOwningProcess));	// NOON:
 	bs.iSize = aShBuf->Size();
 	aShBuf->Close(NULL);
 	NKern::ThreadLeaveCS();
@@ -1710,7 +1710,7 @@ void DShPool::CheckFreeSpaceNotificationQueue(TBool aAll)
 TInt DShPool::OpenClient(DProcess* aProcess, TUint& aFlags)
 	{
 	LockPool();
-	DShPoolClient* client = reinterpret_cast<DShPoolClient*>(iClientMap->Find(reinterpret_cast<TUint>(aProcess)));
+	DShPoolClient* client = reinterpret_cast<DShPoolClient*>(iClientMap->Find(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 
 	if ((client != NULL) && client->iAccessCount)
 		{
@@ -1732,7 +1732,7 @@ TInt DShPool::OpenClient(DProcess* aProcess, TUint& aFlags)
 void DShPool::CloseClient(DProcess* aProcess)
 	{
 	LockPool();
-	DShPoolClient* client = reinterpret_cast<DShPoolClient*>(iClientMap->Find(reinterpret_cast<TUint>(aProcess)));
+	DShPoolClient* client = reinterpret_cast<DShPoolClient*>(iClientMap->Find(reinterpret_cast<T_UintPtr>(aProcess)));	// NOON:
 
 	if (client == NULL)
 		{

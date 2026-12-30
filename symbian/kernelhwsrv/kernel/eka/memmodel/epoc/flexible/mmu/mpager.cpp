@@ -90,7 +90,7 @@ void DPager::InitCache()
 	__NK_ASSERT_DEBUG(iReservePageCount == iMinimumPageCount);
 	__NK_ASSERT_DEBUG(!CacheInitialised());
 
-#if defined(__CPU_ARM)
+#if defined(__CPU_ARM) || defined(__CPU_AARCH64)	// NOON: AArch64 needs no more: two pages for an instruction and two for its data can not all be needed
 
 /** Minimum number of young pages the demand paging live list may have.
 	Need at least 4 mapped pages to guarantee to be able to execute all ARM instructions,
@@ -1559,7 +1559,7 @@ TInt DPager::PteAndInfoFromLinAddr(	TInt aOsAsid, TLinAddr aAddress, DMemoryMapp
 	if(pte==KPteUnallocatedEntry)
 		return KErrNotFound;
 
-	SPageInfo* pi = SPageInfo::SafeFromPhysAddr(pte & ~KPageMask);
+	SPageInfo* pi = SPageInfo::SafeFromPhysAddr(Mmu::PtePhysAddr(pte,0)&~KPageMask);	// NOON: AArch64 has flags above the address
 	if(!pi)
 		return KErrNotFound;
 	aPageInfo = pi;
@@ -2367,7 +2367,7 @@ void DPager::FlushAll()
 						}
 					}
 				++pi;
-				if(((TUint)pi&(0xf<<KPageInfoShift))==0)
+				if(((TLinAddr)pi&(0xf<<KPageInfoShift))==0)	// NOON:
 					{
 					MmuLock::Flash(); // every 16 page infos
 					}
@@ -2550,7 +2550,7 @@ TInt TestPageState(TLinAddr aAddr)
 	if (pte!=Mmu::MakePteInaccessible(pte,0))
 		r |= EPageStatePteValid;
 	
-	pageInfo = SPageInfo::SafeFromPhysAddr(pte&~KPageMask);
+	pageInfo = SPageInfo::SafeFromPhysAddr(Mmu::PtePhysAddr(pte,0)&~KPageMask);	// NOON: AArch64 has flags above the address
 	if(pageInfo)
 		{
 		r |= pageInfo->Type();
@@ -2580,11 +2580,11 @@ TInt VMHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 		{
 		if(!TheCurrentThread->HasCapability(ECapabilityWriteDeviceData,__PLATSEC_DIAGNOSTIC_STRING("Checked by VMHalFunction(EVMHalSetCacheSize)")))
 			K::UnlockedPlatformSecurityPanic();
-		TUint min = TUint(a1)>>KPageShift;
-		if(TUint(a1)&KPageMask)
+		TUint min = (TUint)TLinAddr(a1)>>KPageShift;	// NOON:
+		if(TLinAddr(a1)&KPageMask)	// NOON:
 			++min;
-		TUint max = TUint(a2)>>KPageShift;
-		if(TUint(a2)&KPageMask)
+		TUint max = (TUint)TLinAddr(a2)>>KPageShift;	// NOON:
+		if(TLinAddr(a2)&KPageMask)	// NOON:
 			++max;
 		return ThePager.ResizeLiveList(min,max);
 		}
@@ -2645,12 +2645,12 @@ TInt VMHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 	case EVMHalSetThrashThresholds:
 		if(!TheCurrentThread->HasCapability(ECapabilityWriteDeviceData,__PLATSEC_DIAGNOSTIC_STRING("Checked by VMHalFunction(EVMHalSetThrashThresholds)")))
 			K::UnlockedPlatformSecurityPanic();
-		return TheThrashMonitor.SetThresholds((TUint)a1, (TUint)a2);
+		return TheThrashMonitor.SetThresholds((TUint)(TLinAddr)a1, (TUint)(TLinAddr)a2);	// NOON:
 
 #ifdef __DEMAND_PAGING_BENCHMARKS__
 	case EVMHalGetPagingBenchmark:
 		{
-		TUint index = (TInt) a1;
+		TUint index = (TInt)(TLinAddr)a1;	// NOON:
 		if (index >= EMaxPagingBm)
 			return KErrNotFound;
 		SPagingBenchmarkInfo info;
@@ -2661,7 +2661,7 @@ TInt VMHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 		
 	case EVMHalResetPagingBenchmark:
 		{
-		TUint index = (TInt) a1;
+		TUint index = (TInt)(TLinAddr)a1;	// NOON:
 		if (index >= EMaxPagingBm)
 			return KErrNotFound;
 		ThePager.ResetBenchmarkData((TPagingBenchmark)index);
@@ -2684,9 +2684,9 @@ TInt VMHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 			K::UnlockedPlatformSecurityPanic();
 		if ((K::MemModelAttributes & EMemModelAttrDataPaging) == 0)
 			return KErrNotSupported;
-		if ((TUint)a1 > 1)
+		if ((TLinAddr)a1 > 1)	// NOON:
 			return KErrArgument;
-		SetUsePhysicalAccess((TBool)a1);
+		SetUsePhysicalAccess((TBool)(TLinAddr)a1);	// NOON:
 		return KErrNone;
 		
 	case EVMHalGetPreferredDataWriteSize:
@@ -2704,12 +2704,12 @@ TInt VMHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 			K::UnlockedPlatformSecurityPanic();
 		if ((K::MemModelAttributes & EMemModelAttrDataPaging) == 0)
 			return KErrNotSupported;
-		return SetDataWriteSize((TUint)a1);
+		return SetDataWriteSize((TUint)(TLinAddr)a1);	// NOON:
 
 #ifdef _DEBUG
 	case EVMHalDebugSetFail:
 		{
-		TUint context = (TUint)a1;
+		TUint context = (TUint)(TLinAddr)a1;	// NOON:
 		if (context >= EMaxPagingErrorContext)
 			return KErrArgument;
 		__e32_atomic_store_ord32(&(ThePager.iDebugFailContext), context);
@@ -2748,9 +2748,9 @@ void DPager::RecordBenchmarkData(TPagingBenchmark aBm, TUint32 aStartTime, TUint
     info.iCount +=  aCount;
     info.iTotalTime += elapsed;
     if (elapsed > info.iMaxTime)
-        info.iMaxTime = elapsed;
+        info.iMaxTime = (TInt)elapsed;	// NOON:
     if (elapsed < info.iMinTime)
-        info.iMinTime = elapsed;
+        info.iMinTime = (TInt)elapsed;	// NOON:
 	__SPIN_UNLOCK_IRQ(iBenchmarkLock);
     }
 

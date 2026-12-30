@@ -87,14 +87,22 @@ namespace Debug { class StopModeDebug; }
  * Kernel-side trap harness for catching exceptions
  * Not nestable, one per thread only
  ***************************************************/
+// NOON: Trap() returns a second time after an exception, like setjmp(). A compiler that does
+// not know may already have used the stack for something else by then.
+#ifdef __CPU_AARCH64	// NOON:
+#define	__RETURNS_TWICE	__attribute__((returns_twice))	// NOON:
+#else	// NOON:
+#define	__RETURNS_TWICE	// NOON:
+#endif	// NOON:
+
 class TExcTrap;
 typedef void (*TExcTrapHandler)(TExcTrap*,DThread*,TAny*);
 
 class TExcTrap
 	{
 public:
-	IMPORT_C TInt Trap();	// use default exception handler
-	IMPORT_C TInt Trap(TExcTrapHandler aHandler);
+	IMPORT_C TInt Trap() __RETURNS_TWICE;	// use default exception handler	// NOON:
+	IMPORT_C TInt Trap(TExcTrapHandler aHandler) __RETURNS_TWICE;	// NOON:
 	inline void UnTrap();
 	IMPORT_C void Exception(TInt aResult);
 public:
@@ -106,7 +114,7 @@ public:
 class TPagingExcTrap
 	{
 public:
-	TInt Trap();
+	TInt Trap() __RETURNS_TWICE;	// NOON:
 	inline void UnTrap();
 	void Exception(TInt aResult);
 public:
@@ -197,7 +205,7 @@ public:
 class TIpcExcTrap : public TExcTrap
 	{
 public:
-	TInt Trap(DThread* aClientThread); 	// use default ipc exception handler
+	TInt Trap(DThread* aClientThread) __RETURNS_TWICE; 	// use default ipc exception handler	// NOON:
 	inline void UnTrap();
 	enum TExcLocation { EExcUnknown, EExcLocal, EExcRemote };
 	TExcLocation ExcLocation(DThread* aThread, TAny* aContext);
@@ -1697,7 +1705,7 @@ public:
 	SSecurityInfo iCreatorInfo;
 	TUint iCreatorId;
 	TUint iSecurityZone;
-	TInt iEnvironmentData[KArgIndex];
+	T_IntPtr iEnvironmentData[KArgIndex];	// NOON: was TInt, but holds pointers
 
 public:
 	enum TProcessAttributes	{
@@ -2321,9 +2329,12 @@ class TRawDesHeader
 public:
 	const TUint32& operator[](TInt aIndex) const { return iData[aIndex]; }
 	TUint32& operator[](TInt aIndex) { return iData[aIndex]; }
+	TLinAddr Ptr() const { return iPtr; }	// NOON: the address in a TPtrC, TPtr or TBufCPtr
 private:
-	TUint32 iData[3];
+	TUint32 iData[2];	// NOON: was 3. In 64-bit, the address starts at byte 8 in all three classes
+	TLinAddr iPtr;	// NOON:
 	};
+__ASSERT_COMPILE(sizeof(TRawDesHeader)==sizeof(TDesHeader));	// NOON: ParseDesHeader() works in place
 
 /********************************************
  * Functions defined in kernel layer 1
@@ -2931,8 +2942,8 @@ inline void TIpcExcTrap::UnTrap()
 inline void TPagingExcTrap::UnTrap()
 	{iThread->iPagingExcTrap=NULL;}
 
-GLREF_D const TUint32 EpocFastExecTable[];
-GLREF_D const TUint32 EpocSlowExecTable[];
+GLREF_D const TLinAddr EpocFastExecTable[];	// NOON: was TUint32
+GLREF_D const TLinAddr EpocSlowExecTable[];	// NOON: was TUint32
 
 inline SMiscNotifierQ* DObject::NotifierQ() const
 	{

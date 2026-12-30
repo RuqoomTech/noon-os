@@ -245,7 +245,7 @@ TInt K::InitialiseMicrokernel()
 	SChunkCreateInfo cinfo;
 	DChunk* pC=NULL;
 	TLinAddr dataSectionBase=0;
-	TInt kheap_offset = TInt(kern_heap_addr) - TInt(kpinfo.iDataRunAddress);
+	TInt kheap_offset = TInt(TLinAddr(kern_heap_addr) - TLinAddr(kpinfo.iDataRunAddress));	// NOON:
 	TInt init_kernel_size = kheap_offset + kpinfo.iHeapSizeMin;
 	TInt total_kernel_size = Kern::RoundToChunkSize(kheap_offset + kpinfo.iHeapSizeMax);
 	pP->iDataBssRunAddress=kpinfo.iDataRunAddress;

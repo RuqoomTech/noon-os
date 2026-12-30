@@ -160,7 +160,7 @@ class ExactTest(unittest.TestCase):
     def test_errors_name_the_file_and_line(self) -> None:
         self.fails(self.HEAD + "/* two\nlines */\nLIBRARY euser.lib\n",
                    "group/x.mmp:5: unsupported keyword: LIBRARY euser.lib")
-        self.fails('#include "y.mmh"\n', "group/y.mmh:2: unsupported keyword: DEFFILE", group__y_mmh="\nDEFFILE x.def\n")
+        self.fails('#include "y.mmh"\n', "group/y.mmh:2: unsupported keyword: EPOCHEAPSIZE", group__y_mmh="\nEPOCHEAPSIZE 1 2\n")
 
     def test_errors(self) -> None:
         for text, message in {

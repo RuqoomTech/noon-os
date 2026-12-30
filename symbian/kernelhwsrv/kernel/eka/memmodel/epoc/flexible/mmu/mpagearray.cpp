@@ -121,7 +121,7 @@ TBool RPageArray::TSegment::Unlock(TSegment*& aSegment, TUint aCount)
 
 	// delete segment...
 	aSegment = 0;
-	return (TBool)Delete(s); // returns 'false'
+	return (TBool)(T_IntPtr)Delete(s); // returns 'false'	// NOON:
 	}
 
 
@@ -724,7 +724,7 @@ TInt RPageArray::PreallocateMemory()
 		{
 		if(!GetOrAllocateSegment(pS,1))
 			{
-			iNumSegments = pS-iSegments; // truncate to amount successfully allocated
+			iNumSegments = (TUint)(pS-iSegments); // truncate to amount successfully allocated	// NOON:
 			MmuLock::Unlock();
 			return KErrNoMemory;
 			}

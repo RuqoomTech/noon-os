@@ -2676,7 +2676,7 @@ TInt K::KernelHal(TInt aFunction, TAny* a1, TAny* a2)
 					// with the offset, while leaving the hardware clock untouched.
 					TTimeK t = Kern::SystemTime();
 					K::SecureClockStatus |= ESecureClockOffsetPresent;
-					TInt64 offset = (TInt)a1;
+					TInt64 offset = (TInt)(T_IntPtr)a1;	// NOON:
 					offset *= 1000000;
 					t += offset;
 					NKern::ThreadEnterCS();
@@ -2701,7 +2701,7 @@ TInt K::KernelHal(TInt aFunction, TAny* a1, TAny* a2)
 			{
 			NKern::ThreadEnterCS();
 			r = KErrNone;
-			TInt timeout = (TInt)a1;
+			TInt timeout = (TInt)(T_IntPtr)a1;	// NOON:
 			if (timeout>0)
 				{
 				r = WaitForIdle(timeout);
@@ -2955,7 +2955,7 @@ EXPORT_C TInt Kern::PollingWait(TPollFunction aFunction, TAny* aPtr, TInt aPollP
 
 TUint32 K::CompressKHeapPtr(const TAny* aPtr)
 	{
-	TUint32 r=(TUint32(aPtr)-TUint32(K::HeapInfo.iBase))>>2;
+	TUint32 r=(TUint32)((TLinAddr(aPtr)-TLinAddr(K::HeapInfo.iBase))>>2);	// NOON:
 	__ASSERT_DEBUG(r<(1u<<26),K::Fault(K::EInvalidKernHeapCPtr));
 	return r;
 	}
@@ -2963,7 +2963,7 @@ TUint32 K::CompressKHeapPtr(const TAny* aPtr)
 const TAny* K::RestoreKHeapPtr(TUint32 aCPtr)
 	{
 	__ASSERT_DEBUG(aCPtr<(1u<<26),K::Fault(K::EInvalidKernHeapCPtr));
-	return (const TAny*)(TUint32(K::HeapInfo.iBase)+(aCPtr<<2));
+	return (const TAny*)(TLinAddr(K::HeapInfo.iBase)+(aCPtr<<2));	// NOON:
 	}
 
 TUint K::NewId()
@@ -3740,10 +3740,10 @@ TDesHeader with the result.
 TInt K::USafeReadAndParseDesHeader(TAny* aDesPtr, TDesHeader& aOut)
 	{
 	CHECK_PAGING_SAFE;
-	static const TUint8 LengthLookup[16]={4,8,12,8,12,0,0,0,0,0,0,0,0,0,0,0};
+	static const TUint8 LengthLookup[16]={4,16,16,8,16,0,0,0,0,0,0,0,0,0,0,0};	// NOON: was 4,8,12,8,12
 	TRawDesHeader header;
 	const TUint32* pS=(const TUint32*)aDesPtr;
-	if (!pS || (TInt(pS)&3)!=0)
+	if (!pS || ((TLinAddr)pS&3)!=0)	// NOON: was TInt
 		return KErrBadDescriptor;
 	if (K::USafeRead(pS,&header[0],sizeof(TUint32)))
 		return KErrBadDescriptor;
@@ -3769,14 +3769,14 @@ TInt K::ParseDesHeader(const TAny* aDes, const TRawDesHeader& aIn, TDesHeader& a
 	switch (type)
 		{
 		case EBufC:		p=(TLinAddr)aDes+sizeof(TDesC); break;
-		case EPtrC:		p=(TLinAddr)aIn[1]; break;
-		case EPtr:		p=(TLinAddr)aIn[2]; max=(TInt)aIn[1]; break;
+		case EPtrC:		p=aIn.Ptr(); break;	// NOON: was aIn[1]
+		case EPtr:		p=aIn.Ptr(); max=(TInt)aIn[1]; break;	// NOON: was aIn[2]
 		case EBuf:		p=(TLinAddr)aDes+sizeof(TDes); max=(TInt)aIn[1]; break;
-		case EBufCPtr:	p=(TLinAddr)aIn[2]+sizeof(TDesC); max=(TInt)aIn[1]; break;
+		case EBufCPtr:	p=aIn.Ptr()+sizeof(TDesC); max=(TInt)aIn[1]; break;	// NOON: was aIn[2]
 		default:
 			return KErrBadDescriptor;
 		}
-	if (len>max || (type == EBufCPtr && ((TUint)p & 3) != 0))
+	if (len>max || (type == EBufCPtr && (p & 3) != 0))	// NOON: was TInt
 		return KErrBadDescriptor;
 	aOut.Set(aIn[0], p, max);
 	return KErrNone;
@@ -3832,7 +3832,7 @@ Calling IsSet() will subsequently return true.
 */ 
 EXPORT_C TInt TClientBuffer::SetFromDescriptor(TAny* aDesPtr, DThread* aClientThread)
 	{
-	iPtr = (TUint32)aDesPtr;
+	iPtr = (TLinAddr)aDesPtr;	// NOON: was TUint32
 	__NK_ASSERT_ALWAYS((iPtr & 3) == 0);
 	TInt r;
 	if (aClientThread)

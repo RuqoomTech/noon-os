@@ -422,7 +422,7 @@ TInt DMemModelProcess::DoAddChunk(DMemModelChunk* aChunk, TBool aIsReadOnly)
 		SChunkInfo* infoPtr = infoEnd-KMaxChunkInfosInOneGo;
 		if(infoPtr<info)
 			infoPtr = info;
-		memmove(infoPtr+1,infoPtr,(TLinAddr)infoEnd-(TLinAddr)infoPtr);
+		memmove(infoPtr+1,infoPtr,(TUint)((TLinAddr)infoEnd-(TLinAddr)infoPtr));	// NOON:
 		infoEnd = infoPtr;
 		if(infoEnd<=info)
 			break;
@@ -493,7 +493,7 @@ void DMemModelProcess::DoRemoveChunk(TInt aIndex)
 		SChunkInfo* infoPtr = infoStart+KMaxChunkInfosInOneGo;
 		if(infoPtr>infoEnd)
 			infoPtr = infoEnd;
-		memmove(infoStart-1,infoStart,(TLinAddr)infoPtr-(TLinAddr)infoStart);
+		memmove(infoStart-1,infoStart,(TUint)((TLinAddr)infoPtr-(TLinAddr)infoStart));	// NOON:
 		infoStart = infoPtr;
 		if(infoStart>=infoEnd)
 			break;
@@ -1054,7 +1054,7 @@ TInt DThread::ReadAndParseDesHeader(const TAny* aSrc, TDesHeader& aDest)
 // Read the header of a remote descriptor.
 //
 	{
-	static const TUint8 LengthLookup[16]={4,8,12,8,12,0,0,0,0,0,0,0,0,0,0,0};
+	static const TUint8 LengthLookup[16]={4,16,16,8,16,0,0,0,0,0,0,0,0,0,0,0};	// NOON: was 4,8,12,8,12
 
 	CHECK_PAGING_SAFE;
 	
@@ -1068,7 +1068,7 @@ TInt DThread::ReadAndParseDesHeader(const TAny* aSrc, TDesHeader& aDest)
 	TLinAddr pAlias;
 	TUint8* pDest = (TUint8*)&aDest;
 	TUint alias_size = 0;
-	TInt length = 12;
+	TInt length = 12;	// NOON: only means that nothing has been read yet
 	TInt type = KErrBadDescriptor;
 	while (length > 0)
 		{

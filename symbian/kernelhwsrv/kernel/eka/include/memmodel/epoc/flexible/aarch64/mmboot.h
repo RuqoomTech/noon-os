@@ -134,6 +134,8 @@ const TInt KLevel1Shift=30;
 /** Level 1 tables are 64 bytes apart: TTBR0_EL1 cannot hold a smaller step. */
 const TInt KLevel1TableShift=6;
 const TInt KLevel1TableSize=1<<KLevel1TableShift;
+/** Entries that a level 1 table uses: the level 2 tables of one half. */
+const TInt KLevel1LocalEntries=1<<(KHalfAddressBits-KLevel1Shift);
 
 // Every AArch64 processor has at least 256 ASIDs.
 const TInt KMmuAsidCount=256;
@@ -141,6 +143,10 @@ const TInt KMmuAsidMask=KMmuAsidCount-1;
 
 const TUint KNumOsAsids=KMmuAsidCount;
 const TUint KKernelOsAsid=0;
+
+/** The level 1 tables: one for each address space, by its number, and then the shared one. */
+const TInt KLevel1SharedTable=KMmuAsidCount;
+const TInt KLevel1TablesSize=((KLevel1SharedTable+1)*KLevel1TableSize+KPageMask)&~KPageMask;
 
 // Page directory entries. An entry points to a page table, or maps a whole chunk with the
 // bits of a page table entry, except KA64PtePage.

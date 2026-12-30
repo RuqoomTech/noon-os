@@ -2,7 +2,6 @@
 // It does not build yet. What it still lacks belongs to later tasks:
 #pragma once
 
-#define EXC_TRAP_CTX_SZ 1                       // a saved exception's size: task 3.29
 #include <e32def.h>
 #pragma clang diagnostic push                   // pointers in 32 bits: tasks 3.11 to 3.13
 #pragma clang diagnostic ignored "-Wpointer-to-int-cast"

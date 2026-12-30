@@ -23,7 +23,7 @@
 //SBTraceData BTraceData = { {0},0,0 };
 
 
-TBool DummyBTraceHandler(TUint32,TUint32,const TUint32,const TUint32,const TUint32,const TUint32,const TUint32,const TUint32)
+TBool DummyBTraceHandler(TUint32,TUint32,const TUint32,const TUint32,const TUint32,const T_UintPtr,const TUint32,const TUint32)	// NOON: as THandler
 	{
 	return EFalse;
 	}
@@ -572,7 +572,7 @@ static TInt Sort(TUint32* aUids, TInt aNumUids)
 				}
 			}
 		}
-	return dst-aUids;
+	return (TInt)(dst-aUids);	// NOON:
 	}
 
 
@@ -589,7 +589,7 @@ static TUint Remove(TUint32* aDst, TUint32* aSrc, TInt aSrcCount, TUint32 aUid)
 		if(a!=aUid)
 			*dst++ = a;
 		}
-	return dst-aDst;
+	return (TUint)(dst-aDst);	// NOON:
 	}
 
 
@@ -610,14 +610,14 @@ static TUint Insert(TUint32* aDst, TUint32* aSrc, TInt aSrcCount, TUint32 aUid)
 			goto done;
 		}
 	*dst++ = aUid;
-	return dst-aDst;
+	return (TUint)(dst-aDst);	// NOON:
 done:
 	if(a!=aUid)
 		*dst++ = aUid;
 	*dst++ = a;
 	while(aSrc<end)
 		*dst++ = *aSrc++;
-	return dst-aDst;
+	return (TUint)(dst-aDst);	// NOON:
 	}
 
 
@@ -627,12 +627,12 @@ EXPORT_C TInt BTrace::SetFilter2(TUint32 aUid, TBool aValue)
 	NKern::ThreadEnterCS();
 	SBTraceData& traceData = BTraceData;
 	DBTraceFilter2* oldFilter = DBTraceFilter2::Open(traceData.iFilter2);
-	if((TUint)oldFilter==1u && !aValue)
+	if((TLinAddr)oldFilter==1u && !aValue)	// NOON:
 		{
 		NKern::ThreadLeaveCS();
 		return KErrNotSupported; // can't clear a single uid when global filter is in 'pass all' mode
 		}
-	TBool oldValue = (TLinAddr)oldFilter<2u ? (TBool)oldFilter : oldFilter->Check(aUid);
+	TBool oldValue = (TLinAddr)oldFilter<2u ? (TBool)(TLinAddr)oldFilter : oldFilter->Check(aUid);	// NOON:
 	if(aValue!=oldValue && (TUint)aValue<=1u)
 		{
 		TUint count = (TLinAddr)oldFilter<2u ? 0 : oldFilter->iNumUids;
@@ -717,13 +717,13 @@ EXPORT_C TInt BTrace::SetFilter2(TInt aGlobalFilter)
 		// replace filter with 0 or 1...
 		TInt irq = __SPIN_LOCK_IRQSAVE(BTraceFilter2Lock);
 		oldFilter = BTraceData.iFilter2;
-		BTraceData.iFilter2 = (DBTraceFilter2*)aGlobalFilter;
+		BTraceData.iFilter2 = (DBTraceFilter2*)(TLinAddr)aGlobalFilter;	// NOON:
 		__SPIN_UNLOCK_IRQRESTORE(BTraceFilter2Lock, irq);
 		oldFilter->Close();
 		}
 	DBTraceFilter2::Cleanup();
 	NKern::ThreadLeaveCS();
-	return (TUint)oldFilter>1u ? -1 : (TInt)oldFilter;
+	return (TLinAddr)oldFilter>1u ? -1 : (TInt)(TLinAddr)oldFilter;	// NOON:
 	}
 
 
@@ -733,8 +733,8 @@ EXPORT_C TInt BTrace::Filter2(TUint32*& aUids, TInt& aGlobalFilter)
 	DBTraceFilter2* filter = DBTraceFilter2::Open(BTraceData.iFilter2);
 	TInt r = 0;
 	aUids = 0;
-	aGlobalFilter = (TBool)filter;
-	if((TUint)filter>1u)
+	aGlobalFilter = (TBool)(TLinAddr)filter;	// NOON:
+	if((TLinAddr)filter>1u)	// NOON:
 		{
 		aGlobalFilter = -1;
 		r = filter->iNumUids;
@@ -753,15 +753,15 @@ EXPORT_C TInt BTrace::Filter2(TUint32*& aUids, TInt& aGlobalFilter)
 TBool SBTraceData::CheckFilter2(TUint32 aUid)
 	{
 	// quick check for global filter setting...
-	TUint global = (TUint)iFilter2;
+	TLinAddr global = (TLinAddr)iFilter2;	// NOON:
 	if(global<2)
-		return global;
+		return (TBool)global;	// NOON:
 
 	TBool enterCs = (NKern::CurrentContext()==NKern::EThread) && !NKern::KernelLocked();
 	if (enterCs)
 		NKern::_ThreadEnterCS();
 	DBTraceFilter2* filter = DBTraceFilter2::Open(iFilter2);
-	TBool value = (TLinAddr)filter<2u ? (TBool)filter : filter->Check(aUid);
+	TBool value = (TLinAddr)filter<2u ? (TBool)(TLinAddr)filter : filter->Check(aUid);	// NOON:
 	filter->Close();
 	if (enterCs)
 		NKern::_ThreadLeaveCS();
@@ -815,7 +815,7 @@ TBool ExecHandler::BTraceOut(TUint32 aHeader, TUint32 a1, const BTrace::SExecExt
 	if(aHeader&(BTrace::EContextIdPresent<<BTrace::EFlagsIndex*8))
 		{
 		size -= 4;
-		context = (TUint32)NKern::CurrentThread();
+		context = BTRACE_WORD(NKern::CurrentThread());	// NOON:
 		}
 
 	if(!aDataSize)
@@ -838,8 +838,8 @@ TBool ExecHandler::BTraceOut(TUint32 aHeader, TUint32 a1, const BTrace::SExecExt
 	{
 	aHeader += aDataSize<<(BTrace::ESizeIndex*8);
 	TUint32 data[KMaxBTraceDataArray/4];
-	kumemget32(data,(const TAny*)aExt.iA3,(aDataSize+3)&~3);
-	TUint32 a3 = aDataSize<=4 ? data[0] : (TUint32)&data;
+	kumemget32(data,(const TAny*)(T_IntPtr)(TInt32)aExt.iA3,(aDataSize+3)&~3);	// NOON: the low half of an address is enough (ADR 0023)
+	T_UintPtr a3 = aDataSize<=4 ? data[0] : (T_UintPtr)&data;	// NOON:
 	__ACQUIRE_BTRACE_LOCK();
 	TBool r = traceData.iHandler(aHeader,0,context,a1,aExt.iA2,a3,0,aExt.iPc);
 	__RELEASE_BTRACE_LOCK();
@@ -878,7 +878,7 @@ TBool ExecHandler::BTraceOutBig(TUint32 aHeader, TUint32 a1, const BTrace::SExec
 	if(aHeader&(BTrace::EContextIdPresent<<BTrace::EFlagsIndex*8))
 		{
 		size -= 4;
-		context = (TUint32)NKern::CurrentThread();
+		context = BTRACE_WORD(NKern::CurrentThread());	// NOON:
 		}
 	TUint32 pc = aExt.iPc;
 
@@ -891,7 +891,7 @@ TBool ExecHandler::BTraceOutBig(TUint32 aHeader, TUint32 a1, const BTrace::SExec
 	aHeader |= BTrace::EHeader2Present<<(BTrace::EFlagsIndex*8)|BTrace::EExtraPresent<<(BTrace::EFlagsIndex*8);
 	aHeader += 12;
 
-	TUint8* userData = (TUint8*)aExt.iA3;
+	TUint8* userData = (TUint8*)(T_IntPtr)(TInt32)aExt.iA3;	// NOON:
 	TUint32 data[KMaxBTraceDataArray/4];
 
 	TUint32 traceId = __e32_atomic_add_ord32(&BTrace::BigTraceId, 1);
@@ -906,7 +906,7 @@ TBool ExecHandler::BTraceOutBig(TUint32 aHeader, TUint32 a1, const BTrace::SExec
 			header2 = BTrace::EMultipartLast;
 
 		kumemget32(data,userData,(size+3)&~3);
-		TUint32 dataPtr = (TUint32)&data;
+		T_UintPtr dataPtr = (T_UintPtr)&data;	// NOON:
 		if(size<=4)
 			dataPtr = data[0]; // 4 bytes or less are passed by value, not pointer
 
@@ -957,7 +957,7 @@ TBool ExecHandler::UTraceOut(TUint32 aHeader, TUint32 a1, const BTrace::SExecExt
 	if(aHeader&(BTrace::EContextIdPresent<<BTrace::EFlagsIndex*8))
 		{
 		size -= 4;
-		context = (TUint32)NKern::CurrentThread();
+		context = BTRACE_WORD(NKern::CurrentThread());	// NOON:
 		}
 
 	if(size!=8)
@@ -970,7 +970,7 @@ TBool ExecHandler::UTraceOut(TUint32 aHeader, TUint32 a1, const BTrace::SExecExt
 	aHeader += 12;
 
 	// send the first trace including the formatId
-	TUint8* userData = (TUint8*)aExt.iA3;
+	TUint8* userData = (TUint8*)(T_IntPtr)(TInt32)aExt.iA3;	// NOON:
 	TUint32 data[KMaxBTraceDataArray/4];
 	data[0] = aExt.iA2; // add the formatId for the first trace
 	TUint32 traceId = NKern::LockedInc((TInt&)BTrace::BigTraceId);
@@ -990,7 +990,7 @@ TBool ExecHandler::UTraceOut(TUint32 aHeader, TUint32 a1, const BTrace::SExecExt
 
 		kumemget32(data+identifierOffset/4,userData,(dataSize+3)&~3); //add the rest of the payload, 4 byte aligned
 
-		TUint32 dataPtr = (TUint32)&data;
+		T_UintPtr dataPtr = (T_UintPtr)&data;	// NOON:
 		if(dataSize<=4)
 			dataPtr = data[0]; // 4 bytes or less are passed by value, not pointer
 

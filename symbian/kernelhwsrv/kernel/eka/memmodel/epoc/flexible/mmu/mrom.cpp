@@ -283,7 +283,7 @@ void RomOriginalPages(TPhysAddr*& aPages, TUint& aPageCount)
 
 TBool IsUnpagedRom(TLinAddr aBase, TUint aSize)
 	{
-	TUint offset = aBase-DRomMemoryManager::TheManager.iBase;
+	TLinAddr offset = aBase-DRomMemoryManager::TheManager.iBase;	// NOON: was TUint
 	TUint limit = DRomMemoryManager::TheManager.iPagedStart;
 	if(offset>=limit)
 		return false;
@@ -429,7 +429,7 @@ void DRomMemoryManager::Init3()
 
 	// get paged rom info...
 	if(romHeader.iRomPageIndex)
-		iRomPageIndex = (SRomPageInfo*)((TInt)&romHeader+romHeader.iRomPageIndex);
+		iRomPageIndex = (SRomPageInfo*)((TLinAddr)&romHeader+romHeader.iRomPageIndex);	// NOON:
 	iPagedSize = romHeader.iPageableRomSize;
 	iPagedStart = iPagedSize ? romHeader.iPageableRomStart : 0;
 	if(iPagedStart)
@@ -771,7 +771,7 @@ TInt DRomMemoryManager::AllocShadowPage(TLinAddr aRomAddr)
 	{
 	TRACE(("DRomMemoryManager::AllocShadowPage %08x", aRomAddr));
 	
-	TUint index = (aRomAddr-iBase)>>KPageShift;
+	TUint index = (TUint)((aRomAddr-iBase)>>KPageShift);	// NOON:
 	if (index >= iSizeInPages)
 		return KErrArgument;
 	__NK_ASSERT_DEBUG(iRomMemory->CheckRegion(index,1));
@@ -827,7 +827,7 @@ TInt DRomMemoryManager::AllocShadowPage(TLinAddr aRomAddr)
 
 TInt DRomMemoryManager::FreeShadowPage(TLinAddr aRomAddr)
 	{
-	TUint index = (aRomAddr-iBase)>>KPageShift;
+	TUint index = (TUint)((aRomAddr-iBase)>>KPageShift);	// NOON:
 	if(!iRomMemory->CheckRegion(index,1))
 		return KErrArgument;
 
@@ -889,7 +889,7 @@ TInt DRomMemoryManager::CopyToShadowMemory(TLinAddr aDst, TLinAddr aSrc, TUint32
 		else
 			{
 			RamAllocLock::Lock();
-			TLinAddr dst = m.MapTemp(shadow->iNewPage,offset>>KPageShift);
+			TLinAddr dst = m.MapTemp(shadow->iNewPage,(TUint)(offset>>KPageShift));	// NOON:
 			dst += offset&KPageMask;
 			memcpy((TAny*)dst,(TAny*)aSrc,size);
 			m.UnmapTemp();

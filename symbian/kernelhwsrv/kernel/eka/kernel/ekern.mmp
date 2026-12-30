@@ -121,6 +121,15 @@ sourcepath				../common/x86
 userinclude				../common
 source					cmem.cia
 
+#elif defined(AARCH64)	// NOON: AArch64 port, after the X86 list above
+sourcepath				.
+source					byte_pair.cpp
+sourcepath				aarch64
+source					cglobals.cpp cexec.cpp cinit.cpp
+source					ckernel.cpp cutils.cpp cache.cpp
+source					cexec.S
+sourcepath				../klib/aarch64
+source					cumem.cpp cumem.S
 
 #elif defined(WINS)
 

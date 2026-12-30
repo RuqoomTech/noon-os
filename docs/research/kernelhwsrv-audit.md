@@ -154,9 +154,9 @@ Do not edit this section by hand; rerun the tool.
 
 | Type | Count |
 | --- | --- |
-| `.cpp` | 1974 |
+| `.cpp` | 1986 |
 | `.mmp` | 1290 |
-| `.h` | 1115 |
+| `.h` | 1118 |
 | `.def` | 503 |
 | `.cia` | 159 |
 | `.bat` | 155 |
@@ -170,7 +170,7 @@ Do not edit this section by hand; rerun the tool.
 | `.pl` | 37 |
 | `.mmh` | 33 |
 | `.iby` | 31 |
-| total | 5995 |
+| total | 6012 |
 
 ### Includes
 
@@ -178,13 +178,13 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9867 | resolves with matching letter case |
+| exact | 9904 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
-| unresolved | 828 | not in this package (another package, or the baseport) |
+| unresolved | 826 | not in this package (another package, or the baseport) |
 
-bld.inf exports parsed: 657; skipped: 0. .mmp files: 1290. Compiled files outside any .mmp: 105 (their includes are resolved against the exported headers only).
+bld.inf exports parsed: 659; skipped: 0. .mmp files: 1290. Compiled files outside any .mmp: 105 (their includes are resolved against the exported headers only).
 
 Examples, case_only (first 15):
 
@@ -253,7 +253,7 @@ Most-included unresolved headers (top 40):
 | `mstypes.h` | 10 |
 | `string.h` | 8 |
 | `assp.h` | 7 |
-| `nk_priv.h` | 7 |
+| `platform.h` | 7 |
 | `memmodel.h` | 7 |
 | `cotulla.h` | 7 |
 | `integratorap.h` | 7 |
@@ -261,8 +261,7 @@ Most-included unresolved headers (top 40):
 | `stdafx.h` | 7 |
 | `cusbmassstoragecontroller.h` | 7 |
 | `bootloader_variantconfig.h` | 6 |
-| `aarch64.h` | 6 |
-| `platform.h` | 6 |
+| `nk_priv.h` | 6 |
 | `windermere.h` | 6 |
 | `iomanip` | 6 |
 | `iomanip.h` | 6 |
@@ -281,6 +280,7 @@ Most-included unresolved headers (top 40):
 | `stddef.h` | 4 |
 | `plat_priv.h` | 4 |
 | `nwdl.h` | 4 |
+| `nk_cpu.h` | 4 |
 
 Unknown .mmp include variables (defined outside this package): `AsspNKernIncludePath`, `VariantMediaDefIncludePath`, `VariantNKernIncludePath`, `VariantReplacementUtilsPath`, `inc`, `specific`, `traces`, `traces_usbcc`
 
@@ -293,7 +293,7 @@ All architectures. An `asm` statement is roughly one hand-written instruction (a
 | Construct | Occurrences | Files |
 | --- | --- | --- |
 | `__NAKED__` | 4158 | 186 |
-| `asm` / `__asm` statements | 36900 | 237 |
+| `asm` / `__asm` statements | 36922 | 242 |
 | `.cia` files | 159 | 159 |
 | `#pragma arm` / `thumb` | 1 | |
 | armcc keywords (`__value_in_regs`, `__packed`, `__swi`, ...) | 7 | |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3028 | 2450 | 6474 | 39 | 800 | 3401 |
+| generic | 3045 | 2450 | 6496 | 39 | 779 | 3605 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 119 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -315,8 +315,8 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
-| `TLinAddr` / `TPhysAddr` uses | 5028 | 426 |
-| pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 906 | 168 |
+| `TLinAddr` / `TPhysAddr` uses | 5232 | 437 |
+| pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 885 | 167 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
 
@@ -325,10 +325,10 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kernel/eka/euser` | 9632 | 7 | 15 |
 | `kernel/eka/common` | 4972 | 0 | 6 |
 | `kernel/eka/nkernsmp` | 3918 | 18 | 70 |
-| `kernel/eka/nkern` | 2959 | 13 | 46 |
-| `kernel/eka/kernel` | 2726 | 35 | 211 |
-| `kernel/eka/memmodel` | 1511 | 72 | 2244 |
-| `kernel/eka/include` | 1550 | 13 | 1161 |
+| `kernel/eka/nkern` | 2960 | 13 | 46 |
+| `kernel/eka/kernel` | 2735 | 25 | 292 |
+| `kernel/eka/memmodel` | 1521 | 61 | 2352 |
+| `kernel/eka/include` | 1552 | 13 | 1176 |
 | `kerneltest/e32test/mmu` | 1532 | 21 | 181 |
 | `kerneltest/e32test/defrag` | 1310 | 2 | 63 |
 | `kernel/eka/klib` | 1090 | 0 | 0 |
@@ -372,7 +372,7 @@ Score = 3 x RVCT constructs + 2 x pointer casts + case-only/backslash includes.
 
 ### License headers
 
-EPL v1.0 header (first 40 lines): 5026 files. Source files with another copyright: 62. Source files with no header: 0.
+EPL v1.0 header (first 40 lines): 5043 files. Source files with another copyright: 62. Source files with no header: 0.
 
 Other copyright:
 

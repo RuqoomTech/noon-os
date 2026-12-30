@@ -32,7 +32,7 @@ _LIT(KLitTerminate,"Terminate");
 DProcess::DProcess()
 	: iPriority(EProcPriorityForeground),
 	  iExitType((TUint8)EExitPending), iGeneration(1), iFlags(KProcessFlagJustInTime),
-	  iDynamicCode(8, _FOFF(SCodeSegEntry, iSeg), 2*256)
+	  iDynamicCode(8, (TInt)_FOFF(SCodeSegEntry, iSeg), 2*256)	// NOON:
 	{
 	//reserve slot 0 for later use for the command line
 	iEnvironmentData[0] = EBinaryData;
@@ -47,7 +47,7 @@ DProcess::~DProcess()
 		{
 		//if the value is a pointer to a buffer, delete it
 		//if its a pointer to an object, close it
-		TInt data = iEnvironmentData[i]&~3;
+		T_IntPtr data = iEnvironmentData[i]&~(T_IntPtr)3;	// NOON:
 
 		if (iEnvironmentData[i] & EBinaryData)
 			{
@@ -115,7 +115,7 @@ __ASSERT_COMPILE(ECapability_Limit<=32);  // Kernel's iCaps caps below assumes t
 TInt DProcess::SetPaging(const TProcessCreateInfo& aInfo)
 	{// Default implementation that only verifies flags, this virtual method 
 	// is overridden in memory models that support paging.
-	if (aInfo.iFlags & TProcessCreateInfo::EDataPagingMask == 
+	if ((aInfo.iFlags & TProcessCreateInfo::EDataPagingMask) == 	// NOON: was a & b == b, which tested only the lowest bit
 		TProcessCreateInfo::EDataPagingMask)
 		{
 		return KErrCorrupt;	

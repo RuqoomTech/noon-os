@@ -8,5 +8,7 @@ macro __CPU_CORTEX_A55__
 // Names of the binaries this board builds.
 #define VariantTarget(name,ext) _virt_##name##.##ext
 
-// Not set yet: the memory model (MM_*), which the nanokernel does not use, and the optional
-// __DEBUGGER_SUPPORT__ and BTRACE_KERNEL_ALL.
+// The memory model of the full kernel (ADR 0023). The nanokernel alone does not use it.
+#define MM_FLEXIBLE
+
+// Not set: the optional __DEBUGGER_SUPPORT__ and BTRACE_KERNEL_ALL.

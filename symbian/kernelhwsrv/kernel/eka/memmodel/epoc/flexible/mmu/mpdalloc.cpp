@@ -166,11 +166,18 @@ TInt PageDirectoryAllocator::Alloc(TUint aOsAsid, TPhysAddr& aPageDirectory)
 			aPageDirectory = pdPhys;
 
 			TPde* pd = Mmu::PageDirectory(aOsAsid);
+#ifdef __CPU_AARCH64	// NOON: the top of the address does not count
+			const TUint globalOffset = (TUint)(PageDirectoryIndex(KGlobalMemoryBase)*sizeof(TPde)); // start of global part	// NOON:
+#else	// NOON:
 			const TUint globalOffset = (KGlobalMemoryBase>>KChunkShift)*sizeof(TPde); // start of global part
+#endif	// NOON:
 
 			// clear local entries in page directory...
 			memclr(pd,globalOffset);
 			CacheMaintenance::PdesInitialised((TLinAddr)pd,globalOffset);
+#ifdef __CPU_AARCH64	// NOON: the processor finds the page directory through this table
+			InitLevel1Table(aOsAsid,pdPhys);	// NOON:
+#endif	// NOON:
 
 			if(KLocalPdSize<(TUint)KPageDirectorySize)
 				{

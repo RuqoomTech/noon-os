@@ -29,24 +29,22 @@ This page describes the code on the date above, except this section.
 | 3.4a | The memory functions in `common/mem.cpp` | 665 warnings on 592 lines; 273 silent places |
 | 3.5 | Message arguments, item 1 under "What needs a new design", with the size of `RMessageK` ([ADR 0029](../decisions/0029-message-arguments.md)) | 636 warnings on 567 lines; 273 silent places |
 | 3.7a | The heap, item 8 under "What needs a new design" ([ADR 0032](../decisions/0032-the-heap.md)), without the part that only programs use | 336 warnings on 313 lines; 260 silent places |
+| 3.11 to 3.15 | Everything in the kernel, its library and the flexible memory model; both groups of `half-mask` bugs | None in the build. What only programs use is left: most of `euser/` |
 
 One thing here was wrong: `RPointerArray` could not be left alone. It cut addresses when it
 sorted or searched in address order ([ADR 0026](../decisions/0026-arrays-and-handle-tables.md)).
 
 ## Making the numbers again
 
-    py -3 symbian/buildtools/audit/lp64.py                    # every table on this page
-    py -3 symbian/buildtools/audit/lp64.py --list half-mask   # every place of one kind
-    py -3 symbian/buildtools/audit/lp64.py --sample 40        # the sample
+The numbers cannot be made again. The script worked on a patched copy, because the code did not
+compile. Since task 3.15 it does, the compiler refuses every kind it warns about, and `lp64.py`
+searches the real build for the silent kinds only:
 
-It takes about half a minute. It copies the kernel to `out/lp64/`, changes that copy until
-it parses, and reads each shared `.cpp` file as a debug and a release build. Clang gives the
-warnings. `clang-query`, which comes with LLVM, searches by type for the silent kinds. A
-place counts once, however many files include it. The script needs Perl, only to run
-Symbian's own `genexec.pl`; Git for Windows includes it.
+    py -3 symbian/buildtools/audit/lp64.py                       # how many of each kind
+    py -3 symbian/buildtools/audit/lp64.py --list late-widening  # every place of one kind
+    py -3 symbian/buildtools/audit/lp64.py --check               # fails if a place was not reviewed
 
-The numbers describe the code on the date above. They fall as code is fixed. The script
-stops if a header it changes no longer looks as it expects.
+It takes about ten seconds, and needs `clang-query`, which comes with LLVM.
 
 ## Kinds found in task 1.4a
 
@@ -139,8 +137,7 @@ code; none was tested by running it.
   half. Pointers passed directly, such as `this`, are not counted.
 - **`file-layout`: address fields in the ROM format.** See the ROM header below.
 
-How to search new code: add its folder to `PARTS` in the script, then use `--list` for each
-kind. Every kind has a planted example in `symbian/buildtools/audit/test_lp64.py`.
+New code is searched as soon as the build compiles it. Every kind has a planted example in `symbian/buildtools/audit/test_lp64.py`.
 
 The search cannot see everything. It misses a mask or cast reached through a variable of
 another type, and assembly. Code that copies a structure by a fixed number of words is

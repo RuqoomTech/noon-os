@@ -41,6 +41,9 @@ public:
 	TInt Create(SNThreadCreateInfo& aInfo, TBool aInitial);
 	inline void Stillborn()
 		{}
+public:
+	// Whether a user or the kernel called the function that runs now. ARM finds it in spsr_svc.
+	TBool iUserCall;
 	};
 
 /**

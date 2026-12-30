@@ -214,7 +214,7 @@ EXPORT_C void DObject::DoAppendName(TDes& aName)
 	else
 		{
 		aName.Append(KLitLocal);
-		aName.AppendNumFixedWidth((TInt)this,EHex,8);
+		aName.AppendNumFixedWidth((TUint)(T_UintPtr)this,EHex,8);	// NOON:
 		}
 	}
 
@@ -344,7 +344,7 @@ EXPORT_C void DObject::TraceAppendName(TDes8& aName, TBool aLock)
 	else
 		{
 		aName.Append(KLitLocal8);
-		aName.AppendNumFixedWidth((TUint)this,EHex,8);
+		aName.AppendNumFixedWidth((TUint)(T_UintPtr)this,EHex,8);	// NOON:
 		}
 #ifdef __SMP__
 	if (aLock)
@@ -749,7 +749,7 @@ EXPORT_C void DObjectCon::Remove(DObject* aObj)
 		Panic(EObjRemoveObjectNotFound);
 
 	if (pO<pE)
-		wordmove((TAny*)pO,(TAny*)(pO+1),TInt(pE)-TInt(pO));
+		wordmove((TAny*)pO,(TAny*)(pO+1),TInt(TLinAddr(pE)-TLinAddr(pO)));	// NOON:
 	--iCount;
 #ifdef _DEBUG
 	TInt newAlloc=iCount;
@@ -1008,7 +1008,7 @@ EXPORT_C TInt DObjectCon::FindByName(TFindHandle& aFindHandle, const TDesC& aMat
 				{
 				if (pO->iAccessCount>0)
 					{
-					aFindHandle.Set(pP-pS,iUniqueID,pO->ObjectId());
+					aFindHandle.Set((TInt)(pP-pS),iUniqueID,pO->ObjectId());	// NOON:
 					Signal();
 					return(KErrNone);
 					}
@@ -1073,7 +1073,7 @@ EXPORT_C TInt DObjectCon::FindByFullName(TFindHandle& aFindHandle, const TDesC& 
 				{
 				if (pO->iAccessCount>0)
 					{
-					aFindHandle.Set(pP-pS,iUniqueID,pO->ObjectId());
+					aFindHandle.Set((TInt)(pP-pS),iUniqueID,pO->ObjectId());	// NOON:
 					Signal();
 					return(KErrNone);
 					}

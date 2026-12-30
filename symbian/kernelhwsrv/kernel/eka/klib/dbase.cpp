@@ -51,10 +51,10 @@ EXPORT_C void DBase::Delete(DBase* aPtr)
 @pre Call in a thread context.
 @pre Can be used in a device driver.
 */
-EXPORT_C TAny* DBase::operator new(TUint aSize) __NO_THROW
+EXPORT_C TAny* DBase::operator new(T_Size aSize) __NO_THROW	// NOON:
 	{
 	CHECK_PRECONDITIONS(MASK_THREAD_CRITICAL,"DBase::operator new(TUint aSize)");	
-	return Kern::AllocZ(aSize);
+	return Kern::AllocZ((TInt)aSize);	// NOON:
 	}
 
 
@@ -76,11 +76,11 @@ EXPORT_C TAny* DBase::operator new(TUint aSize) __NO_THROW
 @pre Call in a thread context.
 @pre Can be used in a device driver.
 */
-EXPORT_C TAny* DBase::operator new(TUint aSize, TUint anExtraSize) __NO_THROW
+EXPORT_C TAny* DBase::operator new(T_Size aSize, TUint anExtraSize) __NO_THROW	// NOON:
 	{
 	CHECK_PRECONDITIONS(MASK_THREAD_CRITICAL,"DBase::operator new(TUint aSize, TUint anExtraSize)");	
 	aSize+=anExtraSize;
-	return Kern::AllocZ(aSize);
+	return Kern::AllocZ((TInt)aSize);	// NOON:
 	}
 
 _LIT(KLitKernLib,"KernLib");

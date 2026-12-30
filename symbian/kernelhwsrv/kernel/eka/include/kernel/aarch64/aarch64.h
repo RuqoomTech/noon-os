@@ -18,7 +18,14 @@
 
 #ifndef __AARCH64_H__
 #define __AARCH64_H__
+
+#ifdef __STANDALONE_NANOKERNEL__
 #include <nk_priv.h>
+#else
+#include <e32const.h>
+#include <plat_priv.h>
+#include <assp.h>
+#endif
 
 /**
 What the interrupt entry in nkern/aarch64/vectors.S needs. It uses the offsets below.
@@ -36,10 +43,21 @@ extern "C" SAArch64InterruptInfo AArch64InterruptInfo;
 extern "C" TUint64 AArch64_IrqStack[IRQ_STACK_SIZE/8];
 __ASSERT_COMPILE(IRQ_STACK_SIZE == 4096);
 
+class TAArch64ExcInfo;
+
 class AArch64
 	{
 public:
 	IMPORT_C static void SetIrqHandler(TLinAddr aHandler);
+	static void Init1Interrupts();
+	inline static TLinAddr SupervisorStackTop(const NThread& aThread);
+	inline static TUint ExceptionClass(const TAArch64ExcInfo& aInfo);
+	inline static TBool IsDataAbort(const TAArch64ExcInfo& aInfo);
+	inline static TBool FromUserMode(const TAArch64ExcInfo& aInfo);
+public:
+#ifndef __STANDALONE_NANOKERNEL__
+	static Asic* TheAsic;
+#endif
 	};
 
 /**
@@ -64,6 +82,46 @@ __ASSERT_COMPILE(_FOFF(TAArch64ExcInfo,iPc) == 264);
 __ASSERT_COMPILE(_FOFF(TAArch64ExcInfo,iSyndrome) == 280);
 __ASSERT_COMPILE(_FOFF(TAArch64ExcInfo,iVector) == 296);
 __ASSERT_COMPILE(sizeof(TAArch64ExcInfo) == 304);
+
+// Bits 31 to 26 of ESR_EL1 say what kind of exception it was. Source: Arm Architecture
+// Reference Manual for A-profile (DDI 0487), "ESR_EL1, Exception Syndrome Register".
+const TInt KEsrClassShift = 26;
+const TUint KEsrClassMask = 0x3f;
+const TUint KEsrClassSvc = 0x15;			// SVC: a system call
+const TUint KEsrClassCodeUser = 0x20;		// no access to an instruction, in user mode
+const TUint KEsrClassCodeKernel = 0x21;		// the same, in the kernel
+const TUint KEsrClassPcAlignment = 0x22;
+const TUint KEsrClassDataUser = 0x24;		// no access to data, in user mode
+const TUint KEsrClassDataKernel = 0x25;		// the same, in the kernel
+const TUint KEsrClassSpAlignment = 0x26;
+const TUint KEsrClassBrk = 0x3c;			// BRK, which __crash() uses
+
+inline TUint AArch64::ExceptionClass(const TAArch64ExcInfo& aInfo)
+	{ return (TUint)(aInfo.iSyndrome>>KEsrClassShift)&KEsrClassMask; }
+
+inline TBool AArch64::IsDataAbort(const TAArch64ExcInfo& aInfo)
+	{
+	const TUint c = ExceptionClass(aInfo);
+	return c==KEsrClassDataUser || c==KEsrClassDataKernel;
+	}
+
+/**
+Where the supervisor stack of a user thread starts, whenever it enters the kernel. The first
+thing there is a TAArch64ExcInfo with the user's registers.
+*/
+inline TLinAddr AArch64::SupervisorStackTop(const NThread& aThread)
+	{ return (aThread.iStackBase+aThread.iStackSize)&~(TLinAddr)15; }
+
+/** What a user thread finds on its stack when its exception handler starts. */
+struct SAArch64UserExcFrame
+	{
+	TInt64 iType;				// TExcType
+	TAArch64ExcInfo iInfo;
+	};
+
+/** @return True if it happened in user mode: PSTATE.M, bits 3 to 0, is 0 there. */
+inline TBool AArch64::FromUserMode(const TAArch64ExcInfo& aInfo)
+	{ return (aInfo.iPstate&0xf)==0; }
 
 /**
 Prints the name of the stub that was called and stops. The board supplies it.

@@ -275,6 +275,10 @@ public:
 	Used for placing page into linked lists. E.g. the various demand paging live lists.
 	*/
 	SDblQueLink iLink;
+#ifdef __CPU_AARCH64	// NOON:
+private:	// NOON:
+	TUint64 iPadding;	// NOON: makes the size a power of 2 (KPageInfoShift)
+#endif	// NOON:
 
 public:
 	/**
@@ -972,7 +976,7 @@ FORCE_INLINE SPageInfo* SPageInfo::FromPhysAddr(TPhysAddr aAddress)
 
 FORCE_INLINE TPhysAddr SPageInfo::PhysAddr()
 	{
-	return ((TPhysAddr)this)<<KPageInfosPerPageShift;
+	return ((TPhysAddr)(TLinAddr)this)<<KPageInfosPerPageShift;	// NOON: the low 32 bits of the address
 	}
 
 
@@ -1122,6 +1126,9 @@ private:
 		TUnused	iUnused; ///< Information about a page table when #iType==#EUnused.
 		TCoarse	iCoarse; ///< Information about a page table when #iType==#ECoarseMapping.
 		TFine	iFine;   ///< Information about a page table when #iType==#EFineMapping.
+	#ifdef __AARCH64__	// NOON: makes the size a power of 2, see KPageTableInfoShift
+		TUint64	iPadding[3];	// NOON:
+	#endif	// NOON:
 		};
 
 public:
@@ -1557,12 +1564,16 @@ private:
 	};
 
 
+#ifdef __AARCH64__	// NOON: it holds pointers
+const TInt KPageTableInfoShift = 5;	// NOON:
+#else	// NOON:
 const TInt KPageTableInfoShift = 4;
+#endif	// NOON:
 __ASSERT_COMPILE(sizeof(SPageTableInfo)==(1<<KPageTableInfoShift));
 
 FORCE_INLINE SPageTableInfo* SPageTableInfo::FromPtPtr(TPte* aPtPte)
 	{
-	TUint id = ((TLinAddr)aPtPte-KPageTableBase)>>KPageTableShift;
+	TUint id = (TUint)(((TLinAddr)aPtPte-KPageTableBase)>>KPageTableShift);	// NOON:
 	return (SPageTableInfo*)KPageTableInfoBase+id;
 	}
 
@@ -2031,6 +2042,9 @@ public:
 	// utils, implemented in CPU-specific code...
 	static TPde* PageDirectory(TInt aOsAsid);
 	static TPde* PageDirectoryEntry(TInt aOsAsid, TLinAddr aAddress);
+#ifdef __CPU_AARCH64	// NOON: ARM uses a domain for this, and x86 a segment
+	static TPde AliasPde(TPde aPde);	// NOON:
+#endif	// NOON:
 	static TPhysAddr PdePhysAddr(TPde aPde);
 	static TPhysAddr PtePhysAddr(TPte aPte, TUint aPteIndex);
 	static TPte* PageTableFromPde(TPde aPde);

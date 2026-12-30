@@ -694,7 +694,8 @@ public:
 	inline TLinAddr DataPtr() const;
 private:
 	enum { KUnsetFlag = 0xffffffff };
-	TUint32 iData[3];
+	TUint32 iData[2];	// NOON: was 3. The address is apart, as in TRawDesHeader
+	TLinAddr iDataPtr;	// NOON:
 	};
 
 inline TDesHeader::TDesHeader()
@@ -706,7 +707,7 @@ inline void TDesHeader::Set(TUint32 aTypeAndLength, TLinAddr aDataPtr, TUint aMa
 	{
 	iData[0] = aTypeAndLength;
 	iData[1] = aMaxLength;
-	iData[2] = aDataPtr;
+	iDataPtr = aDataPtr;	// NOON: was iData[2]
 	}
 
 inline void TDesHeader::Unset()
@@ -751,7 +752,7 @@ inline TInt TDesHeader::MaxLength() const
 
 inline TLinAddr TDesHeader::DataPtr() const
 	{
-	return (TLinAddr)iData[2];
+	return iDataPtr;	// NOON: was iData[2]
 	}
 
 /**
@@ -790,7 +791,7 @@ private:
 		EIsBuffer = 1
 		};
 private:
-	TUint32 iPtr;
+	TLinAddr iPtr;	// NOON: was TUint32
 	TDesHeader iHeader;
 	friend class Kern;
 	};
@@ -1917,22 +1918,22 @@ public:
     /**
     Returns argument 0 as an integer.
     */
-	inline TInt Int0() const {return (TInt)iArg[0];}
+	inline TInt Int0() const {return (TInt)(T_IntPtr)iArg[0];}	// NOON: a number, so the cut is right
 	
     /**
     Returns argument 1 as an integer.
     */
-	inline TInt Int1() const {return (TInt)iArg[1];}
+	inline TInt Int1() const {return (TInt)(T_IntPtr)iArg[1];}	// NOON: a number, so the cut is right
 	
     /**
     Returns argument 2 as an integer.
     */
-	inline TInt Int2() const {return (TInt)iArg[2];}
+	inline TInt Int2() const {return (TInt)(T_IntPtr)iArg[2];}	// NOON: a number, so the cut is right
 	
     /**
     Returns argument 3 as an integer.
     */
-	inline TInt Int3() const {return (TInt)iArg[3];}
+	inline TInt Int3() const {return (TInt)(T_IntPtr)iArg[3];}	// NOON: a number, so the cut is right
 	
     /**
     Returns argument 0 as a pointer type.

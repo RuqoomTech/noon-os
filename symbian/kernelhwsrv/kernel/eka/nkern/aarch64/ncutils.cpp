@@ -18,6 +18,14 @@ void NKern::Init0(TAny* /*aVariantData*/)
 	{
 	}
 
+extern "C" const TUint8 __AArch64Vectors[];		// vectors.S
+
+/** Makes the processor use the kernel's vector table. The bootstrap has one of its own. */
+void AArch64::Init1Interrupts()
+	{
+	asm volatile("msr vbar_el1, %0 \n isb" : : "r"(__AArch64Vectors) : "memory");
+	}
+
 /** Register the global IRQ handler
 	Called by the base port at boot time. Should not be called at any other time.
 

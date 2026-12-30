@@ -737,8 +737,8 @@ TInt DSwapManager::SetSwapThresholds(const SVMSwapThresholds& aThresholds)
 	{
 	if (aThresholds.iLowThreshold > aThresholds.iGoodThreshold)
 		return KErrArgument;		
-	TInt low = (aThresholds.iLowThreshold + KPageSize - 1) >> KPageShift;
-	TInt good = (aThresholds.iGoodThreshold + KPageSize - 1) >> KPageShift;
+	TInt low = (TInt)((aThresholds.iLowThreshold + KPageSize - 1) >> KPageShift);	// NOON:
+	TInt good = (TInt)((aThresholds.iGoodThreshold + KPageSize - 1) >> KPageShift);	// NOON:
 	if (good > iBitMap->iSize)
 		return KErrArgument;
 	NKern::FMWait(&iSwapLock);

@@ -709,8 +709,8 @@ public:
 	TInt iCodeRelocTableSize;			// Size of code relocation table in bytes
 	TUint8* iImportFixupTable;			// Import fixup information
 	TInt iImportFixupTableSize;			// Size of import fixup table in bytes
-	TUint32 iCodeDelta;					// Code relocation delta
-	TUint32 iDataDelta;					// Data relocation delta
+	TLinAddr iCodeDelta;					// Code relocation delta	// NOON: was TUint32
+	TLinAddr iDataDelta;					// Data relocation delta	// NOON: was TUint32
 
 	TInt iCompressionType;				// Compression scheme in use
 	TInt32* iCodePageOffsets;			// Array of compressed page offsets within the file

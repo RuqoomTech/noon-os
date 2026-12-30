@@ -66,6 +66,9 @@ FORCE_INLINE void CacheMaintenance::MultiplePtesUpdated(TLinAddr aPte, TUint aSi
 		(void)aPte;
 		(void)aSize;
 		__e32_io_completion_barrier();
+	#ifdef __CPU_AARCH64	// NOON:
+		asm volatile("isb");	// NOON: without it the next instructions may still see the old entries
+	#endif	// NOON:
 	#else	// (__CPU_SUPPORTS_PAGE_TABLE_WALK_TO_L1_CACHE) || !(__CPU_PAGE_TABLES_FULLY_CACHED)
 		CLEAN_PTE_REGION((TLinAddr)aPte, aSize); // clean cache lines & drain write buffer
 	#endif	// else (__CPU_SUPPORTS_PAGE_TABLE_WALK_TO_L1_CACHE) || !(__CPU_PAGE_TABLES_FULLY_CACHED)
@@ -87,6 +90,9 @@ FORCE_INLINE void CacheMaintenance::SinglePteUpdated(TLinAddr aPte)
 	#elif defined(__CPU_SUPPORTS_PAGE_TABLE_WALK_TO_L1_CACHE) || !defined(__CPU_PAGE_TABLES_FULLY_CACHED)
 		(void)aPte;
 		__e32_io_completion_barrier();
+	#ifdef __CPU_AARCH64	// NOON:
+		asm volatile("isb");	// NOON:
+	#endif	// NOON:
 	#else // (__CPU_SUPPORTS_PAGE_TABLE_WALK_TO_L1_CACHE) || !(__CPU_PAGE_TABLES_FULLY_CACHED)
 		#ifdef __GNUC__
 			asm __VOLATILE__ ("mcr p15, 0, %0, c7, " PTE_CLEAN_REG ", 1 " : : "r"(aPte));	// clean cache line

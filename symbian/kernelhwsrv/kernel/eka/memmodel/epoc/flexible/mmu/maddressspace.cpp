@@ -322,7 +322,7 @@ DMemoryMapping* DAddressSpace::FindMapping(TLinAddr aAddr, TUint aSize, TUint& a
 	if(mapping && mapping->IsAttached())
 		{
 		// found mapping, check addresses are in range...
-		TUint offset = aAddr-mapping->Base();
+		TUint offset = (TUint)(aAddr-mapping->Base());	// NOON:
 		TUint end = offset+aSize;
 		if(offset<end && end<=mapping->iSizeInPages<<KPageShift)
 			{

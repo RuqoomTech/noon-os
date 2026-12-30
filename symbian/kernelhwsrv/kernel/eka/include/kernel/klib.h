@@ -601,7 +601,7 @@ initialises its contents to binary zeroes.
 @publishedPartner
 @released
 */
-	{memclr(aBase,aSize); return aBase;}
+	{memclr(aBase,(TUint)aSize); return aBase;}	// NOON: a size is 64-bit
 
 //#endif
 #endif

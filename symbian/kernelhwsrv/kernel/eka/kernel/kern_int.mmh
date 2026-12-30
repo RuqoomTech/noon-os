@@ -76,6 +76,8 @@ SYMBIAN_BASE_SYSTEMINCLUDE(kernel/arm)
 systeminclude		../include/kernel/x86
 #endif
 SYMBIAN_BASE_SYSTEMINCLUDE(kernel/x86)
+#elif defined(AARCH64)	// NOON: AArch64 port
+SYMBIAN_BASE_SYSTEMINCLUDE(kernel/aarch64)	// NOON:
 #elif defined(WINS)
 #ifdef SYMBIAN_OLD_EXPORT_LOCATION
 systeminclude		../include/kernel/win32
@@ -133,6 +135,9 @@ SYSTEMINCLUDE		../include/memmodel/epoc/flexible/arm
 #ifdef X86
 SYSTEMINCLUDE		../include/memmodel/epoc/flexible/x86
 #endif
+#ifdef AARCH64	// NOON: AArch64 port
+SYSTEMINCLUDE		../include/memmodel/epoc/flexible/aarch64	// NOON:
+#endif	// NOON:
 
 #elif defined(MM_WIN32)
 SYMBIAN_BASE_SYSTEMINCLUDE(memmodel/emul)

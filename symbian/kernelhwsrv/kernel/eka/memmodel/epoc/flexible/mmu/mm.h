@@ -1152,8 +1152,8 @@ public:
 	TUint8* iCodeRelocTable;			///< Code relocation information.
 	TUint iImportFixupTableSize;		///< Size, in bytes, of #iImportFixupTable.
 	TUint8* iImportFixupTable;			///< Import fixup information.
-	TUint32 iCodeDelta;					///< Delta to apply to relocate words referring to the code section.
-	TUint32 iDataDelta;					///< Delta to apply to relocate words referring to the data section.
+	TLinAddr iCodeDelta;					///< Delta to apply to relocate words referring to the code section.	// NOON: was TUint32
+	TLinAddr iDataDelta;					///< Delta to apply to relocate words referring to the data section.	// NOON: was TUint32
 
 	TUint iCodeSize;					///< Size, in bytes, of the code section.
 	TUint32 iCompressionType;			///< Compression scheme in use, (KUidCompressionBytePair or KFormatNotCompressed).
