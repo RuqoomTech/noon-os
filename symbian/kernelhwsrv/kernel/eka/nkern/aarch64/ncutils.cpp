@@ -32,6 +32,15 @@ EXPORT_C void AArch64::SetIrqHandler(TLinAddr aHandler)
 	AArch64InterruptInfo.iIrqHandler=aHandler;
 	}
 
+// The low half of the core's virtual counter (ADR 0018). A read could otherwise be done
+// earlier than the instructions before it.
+EXPORT_C TUint32 NKern::FastCounter()
+	{
+	TUint64 count;
+	asm volatile("isb \n mrs %0, cntvct_el0" : "=r"(count));
+	return (TUint32)count;
+	}
+
 /**	Sleeps until the next interrupt
 Called by NKern::Idle, in the null thread, when no other thread can run. As on x86, there is
 no idle handler and no power management yet.
@@ -64,6 +73,16 @@ static TUint32 ContextId()
 	default:
 		return 0;
 		}
+	}
+
+// Any amount of data. DoOutBig splits what does not fit into one record.
+EXPORT_C TBool BTrace::OutBig(TUint32 a0, TUint32 a1, const TAny* aData, TInt aDataSize)
+	{
+	SBTraceData& traceData = BTraceData;
+	if (!traceData.iFilter[(a0>>BTrace::ECategoryIndex*8)&0xff])
+		return FALSE;
+	const TUint32 pc = (TUint32)(TLinAddr)__builtin_return_address(0);
+	return DoOutBig(a0,a1,aData,aDataSize,ContextId(),pc);
 	}
 
 // Only a debug build calls this one.

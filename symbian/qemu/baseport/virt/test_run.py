@@ -58,6 +58,20 @@ class OutputTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNotNone(check(text))
 
+    def test_every_one_of_symbians_tests_must_run_and_pass(self) -> None:
+        good = "\n".join(["Noon nanokernel", "0:KernelMain()", "0:NKTEST: Testing Memory Allocator...",
+                          "0:NKTEST: Testing Fast Semaphores...",
+                          "0:NKTEST: Tests Completed", "0:NKTEST: 50 checks, 0 failed", ""])
+        self.assertIsNone(run.check_output("nktest", good))
+        for old, new in (("Noon nanokernel\n", ""), ("0:NKTEST: Testing Fast Semaphores...\n", ""),
+                         ("0:NKTEST: Tests Completed\n", ""), ("50 checks", "0 checks"),
+                         ("0 failed", "1 failed"), ("0 failed", "10 failed"),
+                         ("0:NKTEST: 50 checks, 0 failed\n", ""),
+                         ("0 failed\n", "0 failed\nFault: a.cpp, line 1\n")):
+            with self.subTest(old=old, new=new):
+                self.assertIn(old, good)
+                self.assertIsNotNone(run.check_output("nktest", good.replace(old, new, 1)))
+
     def test_hello_must_print_noon(self) -> None:
         self.assertIsNone(run.check_output("hello", "Noon\nException level: EL1\n"))
         self.assertIsNotNone(run.check_output("hello", "Moon\n"))

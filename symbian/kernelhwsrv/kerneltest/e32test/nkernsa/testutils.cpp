@@ -17,6 +17,9 @@
 
 #include <nktest/nkutils.h>
 
+TInt TestChecks;	// NOON:
+TInt TestFailures;	// NOON:
+
 extern "C" {
 TUint32 random(TUint32* aSeed)
 	{

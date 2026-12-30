@@ -2,6 +2,27 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-30 — Task 3.4b, Symbian's own nanokernel tests run, semaphores first.
+  - `py -3 symbian/qemu/baseport/virt/run.py nktest` runs them. The tests are Symbian's files in
+    `kerneltest/e32test/nkernsa`, changed in place. New are an `aarch64` folder there, beside
+    `arm` and `x86`, and the board's `nktest.mmp`, which was not in Symbian's release.
+  - The tests only printed a failure and went on. They now count checks and failures, and
+    `run.py` reads the count.
+  - A mistake in Symbian's tests, not in the port: `WaitWithTimeout` returned the result of an
+    earlier wait when the semaphore was already signalled. Three checks failed because of it.
+    By reading, ARM has the same problem: only a file that they all share resets the field. Fixed.
+  - The tests' heap assumed blocks of at least 16 bytes, but a free block takes 32 on 64-bit.
+    Three deliberate mistakes there went unnoticed, so the heap now has a short test of its own
+    that uses Symbian's `ConsistencyCheck`, which nothing called.
+  - New in the nanokernel: 11 atomic functions, `NKern::FastCounter` and `BTrace::OutBig`.
+  - Our programs that do without Symbian's `KPrintf` get a stand-in from `standin.cpp`.
+  - Check: 1060 checks pass in release and in debug, with a million semaphore waits. The
+    self-test has 31323 and 31336. Demo, hello and all 15 crash cases pass. All 26 deliberate
+    mistakes were caught.
+  - Not covered: the order that the atomic functions promise, which one core cannot show, and
+    `__e32_memory_barrier` and `__e32_io_completion_barrier`, which nothing calls yet. The `arm`
+    and `x86` versions of the changed test files are not built.
+  - Next: task 3.4c, the thread and fast mutex tests.
 - 2026-12-30 — Task 3.4a, the memory functions move into Symbian's own file.
   - `common/aarch64/cmem.cpp` is gone. The nanokernel builds Symbian's `common/mem.cpp`, so it
     also gets `memcpy`, `memmove` and `memcompare`, which we had not written

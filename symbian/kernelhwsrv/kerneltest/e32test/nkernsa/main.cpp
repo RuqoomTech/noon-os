@@ -27,15 +27,20 @@ extern void TestWaitFreePipe();
 extern void BenchmarkTests();
 extern void TestRWSpinLock();
 extern void TestTiedEvents();
+extern void TestMemoryAllocator();	// NOON:
 
 void Main(TAny*)
 	{
+	TestMemoryAllocator();	// NOON:
+#ifndef __CPU_AARCH64	// NOON: not ported yet, task 3.4d
 	BenchmarkTests();
 
 	TestWaitFreePipe();
+#endif	// NOON:
 
 	TestFastSemaphore();
 
+#ifndef __CPU_AARCH64	// NOON: not ported yet, tasks 3.4c and 3.4d
 	TestIPI();
 
 	BasicThreadTests();
@@ -54,8 +59,10 @@ void Main(TAny*)
 	TestSuspendKillMigrate();
 
 //	DumpBTraceBuffer();
+#endif	// NOON:
 
 	TEST_PRINT("Tests Completed");
+	TEST_PRINT2("%d checks, %d failed", TestChecks, TestFailures);	// NOON:
 
 	__finish();
 	}

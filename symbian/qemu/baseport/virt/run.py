@@ -7,6 +7,7 @@ Usage, from anywhere:
     py -3 symbian/qemu/baseport/virt/run.py                  # the demo: two threads take turns
     py -3 symbian/qemu/baseport/virt/run.py --debug          # its debug build
     py -3 symbian/qemu/baseport/virt/run.py selftest         # checks of single functions
+    py -3 symbian/qemu/baseport/virt/run.py nktest           # Symbian's own nanokernel tests
     py -3 symbian/qemu/baseport/virt/run.py crash            # crashes on purpose, checks the reports
     py -3 symbian/qemu/baseport/virt/run.py crash --show     # and prints them
     py -3 symbian/qemu/baseport/virt/run.py hello
@@ -183,7 +184,21 @@ def check_output(program: str, text: str) -> str | None:
         return '"Noon nanokernel" was not printed first'
     if program == "selftest":
         return None if re.fullmatch(r"Self-test: [1-9]\d* checks, 0 failed", lines[-1]) else "a check failed"
+    if program == "nktest":
+        return check_nktest(lines[1:])
     return check_demo(lines[1:])
+
+
+# What Symbian's tests must say, in this order. "0:" is the number of the core.
+NKTEST_PARTS = ["Testing Memory Allocator...", "Testing Fast Semaphores...", "Tests Completed"]
+
+
+def check_nktest(lines: list[str]) -> str | None:
+    """Symbian's tests print a failed check and go on, so the count at the end decides."""
+    parts = [line.removeprefix("0:NKTEST: ") for line in lines]
+    if [part for part in parts if part in NKTEST_PARTS] != NKTEST_PARTS:
+        return "not every test ran to its end"
+    return None if re.fullmatch(r"[1-9]\d* checks, 0 failed", parts[-1]) else "a check failed"
 
 
 def check_demo(lines: list[str]) -> str | None:
@@ -208,7 +223,7 @@ def check_demo(lines: list[str]) -> str | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("program", nargs="?", choices=["nanokernel", "selftest", "crash", "hello"], default="nanokernel")
+    parser.add_argument("program", nargs="?", choices=["nanokernel", "selftest", "nktest", "crash", "hello"], default="nanokernel")
     parser.add_argument("--debug", action="store_true", help="the debug build")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
     parser.add_argument("--check-map", action="store_true", help="compare the stubs with the map")

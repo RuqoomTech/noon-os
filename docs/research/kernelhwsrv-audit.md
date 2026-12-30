@@ -154,7 +154,7 @@ Do not edit this section by hand; rerun the tool.
 
 | Type | Count |
 | --- | --- |
-| `.cpp` | 1973 |
+| `.cpp` | 1974 |
 | `.mmp` | 1290 |
 | `.h` | 1115 |
 | `.def` | 503 |
@@ -170,7 +170,7 @@ Do not edit this section by hand; rerun the tool.
 | `.pl` | 37 |
 | `.mmh` | 33 |
 | `.iby` | 31 |
-| total | 5994 |
+| total | 5995 |
 
 ### Includes
 
@@ -178,11 +178,11 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9865 | resolves with matching letter case |
+| exact | 9867 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
-| unresolved | 827 | not in this package (another package, or the baseport) |
+| unresolved | 828 | not in this package (another package, or the baseport) |
 
 bld.inf exports parsed: 657; skipped: 0. .mmp files: 1290. Compiled files outside any .mmp: 105 (their includes are resolved against the exported headers only).
 
@@ -261,6 +261,7 @@ Most-included unresolved headers (top 40):
 | `stdafx.h` | 7 |
 | `cusbmassstoragecontroller.h` | 7 |
 | `bootloader_variantconfig.h` | 6 |
+| `aarch64.h` | 6 |
 | `platform.h` | 6 |
 | `windermere.h` | 6 |
 | `iomanip` | 6 |
@@ -268,7 +269,6 @@ Most-included unresolved headers (top 40):
 | `vector` | 6 |
 | `drivemanager.h` | 6 |
 | `testman.h` | 6 |
-| `aarch64.h` | 5 |
 | `pccd_ifc.h` | 5 |
 | `win32crt.h` | 5 |
 | `mmboot.h` | 5 |
@@ -293,7 +293,7 @@ All architectures. An `asm` statement is roughly one hand-written instruction (a
 | Construct | Occurrences | Files |
 | --- | --- | --- |
 | `__NAKED__` | 4158 | 186 |
-| `asm` / `__asm` statements | 36891 | 235 |
+| `asm` / `__asm` statements | 36898 | 237 |
 | `.cia` files | 159 | 159 |
 | `#pragma arm` / `thumb` | 1 | |
 | armcc keywords (`__value_in_regs`, `__packed`, `__swi`, ...) | 7 | |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3027 | 2450 | 6465 | 39 | 820 | 3345 |
+| generic | 3028 | 2450 | 6472 | 39 | 820 | 3367 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 118 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -315,7 +315,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
-| `TLinAddr` / `TPhysAddr` uses | 4971 | 426 |
+| `TLinAddr` / `TPhysAddr` uses | 4993 | 426 |
 | pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 926 | 172 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
@@ -323,9 +323,9 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | Area | RVCT constructs | Pointer casts | Address-type uses |
 | --- | --- | --- | --- |
 | `kernel/eka/euser` | 9632 | 8 | 15 |
-| `kernel/eka/common` | 4971 | 15 | 6 |
+| `kernel/eka/common` | 4972 | 15 | 6 |
 | `kernel/eka/nkernsmp` | 3918 | 18 | 70 |
-| `kernel/eka/nkern` | 2958 | 13 | 45 |
+| `kernel/eka/nkern` | 2959 | 13 | 46 |
 | `kernel/eka/kernel` | 2726 | 36 | 210 |
 | `kernel/eka/memmodel` | 1511 | 72 | 2239 |
 | `kernel/eka/include` | 1548 | 16 | 1132 |
@@ -338,7 +338,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kerneltest/e32test/system` | 201 | 27 | 13 |
 | `kerneltest/e32test/math` | 195 | 1 | 0 |
 | `kerneltest/e32test/debug` | 188 | 6 | 11 |
-| `kerneltest/e32test/nkernsa` | 114 | 7 | 16 |
+| `kerneltest/e32test/nkernsa` | 119 | 7 | 37 |
 | `kerneltest/e32test/hcr` | 0 | 167 | 8 |
 | `bsptemplate/asspandvariant/template_assp` | 70 | 1 | 28 |
 | `kernel/eka/compsupp` | 59 | 0 | 1 |
@@ -372,7 +372,7 @@ Score = 3 x RVCT constructs + 2 x pointer casts + case-only/backslash includes.
 
 ### License headers
 
-EPL v1.0 header (first 40 lines): 5025 files. Source files with another copyright: 62. Source files with no header: 0.
+EPL v1.0 header (first 40 lines): 5026 files. Source files with another copyright: 62. Source files with no header: 0.
 
 Other copyright:
 

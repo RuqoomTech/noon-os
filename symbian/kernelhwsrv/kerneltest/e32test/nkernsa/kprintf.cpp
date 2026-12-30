@@ -32,7 +32,9 @@ public:
 
 class TDesC;
 
+#ifndef __CPU_AARCH64	// NOON: there is no ROM header yet, so no debug mask: every message is off
 #include <e32rom.h>
+#endif	// NOON:
 
 extern void DebugPrint(const char*, int);
 
@@ -51,8 +53,12 @@ extern TLinAddr RomHeaderAddress;
 }
 EXPORT_C TInt KDebugMask()
 	{
+#ifdef __CPU_AARCH64	// NOON:
+	return 0;	// NOON:
+#else	// NOON:
 	const TRomHeader& rh = *(const TRomHeader*)RomHeaderAddress;
 	return rh.iTraceMask[0];
+#endif	// NOON:
 	}
 
 
@@ -69,7 +75,9 @@ If the current thread is not a symbian OS thread the global debug mask is used.
 
 EXPORT_C TBool KDebugNum(TInt aBitNum)
 	{
-#if 1
+#ifdef __CPU_AARCH64	// NOON:
+	return EFalse;	// NOON:
+#elif 1	// NOON: was #if 1
 	const TRomHeader& rh = *(const TRomHeader*)RomHeaderAddress;
 	TInt m = 0;
 
@@ -104,7 +112,7 @@ extern "C" unsigned int strlen(const char* s)
 	{
 	const char* s0 = s;
 	while(*s++) {}
-	return s - s0 - 1;
+	return (unsigned int)(s - s0 - 1);	// NOON: was s - s0 - 1
 	}
 
 int appendstr(char* out, int outlen, const char* s)
@@ -114,7 +122,7 @@ int appendstr(char* out, int outlen, const char* s)
 	char* d = out + outlen;
 	while(*s)
 		*d++ = *s++;
-	return d - out;
+	return (int)(d - out);	// NOON: was d - out
 	}
 
 int AppendNumBase10U(char* out, unsigned int val, int width, int fill)
@@ -386,7 +394,7 @@ EXPORT_C TInt AppendFormat(char* aOut, const char* aFmt, VA_LIST aList)
 					else if (pM==&TheScheduler.iLock)
 						outLen = appendstr(aOut, outLen, "SYSLOCK");
 					else
-						outLen += AppendNumBase16(aOut+outLen, (TUint)pM, 8, '0');
+						outLen += AppendNumBase16L(aOut+outLen, (T_UintPtr)pM, 2*sizeof(pM), '0')	/* NOON: the whole address */;
 					break;
 					}
 				case 'm':		// fast semaphore
@@ -396,7 +404,7 @@ EXPORT_C TInt AppendFormat(char* aOut, const char* aFmt, VA_LIST aList)
 					if (!pS)
 						outLen = appendstr(aOut, outLen, 0);
 					else
-						outLen += AppendNumBase16(aOut+outLen, (TUint)pS, 8, '0');
+						outLen += AppendNumBase16L(aOut+outLen, (T_UintPtr)pS, 2*sizeof(pS), '0')	/* NOON: the whole address */;
 					break;
 					}
 				case 'T':		// NKERN thread
@@ -415,7 +423,7 @@ EXPORT_C TInt AppendFormat(char* aOut, const char* aFmt, VA_LIST aList)
 						if (!pN)
 							outLen = appendstr(aOut, outLen, 0);
 						else
-							outLen += AppendNumBase16(aOut+outLen, (TUint)pN, 8, '0');
+							outLen += AppendNumBase16L(aOut+outLen, (T_UintPtr)pN, 2*sizeof(pN), '0')	/* NOON: the whole address */;
 						}
 					break;
 					}
@@ -487,7 +495,7 @@ EXPORT_C void KPrintf(const char* aFmt, ...)
 	{
 	extern TUint32 __tr();
 
-	char printBuf[256];
+	char printBuf[256] __attribute__((aligned(4)));	// NOON: added aligned, trace data must be
 	VA_LIST list;
 	VA_START(list,aFmt);
 	int c = AppendFormat(printBuf+2,aFmt,list) + 2;
@@ -543,7 +551,7 @@ const TUint KBTraceSlotSize = 128;
 
 __ASSERT_COMPILE(KBTraceSlotSize >= (TUint)KMaxBTraceRecordSize);
 
-TBool HandleBTrace(TUint32 aHeader,TUint32 aHeader2,const TUint32 aContext,const TUint32 a1,const TUint32 a2,const TUint32 a3,const TUint32 aExtra,const TUint32 aPc)
+TBool HandleBTrace(TUint32 aHeader,TUint32 aHeader2,const TUint32 aContext,const TUint32 a1,const TUint32 a2,const T_UintPtr a3,const TUint32 aExtra,const TUint32 aPc)	// NOON: a3 was TUint32
 	{
 #ifdef __SMP__
 	// Header 2 always present and contains CPU number
@@ -655,7 +663,7 @@ TBool HandleBTrace(TUint32 aHeader,TUint32 aHeader2,const TUint32 aContext,const
 				{
 				if(size==1)
 					{
-					w = a3;
+					w = (TUint)a3;	// NOON: was a3
 					*dst++ = w;
 					}
 				else

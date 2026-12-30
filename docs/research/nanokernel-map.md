@@ -31,11 +31,11 @@ groups are those of the function tables below.
 
 | Function | File | Group |
 | --- | --- | --- |
-| `KPrintf` | `symbian/qemu/baseport/virt/board.cpp` | board |
+| `KPrintf` | `symbian/qemu/baseport/virt/standin.cpp` | board |
 
 `KPrintf` prints debug messages. Nothing calls it as long as `KDebugNum` says that no kind
-of message is on, which is always the case for now. Symbian's own version is part of its test
-program (`kprintf.cpp`) and needs that program's heap. The full kernel brings another one in
+of message is on, which is always the case for now. `run.py nktest` has the real one, which
+is part of Symbian's test program (`kprintf.cpp`). The full kernel brings another one in
 Phase 3.
 
 **Real**
@@ -51,7 +51,8 @@ Phase 3.
 - `nkern/aarch64/ncthrd.cpp` and `ncthrd.S`: thread creation and exit (task 2.5).
   `NThreadBase::SetEntry` is left out, because nothing calls it.
 - `BTrace::Out` and `BTrace::OutX`: threads and fast mutexes call them in the debug build
-  (tasks 2.5, 2.6).
+  (tasks 2.5, 2.6). `BTrace::OutBig`: the test program's `KPrintf` calls it (task 3.4b).
+- `NKern::FastCounter`: the low half of `CNTVCT_EL0` (task 3.4b).
 - `symbian/qemu/baseport/virt/interrupt.cpp`, `timer.cpp` and `tick.cpp`: the interrupt controller,
   the timer, and the interrupt that calls `NTimerQ::Tick` (tasks 2.3, 2.4).
 - `common/aarch64/atomics.cpp`: the atomic and bit functions that the nanokernel calls, checked
@@ -74,11 +75,12 @@ reach the stub.
 
 - switching the address space (`iProcessHandler`): Phase 3. A thread that asks for it stops
   the system.
-- the CPU time of each thread (`MONITOR_THREAD_CPU_TIME`), which needs `NKern::FastCounter`.
+- the CPU time of each thread (`MONITOR_THREAD_CPU_TIME`).
 
 ## What the standalone build is made of
 
-Three libraries. The board's own `nktest.mmp` linked them, and it is not in the release.
+Three libraries. The board's own `nktest.mmp` linked them, and it is not in the release. Ours is
+`symbian/qemu/baseport/virt/nktest/nktest.mmp` (task 3.4b).
 
 | Library | Defined in | Contents |
 | --- | --- | --- |
@@ -95,7 +97,10 @@ Three libraries. The board's own `nktest.mmp` linked them, and it is not in the 
 | Atomics, in `nkern` | none | `common/arm/atomics.cia` | `common/x86/atomics.cia` (GCC), `common/win32/atomics.cpp` (Visual C++) | `common/win32/atomics.cpp` | `common/aarch64/atomics.cpp` |
 | Memory functions | none | `common/arm/cmem.cia`, in `nktest_lib` | `common/x86/cmem.cia`, in `nkern_sa.mmp` (GCC) and in `nktest_lib` | none | `common/mem.cpp`, in `nkern_sa.mmp` |
 | Compiler helpers, in `nktest_lib` | none | `common/arm/cgcchelp.cpp` and `cgcchelp.cia` (GCC), or `common/arm/armcchlp.cpp` and `armcchlp.cia` (RVCT) | none | none | none |
-| Test program | `init.cpp`, `kprintf.cpp`, `tlsf.cpp`, `nkutils.cpp`, `diag.cpp`, `main.cpp`, `testutils.cpp`, `threadbasic.cpp`, `fastsem.cpp`, `fastmutex.cpp`, `debug.cpp`, `testipi.cpp`, `testdfc.cpp`, `fastbuf.cpp`, `benchmark.cpp`, `rwspinlock.cpp`, `tiedevents.cpp` | `arm/armutils.cpp`, `arm/armutils.cia` | `x86/x86utils.cpp`, `x86/x86utils.cia` | stops with "Not yet implemented" | none yet |
+| Test program | `init.cpp`, `kprintf.cpp`, `tlsf.cpp`, `nkutils.cpp`, `diag.cpp`, `main.cpp`, `testutils.cpp`, `threadbasic.cpp`, `fastsem.cpp`, `fastmutex.cpp`, `debug.cpp`, `testipi.cpp`, `testdfc.cpp`, `fastbuf.cpp`, `benchmark.cpp`, `rwspinlock.cpp`, `tiedevents.cpp` | `arm/armutils.cpp`, `arm/armutils.cia` | `x86/x86utils.cpp`, `x86/x86utils.cia` | stops with "Not yet implemented" | `aarch64/aarch64utils.cpp` |
+
+On AArch64 the test program builds only `init.cpp`, `kprintf.cpp`, `tlsf.cpp`, `nkutils.cpp`,
+`main.cpp`, `testutils.cpp`, `fastsem.cpp` and `debug.cpp` so far. The rest are tasks 3.4c and 3.4d.
 
 x86 `nctimer.cpp` and `ncutilf.cia`, and win32 `nctimer.cpp`, contain no code.
 
@@ -495,7 +500,7 @@ debuggers. They return with user mode in Phase 2 or 3.
 | `NKern::ThreadModifyUsp` | Public form | `ncthrd.cpp:960` | `ncthrd.cpp:428` | Later |
 | `Arm::GetUserSpAndLr` | Reads the user stack pointer and link register | `ncutilf.cia:200` | none | Later |
 | `Arm::SetUserSpAndLr` | Changes them | `ncutilf.cia:207` | none | Later |
-| `NKern::FastCounter` | Reads a fast clock; `CNTVCT_EL0` on AArch64. x86 returns the tick count | `ncutilf.cia:483`, `ncutilf.cia:489` | `ncutilf.cpp:26` | Later |
+| `NKern::FastCounter` | Reads a fast clock; `CNTVCT_EL0` on AArch64. x86 returns the tick count | `ncutilf.cia:483`, `ncutilf.cia:489` | `ncutilf.cpp:26` | Test |
 | `NKern::FastCounterFrequency` | Its speed | `ncutilf.cia:499` | `ncutilf.cpp:34` | Later |
 | `NKern::CpuTimeMeasFreq` | Clock speed used for thread CPU time | `ncutils.cpp:187` | `ncutils.cpp:259` | Later |
 | `X86::Timestamp` | Reads the x86 clock | none | `ncutils.cia:20` | No: x86 only |
@@ -574,7 +579,7 @@ own nanokernel tests. Our own two-thread proof does not need it.
 
 `kprintf.cpp` supplies `KPrintf`, `KDebugNum` and `KCrazySchedulerEnabled`, which a debug
 build of the nanokernel also needs to link. A program without `nktest_lib` must supply
-these three.
+these three. Ours take them from `symbian/qemu/baseport/virt/standin.cpp`.
 
 ## Macros and types, one row each
 
@@ -717,7 +722,7 @@ test program and `TRomHeader` remain.
   its low bits. `nkern/dfcs.cpp` line 459 swaps a pointer, and is right once the pointer
   atomics are.
 - The test program has more, mostly in `tlsf.cpp` (its memory allocator), `testdfc.cpp`
-  and `kprintf.cpp`.
+  and `kprintf.cpp`. Fixed since task 3.4b in the files built so far.
 - `sizeof(TRomHeader)` changes, so its check in `e32rom.h` fails.
 
 ## How this was checked

@@ -80,7 +80,8 @@ class NanokernelTest(unittest.TestCase):
     def test_ninja_file_lists_every_source_and_ninja_accepts_it(self) -> None:
         plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
         self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
-                                                             "_virt_selftest.elf", "_virt_crash.elf", "_virt_hello.elf"])
+                                                             "_virt_selftest.elf", "_virt_crash.elf",
+                                                             "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf"])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [s for lib in plan.libs for s in lib.sources])

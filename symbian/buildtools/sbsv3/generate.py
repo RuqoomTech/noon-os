@@ -37,6 +37,8 @@ from symbuild import BuildFileError  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's headers
+# Other folders whose files a board's bld.inf may name.
+MORE_FOLDERS = ("symbian/kernelhwsrv/kerneltest/e32test/nkernsa",)
 
 DEFINES = ["AARCH64"]  # what the .mmp files test, as MARM and X86 were for ARM and x86
 
@@ -129,7 +131,7 @@ def read_bld_inf(root: Path, inf: str, index: symbuild.FileIndex, defines: list[
 
 def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str = KERNEL,
               variant: str = "release") -> Plan:
-    index = index_files(root, [kernel, board])
+    index = index_files(root, [kernel, board, *(folder for folder in MORE_FOLDERS if (root / folder).is_dir())])
     read_bld_inf(root, f"{kernel}/bld.inf", index, defines)
     mmps = read_bld_inf(root, f"{board}/bld.inf", index, defines).mmps
     if not mmps:

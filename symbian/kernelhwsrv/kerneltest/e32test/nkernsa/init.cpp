@@ -84,7 +84,7 @@ extern "C" void KernelMain()
 #ifdef __SMP__
 	InitialThread->iNThreadBaseSpare8 = (TUint32)NullNames[NKern::CurrentCpu()];
 #else
-	InitialThread->iSpare8 = (TUint32)"Null";
+	InitialThread->iSpare8 = (T_UintPtr)"Null";	// NOON: was TUint32
 #endif
 	InitialThreadDefined = ETrue;
 

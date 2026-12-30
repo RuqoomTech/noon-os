@@ -34,7 +34,7 @@ void CheckSemaphoreCount(NFastSemaphore* aS, TInt aExpected)
 
 void FSTest1(TAny* a)
 	{
-	TInt n = (TInt)a;
+	TInt n = (TInt)(T_IntPtr)a;	// NOON: was (TInt)a
 	NFastSemaphore s(0);
 
 	TInt i;

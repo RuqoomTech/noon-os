@@ -138,6 +138,26 @@ void TestAtomics() {
     CHECK(words[0] == 1 && words[1] == 1 && words[2] == 3);   // wraps, without a carry
     CHECK(__e32_atomic_add_ord32(&words[1], 0xFFFFFFFF) == 1);  // how Symbian subtracts
     CHECK(words[1] == 0);
+
+    // The ones that Symbian's own tests use (task 3.4b). One core cannot show their order.
+    const auto alone = [&words](TUint32 middle) { return words[0] == 1 && words[1] == middle && words[2] == 3; };
+    words[1] = 0xFFFFFFFE;
+    CHECK(__e32_atomic_load_acq32(&words[1]) == 0xFFFFFFFE);
+    CHECK(__e32_atomic_add_rlx32(&words[1], 3) == 0xFFFFFFFE && alone(1));
+    CHECK(__e32_atomic_add_acq32(&words[1], 4) == 1 && alone(5));
+    CHECK(__e32_atomic_add_rel32(&words[1], 0xFFFFFFFF) == 5 && alone(4));
+    CHECK(__e32_atomic_store_rel32(&words[1], 0x80000001) == 0x80000001 && alone(0x80000001));
+    CHECK(__e32_atomic_store_ord32(&words[1], 0x90000002) == 0x90000002 && alone(0x90000002));
+    CHECK(__e32_atomic_store_rel64(&longs[1], 0x1122334455667788) == 0x1122334455667788);
+    CHECK(longs[0] == 1 && longs[1] == 0x1122334455667788 && longs[2] == 3);
+    CHECK(__e32_atomic_store_ord64(&longs[1], 0x99AABBCCDDEEFF00) == 0x99AABBCCDDEEFF00);
+    CHECK(longs[0] == 1 && longs[1] == 0x99AABBCCDDEEFF00 && longs[2] == 3);
+    // The threshold itself counts as reached, and -1 is less than 0.
+    words[1] = 7;
+    CHECK(__e32_atomic_tas_ord32(&words[1], 7, 100, -100) == 7 && alone(107));
+    CHECK(__e32_atomic_tas_ord32(&words[1], 108, 100, -108) == 107 && alone(0xFFFFFFFF));
+    CHECK(__e32_atomic_tas_ord32(&words[1], 0, 100, -4) == -1 && alone(0xFFFFFFFB));
+    CHECK(__e32_atomic_tas_ord32(&words[1], -5, 5, 1) == -5 && alone(0));
 }
 
 void TestBits() {
@@ -253,6 +273,13 @@ bool QuietUntilDue() {
 }
 
 void TestTimer() {
+    // Symbian's fast counter is the low half of the timer's count.
+    const TUint32 count = static_cast<TUint32>(virt::TimerCount());
+    const TUint32 fast = NKern::FastCounter();
+    CHECK(fast - count <= static_cast<TUint32>(virt::TimerCount()) - count);
+    while (NKern::FastCounter() == fast) {      // it goes on by itself
+    }
+
     constexpr unsigned kTicks = 100;
     const TInt interrupts = NKern::DisableAllInterrupts();
     const TUint64 period = virt::TimerFrequency() * virt::kTickMicroseconds / 1000000;
@@ -444,6 +471,26 @@ void TraceContext(TAny*) {
     BTrace::OutX(kHeader, 1, 2, 4);
 }
 
+// Joins the parts of a record again. The last 4 bytes come as a value, more as an address.
+char joined[200];
+TInt joinedSize;
+TInt parts;
+
+TBool JoiningHandler(TUint32 header, TUint32 header2, TUint32, TUint32 a1, TUint32 a2, T_UintPtr a3,
+                     TUint32, TUint32 pc) {
+    const TInt size = static_cast<TInt>(header & 0xff) - 20;    // the sizes of the other words
+    const TUint32 part = parts == 0 ? BTrace::EMultipartFirst
+                                    : joinedSize + size < 165 ? BTrace::EMultipartMiddle
+                                                              : BTrace::EMultipartLast;
+    CHECK(header2 == part && a1 == 165 && a2 == (parts == 0 ? 7u : static_cast<TUint32>(joinedSize)));
+    CHECK(size > 0 && joinedSize + size <= 165);
+    memcpy(joined + joinedSize, size <= 4 ? static_cast<const TAny*>(&a3) : reinterpret_cast<const TAny*>(a3), size);
+    joinedSize += size;
+    ++parts;
+    traced[3] = pc;
+    return ETrue;
+}
+
 volatile bool interruptTraced;
 void TracingInterrupt() {
     TraceContext(nullptr);
@@ -478,8 +525,31 @@ void TracingInterrupt() {
     AArch64::SetIrqHandler(reinterpret_cast<TLinAddr>(&BoardInterrupt));
     CHECK(traced[4] == 2);
 
+    // Up to 8 bytes travel as two values, more as the first 4 bytes and an address.
+    alignas(4) char text[165];                  // trace data starts at a whole word
+    for (TInt i = 0; i < 165; ++i) {
+        text[i] = static_cast<char>(i + 1);
+    }
+    constexpr TUint32 kBare = kCategory << BTrace::ECategoryIndex * 8 | 8;
+    CHECK(BTrace::OutBig(kBare, 7, text, 8));
+    CHECK(traced[0] == kBare + 8 && traced[1] == 7 + 0x04030201 && traced[2] == 0x08070605);
+    CHECK(traced[3] - static_cast<TUint32>(reinterpret_cast<TUintPtr>(&TestTrace)) < 4096);
+    CHECK(traced[4] == BTRACE_WORD(NKern::CurrentThread()));
+    CHECK(BTrace::OutBig(kBare, 7, text, 12));
+    CHECK(traced[2] == static_cast<TUint32>(reinterpret_cast<TUintPtr>(text + 4)));
+
+    // What does not fit into one record comes in parts: here 80, 80 and 5 bytes.
+    BTraceData.iHandler = JoiningHandler;
+    traced[3] = 0;
+    CHECK(BTrace::OutBig(kBare, 7, text, 165));
+    CHECK(parts == 3 && joinedSize == 165 && memcompare(reinterpret_cast<const TUint8*>(text), 165,
+                                                        reinterpret_cast<const TUint8*>(joined), 165) == 0);
+    CHECK(traced[3] - static_cast<TUint32>(reinterpret_cast<TUintPtr>(&TestTrace)) < 4096);
+    BTraceData.iHandler = TraceHandler;
+
     BTraceData.iFilter[kCategory] = 0;
     traced[0] = 0;
+    CHECK(!BTrace::OutBig(kBare, 7, text, 8));
     CHECK(!BTrace::OutX(kHeader, 1, 2, 4));
     CHECK(traced[0] == 0);
     BTraceData.iHandler = oldHandler;

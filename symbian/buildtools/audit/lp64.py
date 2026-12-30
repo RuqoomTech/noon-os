@@ -256,7 +256,7 @@ def make_copy(root: Path, work: Path, clang: Path) -> dict[str, str]:
     """Fill the work folder. Returns {exported header: source}."""
     if work.exists():
         shutil.rmtree(work)
-    for folder in (EKA, BOARD):
+    for folder in (EKA, BOARD, *generate.MORE_FOLDERS):
         shutil.copytree(root / folder, work / folder)
     for patch in PATCHES:
         apply_patch(work / EKA, patch)

@@ -19,6 +19,7 @@
 #define __UTILS_H__
 #include <e32err.h>
 #include <nkern.h>
+#include <e32atomics.h>	// NOON:
 
 extern "C" {
 
@@ -67,6 +68,17 @@ extern TInt __microseconds_to_norm_fast_counter(TInt us);
 extern void DumpMemory(const char* msg, const void* data, int length);
 }
 
+// NOON: counts what the TEST_RESULT macros check, so that a script can tell if something failed.
+extern TInt TestChecks;	// NOON:
+extern TInt TestFailures;	// NOON:
+inline TBool TestFailed(TBool aFailed)	// NOON:
+	{	// NOON:
+	__e32_atomic_add_ord32(&TestChecks, 1);	// NOON:
+	if (aFailed)	// NOON:
+		__e32_atomic_add_ord32(&TestFailures, 1);	// NOON:
+	return aFailed;	// NOON:
+	}	// NOON:
+
 #define TEST_PRINT(s)	\
 	DEBUGPRINT("NKTEST: " s)
 #define TEST_PRINT1(s, a)	\
@@ -87,15 +99,15 @@ extern void DumpMemory(const char* msg, const void* data, int length);
 	DEBUGPRINT("NKTEST: line %d", __LINE__)
 
 #define	TEST_RESULT(x, s)	\
-	do { if (!(x)) {DEBUGPRINT("NKTEST: " s); DEBUGPRINT("Line %d File %s", __LINE__, __FILE__);}} while(0)
+	do { if (TestFailed(!(x))) /* NOON: was !(x) */ {DEBUGPRINT("NKTEST: " s); DEBUGPRINT("Line %d File %s", __LINE__, __FILE__);}} while(0)
 #define	TEST_RESULT1(x, s, a)	\
-	do { if (!(x)) {DEBUGPRINT("NKTEST: " s, a); DEBUGPRINT("Line %d File %s", __LINE__, __FILE__);}} while(0)
+	do { if (TestFailed(!(x))) /* NOON: was !(x) */ {DEBUGPRINT("NKTEST: " s, a); DEBUGPRINT("Line %d File %s", __LINE__, __FILE__);}} while(0)
 #define	TEST_RESULT2(x, s, a, b)	\
-	do { if (!(x)) {DEBUGPRINT("NKTEST: " s, a, b); DEBUGPRINT("Line %d File %s", __LINE__, __FILE__);}} while(0)
+	do { if (TestFailed(!(x))) /* NOON: was !(x) */ {DEBUGPRINT("NKTEST: " s, a, b); DEBUGPRINT("Line %d File %s", __LINE__, __FILE__);}} while(0)
 #define	TEST_RESULT3(x, s, a, b, c)	\
-	do { if (!(x)) {DEBUGPRINT("NKTEST: " s, a, b, c); DEBUGPRINT("Line %d File %s", __LINE__, __FILE__);}} while(0)
+	do { if (TestFailed(!(x))) /* NOON: was !(x) */ {DEBUGPRINT("NKTEST: " s, a, b, c); DEBUGPRINT("Line %d File %s", __LINE__, __FILE__);}} while(0)
 #define	TEST_RESULT4(x, s, a, b, c, d)	\
-	do { if (!(x)) {DEBUGPRINT("NKTEST: " s, a, b, c, d); DEBUGPRINT("Line %d File %s", __LINE__, __FILE__);}} while(0)
+	do { if (TestFailed(!(x))) /* NOON: was !(x) */ {DEBUGPRINT("NKTEST: " s, a, b, c, d); DEBUGPRINT("Line %d File %s", __LINE__, __FILE__);}} while(0)
 
 #define TEST_OOM(p)	TEST_RESULT(p, "Out of memory");
 

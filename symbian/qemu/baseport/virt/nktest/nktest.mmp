@@ -1,0 +1,22 @@
+// Symbian's own nanokernel tests, from kerneltest/e32test/nkernsa, on QEMU's virt board.
+//
+// Each board had such a file, but Symbian did not release any.
+
+#define STANDALONE_NANOKERNEL
+macro			__STANDALONE_NANOKERNEL__
+
+#include <variant.mmh>
+
+target			VariantTarget(nktest,elf)
+targettype		exe
+
+#include <nkern/nkern_ext.mmh>
+
+sourcepath		..
+source			start.S mmu.cpp serial.cpp board.cpp exception.cpp interrupt.cpp timer.cpp tick.cpp
+sourcepath		.
+source			main.cpp
+
+userinclude		..
+
+staticlibrary	VariantTarget(nk_exe,lib) VariantTarget(nkern,lib) VariantTarget(nktest_lib,lib)

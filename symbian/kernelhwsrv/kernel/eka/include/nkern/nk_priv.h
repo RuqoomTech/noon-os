@@ -281,7 +281,7 @@ public:
 	TAny* iVemsData;						/**< @internalComponent */	// This pointer can be used by any VEMS to store any data associated with the thread.  This data must be clean up before the Thread Exit Monitor completes.
 	TUserModeCallback* volatile iUserModeCallbacks;	/**< @internalComponent */	// Head of singly-linked list of callbacks
 	TUint32 iSpare7;						/**< @internalComponent */	// spare to allow growth while preserving BC
-	TUint32 iSpare8;						/**< @internalComponent */	// spare to allow growth while preserving BC
+	T_UintPtr iSpare8;						/**< @internalComponent */	// spare to allow growth while preserving BC	// NOON: was TUint32; the tests keep a pointer here
 	};
 
 __ASSERT_COMPILE(!(_FOFF(NThreadBase,iTotalCpuTime)&7));

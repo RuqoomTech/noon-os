@@ -12,9 +12,6 @@ extern "C" {
 
 void _E32Startup(TLinAddr aRomHeader, TLinAddr aSuperPage);
 
-TLinAddr RomHeaderAddress;
-TLinAddr SuperPageAddress;
-
 // Called by start.S. There is no ROM and no super page yet: Phase 3 brings both.
 void BoardMain() {
     _E32Startup(0, 0);
@@ -43,18 +40,3 @@ EXPORT_C void NKFault(const char* aFile, TInt aLine) {
 }
 
 }  // extern "C"
-
-// --- Debug output --------------------------------------------------------------------
-// Which debug messages to print. Symbian reads this from the ROM header; without one, none.
-EXPORT_C TBool KDebugNum(TInt /*aBitNum*/) {
-    return EFalse;
-}
-
-// A test feature that keeps every priority at 0 or 1. Off, as in Symbian's test program.
-TInt KCrazySchedulerEnabled() {
-    return 0;
-}
-
-__STUB EXPORT_C void KPrintf(const char* /*aFmt*/, ...) {
-    __STUB_STOP();
-}

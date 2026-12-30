@@ -9,7 +9,7 @@ Current phase: **3 — The full kernel**. Gate: a user program starts and prints
 The 42 tasks are in [TASKS.md](TASKS.md). Stage A, the MMU, is done.
 All code is now under `symbian/`, and originals are updated in place
 ([ADR 0027](decisions/0027-one-source-tree.md)).
-Next: task 3.5, message arguments.
+Next: task 3.4c, more of Symbian's own nanokernel tests.
 
 ## Phase 3 tasks
 
@@ -20,6 +20,9 @@ Next: task 3.5, message arguments.
 | 3.3 | The nanokernel in the top half | Done | [ADR 0025](decisions/0025-programs-in-the-top-half.md); [log/phase-3.md](log/phase-3.md) |
 | 3.4 | Arrays and handle tables | Done | [ADR 0026](decisions/0026-arrays-and-handle-tables.md); [log/phase-3.md](log/phase-3.md) |
 | 3.4a | Memory functions merged into Symbian's file | Done | [ADR 0027](decisions/0027-one-source-tree.md); [log/phase-3.md](log/phase-3.md) |
+| 3.4b | Symbian's nanokernel tests: heap and semaphores | Done | `run.py nktest`; [log/phase-3.md](log/phase-3.md) |
+| 3.4c | Symbian's thread and fast mutex tests | To do | |
+| 3.4d | Symbian's DFC and pipe tests and benchmarks; our own tests that they cover go | To do | |
 
 ## Phase 2 gate review
 

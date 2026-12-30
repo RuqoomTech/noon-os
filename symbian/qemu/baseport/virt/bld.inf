@@ -3,10 +3,18 @@
 // The first two are the nanokernel builds of Symbian's template board
 // (symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/bld.inf).
 
+// Symbian's nanokernel tests. Its own list of these exports, kerneltest/e32test/group/bld.inf,
+// also builds every other test.
+PRJ_TESTEXPORTS
+../../../kernelhwsrv/kerneltest/e32test/nkernsa/nkutils.h	/epoc32/include/platform/nktest/nkutils.h
+../../../kernelhwsrv/kerneltest/e32test/nkernsa/utils.h		/epoc32/include/platform/nktest/utils.h
+
 PRJ_MMPFILES
 ../../../kernelhwsrv/kernel/eka/nkern/nk_exe
 ../../../kernelhwsrv/kernel/eka/nkern/nkern_sa
 nanokernel/nanokernel
 selftest/selftest
 crash/crash
+../../../kernelhwsrv/kerneltest/e32test/nkernsa/nktest_lib
+nktest/nktest
 hello/hello

@@ -115,7 +115,7 @@ NThread* CreateThread(const char* aName, NThreadFunction aFunc, TInt aPri, const
 #ifdef __SMP__
 	t->iNThreadBaseSpare8 = (TUint32)namebuf;
 #else
-	t->iSpare8 = (TUint32)namebuf;
+	t->iSpare8 = (T_UintPtr)namebuf;	// NOON: was TUint32
 #endif
 	t->iKillDfc.SetDfcQ(CleanupDfcQ);
 	t->iExitFunc = aExitFunc;
@@ -209,6 +209,7 @@ TInt NKTest::FSWait(NFastSemaphore* aS, TUint32 aTimeout)
 TInt WaitWithTimeout(NFastSemaphore* aS, TUint32 aTimeout)
 	{
 	NThreadBase* pC = NKern::LockC();
+	pC->iReturnValue = KErrNone;	// NOON: without a wait, the result of an earlier one was returned
 	if (--aS->iCount < 0)
 		{
 		NKern::NanoBlock(aTimeout, NThreadBase::EWaitFastSemaphore, aS);

@@ -85,6 +85,17 @@ section.
 | `nkern/nkerns.cpp` | 1.4a | Trace data and two alignment checks keep whole pointers |
 | `nkern/nkern_ext.mmh` | 1.5a | AArch64 branches, as in `nkern_int.mmh` |
 | `include/memmodel/epoc/flexible/mmtypes.h` | 3.1 | Page table entries are 64-bit on AArch64 (ADR 0023) |
+| `include/nkern/nk_priv.h` | 3.4b | A thread's spare field `iSpare8` can hold an address: the tests keep the thread's name there |
+
+| File in `kerneltest/e32test/nkernsa/` | Task | Change |
+| --- | --- | --- |
+| `nktest_lib.mmp` | 3.4b | AArch64 branch; files that are not ported yet are left out there |
+| `main.cpp` | 3.4b | Runs only the ported tests on AArch64; prints how many checks failed |
+| `utils.h`, `testutils.cpp` | 3.4b | The `TEST_RESULT` macros count checks and failures |
+| `nkutils.cpp` | 3.4b | Whole address for the thread's name. Fixes `WaitWithTimeout`, which returned the result of an earlier wait when it did not have to wait |
+| `tlsf.cpp` | 3.4b | Whole addresses; smallest block of 32 bytes on 64-bit; the board gives the heap on AArch64; new `TestMemoryAllocator` |
+| `kprintf.cpp` | 3.4b | Whole addresses; no ROM header on AArch64; the print buffer is aligned, as trace data must be |
+| `init.cpp`, `fastsem.cpp` | 3.4b | Whole addresses |
 
 New files, by Noon OS:
 
@@ -95,7 +106,8 @@ New files, by Noon OS:
 | `include/memmodel/epoc/flexible/aarch64/mmboot.h` | 3.1 | The memory map and table entries (ADR 0023) |
 | `nkern/aarch64/nk_entry.S`, `ncglob.cpp` | 1.5a, 2.2, 2.4 | Entry code and global data |
 | `nkern/aarch64/ncthrd.cpp`, `ncthrd.S` | 1.5a, 2.5, 2.6 | Thread creation and exit |
-| `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4 to 2.7 | First setup, `SetIrqHandler`, `BTrace::Out`, `BTrace::OutX`, idle |
+| `nkern/aarch64/ncutils.cpp` | 1.5a, 2.4 to 2.7, 3.4b | First setup, `SetIrqHandler`, `BTrace::Out`, `BTrace::OutX`, `BTrace::OutBig`, `NKern::FastCounter`, idle |
 | `nkern/aarch64/ncsched.cpp`, `ncsched.S` | 1.5a, 2.1, 2.4, 2.6, 2.7 | Interrupts off and on, kernel lock, start and end of an interrupt, thread switch (ADR 0021) |
 | `nkern/aarch64/vectors.S` | 2.2, 2.4, 2.7 | Exception vectors (ADR 0017), interrupt entry (ADR 0019) |
-| `common/aarch64/atomics.cpp` | 1.5a, 2.1, 3.2, 3.4 | Atomic and bit functions |
+| `common/aarch64/atomics.cpp` | 1.5a, 2.1, 3.2, 3.4, 3.4b | Atomic and bit functions |
+| `../../kerneltest/e32test/nkernsa/aarch64/aarch64utils.cpp` | 3.4b | What the nanokernel tests need from the processor |

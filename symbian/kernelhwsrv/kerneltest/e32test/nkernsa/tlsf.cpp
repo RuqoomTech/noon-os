@@ -79,22 +79,22 @@ STlsfAllocator* STlsfAllocator::Create(void* aBase, TUint32 aTotalSize)
 
 void STlsfAllocator::Init(TUint32 total_size)
 	{
-	TUint32 a;
-	imin_size = 16;
-	il2min = 4;
+	TLinAddr a;	// NOON: was TUint32
+	imin_size = sizeof(SFreeBlock);	// NOON: was 16, its size with 32-bit pointers
+	il2min = __e32_find_ms1_32(imin_size);	// NOON: was 4
 	insl = 16;
 	il2nsl = 4;
 	itotal_size = total_size;
 	infl = __e32_find_ms1_32(total_size) - il2min + 1;
 	iflb = 0;
-	a = (TUint32)&islb[infl];
+	a = (TLinAddr)&islb[infl];	// NOON: was TUint32
 	a = (a+63)&~63;
 	isll = (SFreeBlock**)a;
 	a += insl * infl * sizeof(TUint32*);
 	iff = (SBlock*)a;
-	a -= (TUint32)this;
-	memset(islb, 0, total_size - sizeof(STlsfAllocator) + sizeof(TUint32));
-	iff->size = (total_size - a) | BLOCK_STATUS_FINAL;
+	a -= (TLinAddr)this;	// NOON: was TUint32
+	memset(islb, 0, total_size - _FOFF(STlsfAllocator, islb));	// NOON: the same sum on 32-bit
+	iff->size = (total_size - (TUint32)a) | BLOCK_STATUS_FINAL;	// NOON: was a
 	iff->predecessor = 0;
 	Free(iff+1);
 	}
@@ -163,13 +163,13 @@ SFreeBlock* STlsfAllocator::FindFree(TUint32 size)
 	if (act_sz > size)
 		{
 		// free the extra
-		SBlock* nfb = (SBlock*)((TUint32)b + size);
+		SBlock* nfb = (SBlock*)((TLinAddr)b + size);	// NOON: was TUint32
 		nfb->size = (act_sz - size) | (b->b.size & BLOCK_STATUS_FINAL);
 		nfb->predecessor = &b->b;
 		if (!(b->b.size & BLOCK_STATUS_FINAL))
 			{
 			// if this isn't final SBlock, update predecessor of following SBlock
-			SBlock* nb = (SBlock*)((TUint32)b + act_sz);
+			SBlock* nb = (SBlock*)((TLinAddr)b + act_sz);	// NOON: was TUint32
 			nb->predecessor = nfb;
 			}
 		InsertFree((SFreeBlock*)nfb);
@@ -229,7 +229,7 @@ TAny* STlsfAllocator::Alloc(TUint32 size)
 	SFreeBlock* b;
 	TUint32 msm = imin_size - 1;
 
-	size = (size + sizeof(SBlock) + msm) &~ msm;
+	size = (size + (TUint32)sizeof(SBlock) + msm) &~ msm;	// NOON: added (TUint32)
 
 	b = FindFree(size);
 	if (b)
@@ -248,7 +248,7 @@ void STlsfAllocator::Free(TAny* cell)
 	if (!(b->size & BLOCK_STATUS_FINAL))
 		{
 		// not last SBlock
-		SBlock* nb = (SBlock*)((TUint32)b + size);
+		SBlock* nb = (SBlock*)((TLinAddr)b + size);	// NOON: was TUint32
 		TUint32 nbs = nb->size;
 		if (nbs & BLOCK_STATUS_FREE)
 			{
@@ -258,7 +258,7 @@ void STlsfAllocator::Free(TAny* cell)
 			size = b->size & BLOCK_SIZE_MASK;
 			if (!(nbs & BLOCK_STATUS_FINAL))
 				{
-				nb = (SBlock*)((TUint32)b + size);
+				nb = (SBlock*)((TLinAddr)b + size);	// NOON: was TUint32
 				nb->predecessor = b;
 				}
 			}
@@ -274,7 +274,7 @@ void STlsfAllocator::Free(TAny* cell)
 		if (!(psz & BLOCK_STATUS_FINAL))
 			{
 			// need to adjust prev pointer of following SBlock
-			SBlock* nb = (SBlock*)((TUint32)b + psz);
+			SBlock* nb = (SBlock*)((TLinAddr)b + psz);	// NOON: was TUint32
 			nb->predecessor = b;
 			}
 		}
@@ -299,10 +299,10 @@ TAny* STlsfAllocator::ReAlloc(TAny* cell, TUint32 newsize)
 	b = ((SBlock*)cell) - 1;
 	size = b->size & BLOCK_SIZE_MASK;
 	msm = imin_size - 1;
-	newsize = (newsize + sizeof(SBlock) + msm) &~ msm;
+	newsize = (newsize + (TUint32)sizeof(SBlock) + msm) &~ msm;	// NOON: added (TUint32)
 	if (newsize > size)
 		{
-		nb = (SBlock*)((TUint32)b + size);
+		nb = (SBlock*)((TLinAddr)b + size);	// NOON: was TUint32
 		if (nb->size & BLOCK_STATUS_FREE)
 			{
 			// following SBlock is free
@@ -316,7 +316,7 @@ TAny* STlsfAllocator::ReAlloc(TAny* cell, TUint32 newsize)
 				size = b->size & BLOCK_SIZE_MASK;
 				if (!(nbs & BLOCK_STATUS_FINAL))
 					{
-					SBlock* nnb = (SBlock*)((TUint32)b + size);
+					SBlock* nnb = (SBlock*)((TLinAddr)b + size);	// NOON: was TUint32
 					nnb->predecessor = b;
 					}
 				}
@@ -328,13 +328,13 @@ TAny* STlsfAllocator::ReAlloc(TAny* cell, TUint32 newsize)
 		{
 		// shrinking - split SBlock
 		TUint32 final = b->size & BLOCK_STATUS_FINAL;
-		SBlock* nfb = (SBlock*)((TUint32)b + newsize);
+		SBlock* nfb = (SBlock*)((TLinAddr)b + newsize);	// NOON: was TUint32
 		nfb->size = (size - newsize) | final;
 		nfb->predecessor = b;
 		if (!final)
 			{
 			// if this isn't final SBlock, update predecessor of following SBlock
-			nb = (SBlock*)((TUint32)b + size);
+			nb = (SBlock*)((TLinAddr)b + size);	// NOON: was TUint32
 			nb->predecessor = nfb;
 			}
 		b->size = newsize;	// original SBlock can't be final
@@ -354,7 +354,7 @@ TAny* STlsfAllocator::ReAlloc(TAny* cell, TUint32 newsize)
 
 TUint32 STlsfAllocator::ConsistencyCheck()
 	{
-	TUint32 a;
+	TLinAddr a;	// NOON: was TUint32
 	TUint32 szs = 0;
 	TUint32 size;
 	TUint32 total_block_size = 0;
@@ -369,17 +369,17 @@ TUint32 STlsfAllocator::ConsistencyCheck()
 	TUint32 total_user_size;
 
 	memset(slb, 0, sizeof(slb));
-	__NK_ASSERT_ALWAYS(imin_size == 16);
+	__NK_ASSERT_ALWAYS(imin_size == sizeof(SFreeBlock));	// NOON: was 16
 	__NK_ASSERT_ALWAYS(insl == 16);
-	__NK_ASSERT_ALWAYS(il2min == 4);
+	__NK_ASSERT_ALWAYS(imin_size == 1u << il2min);	// NOON: was il2min == 4
 	__NK_ASSERT_ALWAYS(il2nsl == 4);
 	__NK_ASSERT_ALWAYS(infl == __e32_find_ms1_32(itotal_size) - il2min + 1);
-	a = (TUint32)&islb[infl];
+	a = (TLinAddr)&islb[infl];	// NOON: was TUint32
 	a = (a+63)&~63;
 	__NK_ASSERT_ALWAYS(isll == (SFreeBlock**)a);
 	a += insl * infl * sizeof(TUint32*);
 	__NK_ASSERT_ALWAYS(iff == (SBlock*)a);
-	total_user_size = itotal_size - (a - (TUint32)this);
+	total_user_size = itotal_size - (TUint32)(a - (TLinAddr)this);	// NOON: was TUint32
 
 	do	{
 		szs = b->size;
@@ -391,9 +391,9 @@ TUint32 STlsfAllocator::ConsistencyCheck()
 		total_block_size += size;
 		++block_count;
 		pb = b;
-		b = (SBlock*)((TUint32)b + size);
+		b = (SBlock*)((TLinAddr)b + size);	// NOON: was TUint32
 		} while(!(szs & BLOCK_STATUS_FINAL));
-	__NK_ASSERT_ALWAYS((TUint32)b == (TUint32)this + itotal_size);
+	__NK_ASSERT_ALWAYS((TLinAddr)b == (TLinAddr)this + itotal_size);	// NOON: was TUint32
 	__NK_ASSERT_ALWAYS(total_block_size == total_user_size);
 
 	b = iff;
@@ -433,7 +433,7 @@ TUint32 STlsfAllocator::ConsistencyCheck()
 			__NK_ASSERT_ALWAYS(lh_found);
 			total_free += size;
 			}
-		b = (SBlock*)((TUint32)b + size);
+		b = (SBlock*)((TLinAddr)b + size);	// NOON: was TUint32
 		} while(!(szs & BLOCK_STATUS_FINAL));
 
 	__NK_ASSERT_ALWAYS(flb == iflb);
@@ -452,6 +452,7 @@ TUint32 STlsfAllocator::ConsistencyCheck()
 	return total_free;
 	}
 
+#ifndef __CPU_AARCH64	// NOON: there is no ROM header yet
 #define __E32CMN_H__
 
 #undef EXPORT_C
@@ -469,10 +470,20 @@ class TDesC;
 
 #include <e32rom.h>
 #include "kernboot.h"
+#endif	// NOON: __CPU_AARCH64
 
 extern "C" {
+#ifdef __CPU_AARCH64	// NOON: the board gives the heap, until there is a ROM header
+extern TLinAddr __heap_base();	// NOON:
+extern TInt __heap_size();	// NOON:
+#endif	// NOON:
+
 void SetupMemoryAllocator()
 	{
+#ifdef __CPU_AARCH64	// NOON:
+	TLinAddr heapbase = __heap_base();	// NOON:
+	TInt heapsize = __heap_size();	// NOON:
+#else	// NOON:
 	const SSuperPageBase& sp = *(const SSuperPageBase*)SuperPageAddress;
 	const TRomHeader& romHdr = *(const TRomHeader*)RomHeaderAddress;
 	const TRomEntry* primaryEntry = (const TRomEntry*)sp.iPrimaryEntry;
@@ -480,6 +491,7 @@ void SetupMemoryAllocator()
 	TLinAddr stack = romHdr.iKernDataAddress + round_to_page(romHdr.iTotalSvDataSize);
 	TLinAddr heapbase = stack + round_to_page(primaryImageHeader->iStackSize);
 	TLinAddr heapsize = sp.iInitialHeapSize;
+#endif	// NOON:
 
 	KPrintf("Heap base %08x size %08x", heapbase, heapsize);
 	TheAllocator = STlsfAllocator::Create((TAny*)heapbase, heapsize);
@@ -507,7 +519,7 @@ void free(TAny* aCell)
 		{
 		SBlock* b = (SBlock*)aCell;
 		TUint32 size = b[-1].size & BLOCK_SIZE_MASK;
-		memset(aCell, 0xde, size - sizeof(SBlock));
+		memset(aCell, 0xde, size - (TUint32)sizeof(SBlock));	// NOON: added (TUint32)
 		}
 #endif
 	NKern::FMWait(&AllocMutex);
@@ -524,3 +536,36 @@ TAny* realloc(TAny* aCell, TUint32 aSize)
 	}
 }
 
+// NOON: from here to the end of the file. The other tests hardly use the heap, so a mistake in it
+// would show up late. Call this before any other thread uses the heap.
+void TestMemoryAllocator()
+	{
+	TEST_PRINT("Testing Memory Allocator...");
+	TUint8* cells[32];
+	TUint32 sizes[32];
+	TUint32 seed[2] = {1, 0};
+	TInt i;
+	memset(cells, 0, sizeof(cells));
+	TUint32 free_before = TheAllocator->ConsistencyCheck();
+	for (i=0; i<2000+32; ++i)
+		{
+		TUint32 n = (i<2000) ? (random(seed) & 31) : (TUint32)(i-2000);	// at the end, free them all
+		if (cells[n])
+			{
+			TUint32 good = 0;
+			while (good<sizes[n] && cells[n][good]==n)
+				++good;
+			TEST_RESULT2(good==sizes[n], "Cell of %d bytes changed at %d", sizes[n], good);
+			free(cells[n]);
+			cells[n] = 0;
+			}
+		else if (i<2000)
+			{
+			sizes[n] = (random(seed) & 2047) >> (random(seed) & 7);	// small ones more often
+			cells[n] = (TUint8*)malloc(sizes[n]);
+			memset(cells[n], n, sizes[n]);
+			}
+		TheAllocator->ConsistencyCheck();	// stops at a mistake
+		}
+	TEST_RESULT(TheAllocator->ConsistencyCheck()==free_before, "Free space lost");
+	}
