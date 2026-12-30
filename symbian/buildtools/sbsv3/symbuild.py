@@ -723,6 +723,8 @@ NO_EFFECT_KEYWORDS = {
     "NOEXPORTLIBRARY",  # no library to link with is made here in any case
     "NOSTRICTDEF",  # the .def file may list functions that are gone
     "EPOCALLOWDLLDATA",  # a DLL may have data of its own; the ROM builder allows it
+    "UNPAGED",  # keep the program in memory; there is no demand paging yet (Phase 4)
+    "UNPAGEDCODE", "UNPAGEDDATA", "PAGED", "PAGEDCODE", "PAGEDDATA",
 }
 # The same, with values: where Symbian's build put a copy of the program for its own ROMs.
 NO_EFFECT_WITH_VALUES = {"ROMTARGET", "RAMTARGET"}
@@ -731,6 +733,8 @@ IMAGE_KEYWORDS = {"UID", "VENDORID", "SECUREID", "CAPABILITY", "EPOCSTACKSIZE", 
                   "DEFFILE", "LINKAS"}
 # START blocks for another compiler or system, skipped whole.
 OTHER_COMPILER_BLOCKS = {"ARMCC", "WINS"}
+# Compilers whose OPTION lines are skipped.
+OTHER_COMPILERS = {"ARMCC", "ARMASM", "GCC", "GCCE", "CW", "MSVC"}
 
 
 def read_mmp_exact(
@@ -777,6 +781,8 @@ def read_mmp_exact(
             for value in values:
                 add(mmp.macros, value)
         elif keyword in ("OPTION", "LINKEROPTION"):
+            if values[0].upper() in OTHER_COMPILERS:
+                continue
             if values[0].upper() != "CLANG" or len(values) < 2:
                 raise line.error(f"{keyword} needs CLANG and an option: {line.text}")
             (mmp.options if keyword == "OPTION" else mmp.linker_options).extend(values[1:])

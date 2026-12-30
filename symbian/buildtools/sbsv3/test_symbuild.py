@@ -120,7 +120,8 @@ class ExactTest(unittest.TestCase):
     def test_options(self) -> None:
         mmp = self.read(self.HEAD + "option clang -a -b\nLINKEROPTION CLANG --c\nOPTION CLANG -d\n")
         self.assertEqual((mmp.options, mmp.linker_options), (["-a", "-b", "-d"], ["--c"]))
-        self.fails(self.HEAD + "OPTION GCC -O3\n", "group/x.mmp:3: OPTION needs CLANG and an option: OPTION GCC -O3")
+        self.assertEqual(self.read(self.HEAD + "OPTION ARMCC --x\n").options, [])
+        self.fails(self.HEAD + "OPTION OTHER -O3\n", "group/x.mmp:3: OPTION needs CLANG and an option: OPTION OTHER -O3")
         self.fails(self.HEAD + "LINKEROPTION CLANG\n", "LINKEROPTION needs CLANG and an option")
 
     def test_one_branch_is_taken(self) -> None:
