@@ -18,7 +18,8 @@ Drive C: is a FAT disk in memory; 63 of Symbian's tests of the file server pass 
 A leave is a C++ exception, as in Symbian on ARM.
 With an image on QEMU's command line, C: is a virtual disk whose files stay after a restart
 (`run.py disk`).
-Next: task 4.13, a screen, and then straight on.
+QEMU also has a screen, a keyboard and a pointer (`run.py screen`, `run.py input`).
+Next: task 4.15, the text window server, and then straight on.
 
 ## Phase 4 tasks
 
@@ -37,6 +38,9 @@ Next: task 4.13, a screen, and then straight on.
 | 4.10 | The FAT file system | Done | `efat32.fsy`; `run.py f32test`: 63 tests |
 | 4.11 | QEMU's virtual disk | Done | [ADR 0041](decisions/0041-virtual-disk.md); `run.py disk` |
 | 4.12 | The disk of the build | Done | `mkdisk.py`, FAT32 with long names |
+| 4.13 | A screen | Done | [ADR 0042](decisions/0042-screen-and-input.md); `run.py screen` |
+| 4.14 | A keyboard | Done | `run.py input` |
+| 4.16 | The pointer | Done | `run.py input` |
 
 ## Phase 3 gate review
 

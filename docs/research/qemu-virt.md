@@ -113,6 +113,36 @@ Registers, 32 bits each, from source 12, section 4.2.2:
 
 Version is 1, an older form, unless QEMU gets `-global virtio-mmio.force-legacy=false`.
 
+Keyboard and pointer (kind 18), source 12, section 5.8. The driver keeps empty buffers of 8 bytes in
+queue 0, and the device fills one for each event: kind (16 bits), code (16 bits), value (32 bits),
+with the numbers of Linux (source 13). The settings are a question and its answer:
+
+| Offset | Meaning |
+| --- | --- |
+| 0, 1 | The question: `0x11`, which codes of a kind of event; `0x12`, the range of an axis |
+| 2 | How many bytes the answer has; 0 means no |
+| 8 | The answer; for an axis the smallest and the largest value, 32 bits each |
+
+QEMU's tablet answers for kind 3, positions, and its keyboard does not. Its positions go from 0 to
+32767.
+
+## Screen
+
+`-device ramfb` adds the file `etc/ramfb` to the firmware configuration. Writing it tells QEMU where
+the picture is (source 14). It has 28 bytes, each number with its high byte first: address (64
+bits), format, flags, width, height, bytes per line (32 bits each). QEMU ignores a request it does
+not like, without a word.
+
+| Value | Meaning | Source |
+| --- | --- | --- |
+| `0x34325258`, "XR24" | 32 bits per pixel; in memory blue, green, red, unused | source 15 |
+| 16 x 16 to 16000 x 12000 | The sizes that QEMU takes | source 14 |
+
+A file is written by a request in memory (source 11, "Guest-side DMA Interface"): control, length
+(32 bits) and address (64 bits), high byte first. Control has the file's number in its high half and
+bit 3, select, and bit 4, write. Writing the request's own address to offset 16 of the registers
+starts it. Control is 0 when it is done; bit 0 means it failed.
+
 ## Power off
 
 PSCI `SYSTEM_OFF`: function `0x84000008` in `x0`, does not return ([3], sections 5.1.9
@@ -216,3 +246,9 @@ C:\msys64\ucrt64\bin\dtc.exe -q -I dtb -O dts -o virt.dts virt.dtb
 11. QEMU, `docs/specs/fw_cfg.rst`: <https://www.qemu.org/docs/master/specs/fw_cfg.html>
 12. OASIS, Virtual I/O Device (VIRTIO) Version 1.2:
     <https://docs.oasis-open.org/virtio/virtio/v1.2/csd01/virtio-v1.2-csd01.html>
+13. Linux, `include/uapi/linux/input-event-codes.h`:
+    <https://github.com/torvalds/linux/blob/master/include/uapi/linux/input-event-codes.h>
+14. QEMU 11.1, `hw/display/ramfb.c` and `include/hw/display/bochs-vbe.h`:
+    <https://gitlab.com/qemu-project/qemu/-/blob/v11.1.0/hw/display/ramfb.c>
+15. Linux, `include/uapi/drm/drm_fourcc.h`:
+    <https://github.com/torvalds/linux/blob/master/include/uapi/drm/drm_fourcc.h>

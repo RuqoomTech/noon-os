@@ -1,0 +1,24 @@
+// The pointer of the virt board: exyin.dll. It is made after Symbian's
+// symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/exxytemplate.mmp.
+
+#include <variant.mmh>
+#include "kernel/kern_ext.mmh"
+
+target			VariantTarget(xyin,dll)
+targettype		kext
+linkas			exyin.dll
+
+sourcepath		.
+source			xyin.cpp
+sourcepath		..
+source			virtioinput.cpp virtio.cpp devicememory.cpp
+
+userinclude		..
+
+library			VariantTarget(ecust,lib)
+
+epocallowdlldata
+
+uid				0x1000008d 0x100039ea
+vendorid		0x70000001
+capability		all

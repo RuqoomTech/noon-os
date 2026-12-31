@@ -2,6 +2,20 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Tasks 4.13, 4.14 and 4.16, a screen, a keyboard and a pointer
+  ([ADR 0042](../decisions/0042-screen-and-input.md)).
+  - `_virt_lcd.dll`: 720 x 1600 with 32 bits for each pixel, shown by QEMU's `ramfb`.
+  - `_virt_keyb.dll` and `_virt_xyin.dll`: QEMU's virtio keyboard and tablet, as Symbian's keys and
+    touches. `ekdata.dll` is Symbian's own table of letters, unchanged.
+  - `run.py` can now type, touch and take pictures, over QEMU's QMP.
+  - The kernel gives keys and touches only to the program that says it is the window server; our
+    check says so for the moment.
+  - The build tool also looks in Symbian's board template, for the table of letters.
+  - Changed in ours: the build tool's test lists the six new targets.
+  - Check, in both builds: `run.py screen`, where all 1,152,000 pixels are right, and
+    `run.py input`, 214 keys and touches in the right order. `disk` and `f32test` in both builds and
+    `e32test` in release still pass.
+  - Next: task 4.15, the text window server.
 - 2026-12-31 — Tasks 4.11 and 4.12, QEMU's virtual disk ([ADR 0041](../decisions/0041-virtual-disk.md)).
   - `virtio.cpp` finds and starts QEMU's virtio devices; `medvirtio.pdd` is the disk's driver. With a
     disk on QEMU's command line it is drive C:, without one C: is the disk in memory as before.

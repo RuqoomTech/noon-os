@@ -4,6 +4,7 @@
 #include "virtio.h"
 
 #include <kern_priv.h>
+#include <platform.h>
 
 namespace {
 
@@ -62,22 +63,6 @@ void Barrier() {
 
 namespace virt {
 
-TInt VirtioMemory::Create(TInt size) {
-    size = Kern::RoundToPageSize(size);
-    TPhysAddr physical;
-    TInt r = Epoc::AllocPhysicalRam(size, physical);
-    if (r != KErrNone) {
-        return r;
-    }
-    r = DPlatChunkHw::New(chunk_, physical, size, EMapAttrSupRw | EMapAttrCachedMax);
-    if (r != KErrNone) {
-        Epoc::FreePhysicalRam(physical, size);
-        return r;
-    }
-    memclr(Address(), size);
-    return KErrNone;
-}
-
 void VirtioQueue::Offer(TInt first) {
     available_[2 + offered_ % kSize] = static_cast<TUint16>(first);
     Barrier();
@@ -105,8 +90,7 @@ void VirtioDevice::AddStatus(TUint32 bit) {
     Register(kStatus) = Register(kStatus) | bit;
 }
 
-// Sections 3.1.1 and 4.2.3.1.
-TInt VirtioDevice::Find(TUint kind, TInt which, TUint32 wanted) {
+TInt VirtioDevice::Find(TUint kind, TInt which) {
     DPlatChunkHw* chunk = nullptr;
     TInt r = DPlatChunkHw::New(chunk, kPlaces, kPlaceSize * kPlaceCount, EMapAttrSupRw | EMapAttrFullyBlocking);
     if (r != KErrNone) {
@@ -125,7 +109,11 @@ TInt VirtioDevice::Find(TUint kind, TInt which, TUint32 wanted) {
         return KErrNotFound;
     }
     interrupt_ = kFirstInterrupt + place;
+    return KErrNone;
+}
 
+// Sections 3.1.1 and 4.2.3.1.
+TInt VirtioDevice::Begin(TUint32 wanted) {
     Register(kStatus) = 0;                      // reset
     AddStatus(kAcknowledge);
     AddStatus(kDriver);
@@ -145,7 +133,7 @@ TInt VirtioDevice::CreateQueue(TInt number, VirtioQueue& queue) {
     if (Register(kQueueSizeMax) < static_cast<TUint32>(VirtioQueue::kSize)) {
         return KErrNotSupported;
     }
-    const TInt r = queue.memory_.Create(kQueueMemory);
+    const TInt r = queue.memory_.Create(kQueueMemory, kDeviceMemoryAttributes);
     if (r != KErrNone) {
         return r;
     }

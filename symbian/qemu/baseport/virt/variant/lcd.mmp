@@ -1,0 +1,22 @@
+// The screen of the virt board, QEMU's ramfb: elcd.dll. It is made after Symbian's
+// symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/exlcdtemplate.mmp.
+
+#include <variant.mmh>
+#include "kernel/kern_ext.mmh"
+
+target			VariantTarget(lcd,dll)
+targettype		kext
+linkas			elcd.dll
+
+sourcepath		.
+source			lcd.cpp
+sourcepath		..
+source			devicememory.cpp fwcfg.cpp
+
+userinclude		..
+
+epocallowdlldata
+
+uid				0x1000008d 0x100039e8
+vendorid		0x70000001
+capability		all

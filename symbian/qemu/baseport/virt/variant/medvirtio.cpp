@@ -49,19 +49,22 @@ private:
 
     virt::VirtioDevice device_;
     virt::VirtioQueue queue_;
-    virt::VirtioMemory memory_;
+    virt::DeviceMemory memory_;
     TInt64 size_ = 0;
     TDfc done_{&Done, this};
     NFastSemaphore wait_;
 };
 
 TInt Disk::Create() {
-    TInt r = device_.Find(virt::kVirtioDisk, 0, kFeatureReadOnly | kFeatureFlush);
+    TInt r = device_.Find(virt::kVirtioDisk, 0);
+    if (r == KErrNone) {
+        r = device_.Begin(kFeatureReadOnly | kFeatureFlush);
+    }
     if (r == KErrNone) {
         r = device_.CreateQueue(0, queue_);
     }
     if (r == KErrNone) {
-        r = memory_.Create(kBufferSize + kSector);
+        r = memory_.Create(kBufferSize + kSector, virt::kDeviceMemoryAttributes);
     }
     if (r == KErrNone) {
         size_ = MAKE_TINT64(device_.Config32(kConfigCapacity + 4), device_.Config32(kConfigCapacity)) << kSectorShift;

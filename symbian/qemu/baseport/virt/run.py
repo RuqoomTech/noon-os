@@ -13,6 +13,8 @@ Usage, from anywhere:
     py -3 symbian/qemu/baseport/virt/run.py f32test          # Symbian's own tests of the file server and FAT
     py -3 symbian/qemu/baseport/virt/run.py f32test --disk   # the same on QEMU's virtual disk
     py -3 symbian/qemu/baseport/virt/run.py disk             # files on the virtual disk stay after a restart
+    py -3 symbian/qemu/baseport/virt/run.py screen           # a program draws, and QEMU's picture is compared
+    py -3 symbian/qemu/baseport/virt/run.py input            # keys and touches arrive
 The nanokernel alone:
     py -3 symbian/qemu/baseport/virt/run.py                  # the demo: two threads take turns
     py -3 symbian/qemu/baseport/virt/run.py --debug          # its debug build
@@ -94,7 +96,8 @@ KERNEL_CASES = [
 
 # Programs that are a ROM, which rom/<name>.oby describes.
 ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest", "e32test": "e32test",
-        "e32ram": "e32ram", "f32test": "f32test", "disk": "f32test"}
+        "e32ram": "e32ram", "f32test": "f32test", "disk": "f32test",
+        "screen": "f32test", "input": "f32test"}
 TEST_LISTS = {"e32test": "e32test.iby", "e32ram": "e32test.iby", "f32test": "f32test.oby"}  # the tests in a ROM
 IDLE = "Null calling Idle()"  # the kernel's last step, in the debug build
 HELLO = "Hello from user mode"  # from user/hello.cpp, the first process
@@ -151,6 +154,72 @@ def run_qemu(elf: Path, timeout: float, case: int | None = None, more: list[str]
             if qemu_process.poll() is None:
                 qemu_process.kill()
     return printed(), problem
+
+
+class Machine:
+    """A machine that this script types on and looks at, over QEMU's QMP. Use it in a "with"."""
+
+    def __init__(self, elf: Path, more: list[str], name: str) -> None:
+        self.elf = elf
+        self.log = elf.with_suffix(f".{name}.log")
+        self.log.unlink(missing_ok=True)
+        self.command = [
+            str(generate.find_tools(["qemu-system-aarch64"])["qemu-system-aarch64"]), *QEMU_ARGS, *MODERN,
+            "-device", "ramfb", "-device", "virtio-keyboard-device", "-device", "virtio-tablet-device", *more,
+            "-display", "none", "-qmp", "stdio", "-nic", "none", "-no-reboot",
+            "-serial", f"file:{self.log.name}", "-kernel", elf.name,
+        ]  # fmt: skip
+
+    def __enter__(self) -> Machine:
+        self.process = subprocess.Popen(self.command, cwd=self.elf.parent, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        text=True, encoding="utf-8")
+        self.process.stdout.readline()          # QEMU's greeting
+        self.do("qmp_capabilities")
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        if self.process.poll() is None:
+            self.process.kill()
+        self.process.communicate()
+
+    def do(self, command: str, **arguments: object) -> None:
+        self.process.stdin.write(json.dumps({"execute": command, "arguments": arguments}) + "\n")
+        self.process.stdin.flush()
+        while line := self.process.stdout.readline():
+            answer = json.loads(line)
+            if "error" in answer:
+                raise RuntimeError(f"QEMU: {answer['error']['desc']}")
+            if "return" in answer:
+                return
+        raise RuntimeError("QEMU ended")
+
+    def printed(self) -> str:
+        return self.log.read_text(encoding="utf-8", errors="replace") if self.log.is_file() else ""
+
+    def wait_for(self, text: str, timeout: float) -> bool:
+        end = time.monotonic() + timeout
+        while text not in self.printed():
+            if time.monotonic() > end or self.process.poll() is not None:
+                return text in self.printed()
+            time.sleep(0.05)
+        return True
+
+    def send(self, *events: dict[str, object]) -> None:
+        self.do("input-send-event", events=list(events))
+
+    def key(self, name: str) -> None:
+        """Presses a key and lets it go. The names are those of QEMU's QKeyCode."""
+        for down in (True, False):
+            self.send({"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": name}}})
+
+    def picture(self, image: Path) -> tuple[int, int, bytes]:
+        """The screen: width, height, and red, green and blue of each pixel."""
+        self.do("screendump", filename=image.name)
+        head, size, _, pixels = image.read_bytes().split(b"\n", 3)
+        width, height = map(int, size.split())
+        if head != b"P6" or len(pixels) != width * height * 3:
+            raise RuntimeError("QEMU wrote no picture")
+        return width, height, pixels
 
 
 # --- Exceptions ----------------------------------------------------------------------
@@ -257,6 +326,57 @@ def run_disk(elf: Path, timeout: float, show_all: bool) -> int:
             return 1
     image.unlink()
     return 0
+
+
+def run_screen(elf: Path, timeout: float) -> str | None:
+    """What is wrong with the picture that user/t_screen.cpp draws, if anything."""
+    width, height = 720, 1600
+    expected = bytes(value for y in range(height) for x in range(width)
+                     for value in (x & 0xFF, y & 0xFF, (x >> 8) << 4 | y >> 8))
+    image = elf.with_name("screen.ppm")
+    with Machine(elf, ["-fw_cfg", "name=opt/noon/test,string=t_screen"], "screen") as machine:
+        if not machine.wait_for("Ready", timeout):
+            return "the program did not draw"
+        got = machine.picture(image)
+    image.unlink()
+    if got[:2] != (width, height):
+        return f"the picture has {got[0]} x {got[1]} pixels"
+    wrong = sum(got[2][i:i + 3] != expected[i:i + 3] for i in range(0, len(expected), 3)) if got[2] != expected else 0
+    return f"{wrong} pixels are wrong" if wrong else None
+
+
+def run_input(elf: Path, timeout: float) -> str | None:
+    """Sends keys and touches, and compares what user/t_input.cpp prints."""
+    def at(x: int, y: int) -> list[dict[str, object]]:  # QEMU's positions go from 0 to 32767
+        return [{"type": "abs", "data": {"axis": axis, "value": value}} for axis, value in (("x", x), ("y", y))]
+
+    def button(down: bool) -> dict[str, object]:
+        return {"type": "btn", "data": {"down": down, "button": "left"}}
+
+    with Machine(elf, ["-fw_cfg", "name=opt/noon/test,string=t_input"], "input") as machine:
+        if not machine.wait_for("Ready", timeout):
+            return "the program did not start"
+        for key in ("a", "7", "ret", "shift", "f1"):
+            machine.key(key)
+        machine.send(*at(100, 100))             # nobody touches the screen yet
+        machine.send(*at(0, 0), button(True))
+        machine.send(*at(32767, 32767))
+        machine.send(*at(16384, 16384))
+        machine.send(button(False))
+        for _ in range(100):                    # more than the driver has room for at once
+            machine.key("b")
+        machine.key("esc")
+        machine.wait_for("Program t_input", timeout)
+        lines = [line.strip() for line in machine.printed().partition("Ready")[2].splitlines()]
+    keys = [ord("A"), ord("7"), 0x03, 0x12, 0x60]       # e32keys.h
+    expected = [f"Key {key} {way}" for key in keys for way in ("down", "up")]
+    expected += ["Touch at 0, 0", "Move to 719, 1599", "Move to 359, 799", "Up at 359, 799"]
+    expected += [f"Key {key} {way}" for key in [ord("B")] * 100 + [4] for way in ("down", "up")]
+    got = [line for line in lines if re.match(r"Key|Touch|Move|Up", line)]
+    if got != expected:
+        place = next((i for i, pair in enumerate(zip(got, expected)) if pair[0] != pair[1]), min(len(got), len(expected)))
+        return f"event {place + 1} of {len(expected)} is {(got[place:] or ['missing'])[0]!r}, not {(expected[place:] or ['none'])[0]!r}"
+    return None if re.search(r"^Program t_input: it ended well", "\n".join(lines), re.M) else "it did not end well"
 
 
 def run_tests(elf: Path, timeout: float, only: list[str], disk: bool = False) -> int:
@@ -432,6 +552,12 @@ def main() -> int:
             return 1 if run_crashes(elf, timeout, args.show) else 0
         if args.program in TEST_LISTS:
             return 1 if run_tests(elf, timeout, args.test, args.disk) else 0
+        if args.program in ("screen", "input"):
+            problem = (run_screen if args.program == "screen" else run_input)(elf, timeout)
+            print(f"FAIL: {problem}" if problem else "PASS")
+            if problem or args.show:
+                show(elf, elf.with_suffix(f".{args.program}.log").read_text(encoding="utf-8", errors="replace"))
+            return 1 if problem else 0
         if args.program == "disk":
             return 1 if run_disk(elf, timeout, args.show) else 0
         if args.program == "kernelcrash":

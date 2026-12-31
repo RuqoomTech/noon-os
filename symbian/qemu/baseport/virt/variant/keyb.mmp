@@ -1,0 +1,24 @@
+// The keyboard of the virt board: ekeyb.dll. It is made after Symbian's
+// symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/exkey_inttemplate.mmp.
+
+#include <variant.mmh>
+#include "kernel/kern_ext.mmh"
+
+target			VariantTarget(keyb,dll)
+targettype		kext
+linkas			ekeyb.dll
+
+sourcepath		.
+source			keyb.cpp
+sourcepath		..
+source			virtioinput.cpp virtio.cpp devicememory.cpp
+
+userinclude		..
+
+library			VariantTarget(ecust,lib)
+
+epocallowdlldata
+
+uid				0x100039cf 0x100000db
+vendorid		0x70000001
+capability		all

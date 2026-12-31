@@ -47,7 +47,8 @@ KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's he
 # Other folders whose files a board's bld.inf may name.
 MORE_FOLDERS = ("symbian/kernelhwsrv/halservices/hal", "symbian/kernelhwsrv/userlibandfileserver",
                 "symbian/kernelhwsrv/kerneltest/e32test", "symbian/kernelhwsrv/kerneltest/e32utils/group",
-                "symbian/kernelhwsrv/kerneltest/e32utils/setcap", "symbian/kernelhwsrv/kerneltest/f32test")
+                "symbian/kernelhwsrv/kerneltest/e32utils/setcap", "symbian/kernelhwsrv/kerneltest/f32test",
+                "symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/specific")
 # The bld.inf files in them whose headers are exported too.
 MORE_EXPORTS = ("symbian/kernelhwsrv/halservices/hal/bld.inf",
                 "symbian/kernelhwsrv/userlibandfileserver/domainmgr/group/bld.inf",

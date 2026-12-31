@@ -7,7 +7,8 @@
 #define NOON_VIRT_VIRTIO_H
 
 #include <assp.h>
-#include <platform.h>
+
+#include "devicememory.h"
 
 namespace virt {
 
@@ -30,18 +31,6 @@ struct VirtioUsed {
     TUint32 length;                             // how many bytes the device wrote
 };
 
-// Memory that a device can use: whole pages, one after the other, in the processor's cache. QEMU
-// keeps the cache and its devices in step ("dma-coherent" in the device tree).
-class VirtioMemory {
-public:
-    TInt Create(TInt size);
-    TUint8* Address(TInt offset = 0) const { return reinterpret_cast<TUint8*>(chunk_->LinearAddress()) + offset; }
-    TPhysAddr Physical(TInt offset = 0) const { return chunk_->PhysicalAddress() + static_cast<TUint>(offset); }
-
-private:
-    DPlatChunkHw* chunk_ = nullptr;
-};
-
 class VirtioQueue {
 public:
     static constexpr TInt kSize = 64;           // descriptors, a power of two
@@ -52,7 +41,7 @@ public:
 
 private:
     friend class VirtioDevice;
-    VirtioMemory memory_;
+    DeviceMemory memory_;
     VirtioDescriptor* descriptors_ = nullptr;
     volatile TUint16* available_ = nullptr;
     volatile TUint8* used_ = nullptr;
@@ -62,9 +51,11 @@ private:
 
 class VirtioDevice {
 public:
-    // Looks for a device of this kind, the first with 0, and accepts those of the wanted features
-    // that it has. KErrNotFound: QEMU was started without it.
-    TInt Find(TUint kind, TInt which, TUint32 wanted);
+    // Looks for a device of this kind, the first with 0, without disturbing it. Its settings can be
+    // read from here. KErrNotFound: QEMU was started without it.
+    TInt Find(TUint kind, TInt which);
+    // Resets the device, and accepts those of the wanted features that it has.
+    TInt Begin(TUint32 wanted);
     TBool Has(TUint32 feature) const { return (features_ & feature) != 0; }
 
     TInt CreateQueue(TInt number, VirtioQueue& queue);
