@@ -1,0 +1,43 @@
+<!--
+#
+# Copyright (c) 2010 Nokia Corporation and/or its subsidiary(-ies).
+# All rights reserved.
+# This component and the accompanying materials are made available
+# under the terms of "Eclipse Public License v1.0"
+# which accompanies this distribution, and is available
+# at the URL "http://www.eclipse.org/legal/epl-v10.html".
+#
+# Initial Contributors:
+# Nokia Corporation - initial contribution.
+#
+# Contributors:
+#
+# Description:
+#
+-->
+
+<project name="javastorageunittests" basedir="." default="deploy">
+
+  <import file="../../../../../build/utilities.xml"/>
+  <property file="../../../../../build/unittest.properties"/>
+
+  <property name="java.src.paths" value="../javasrc"/>
+  <property name="java.bin.root" value="${env.JAVA_BIN_ROOT}"/>
+
+  <target name="run" depends="deploy">
+      <echo>Running TestStorageAttribute</echo>
+      <exec executable="${java.bin.root}/bin/javaunittester">
+          <arg line="-mainclass=com.nokia.mj.impl.storage.TestStorageAttribute"/>
+      </exec>
+
+      <echo>Running TestStorageAttribute</echo>
+      <exec executable="${java.bin.root}/bin/javaunittester">
+          <arg line="-mainclass=com.nokia.mj.test.storage.TestStorageEntry"/>
+      </exec>
+  </target>
+  
+  <!-- NOTE: MISSING CASES from test run -->
+
+  <target name="main" depends="clean,run"/>
+
+</project>
