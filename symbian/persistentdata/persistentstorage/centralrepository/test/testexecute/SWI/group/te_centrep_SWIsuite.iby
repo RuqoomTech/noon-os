@@ -1,0 +1,190 @@
+/*
+* Copyright (c) 2009-2010 Nokia Corporation and/or its subsidiary(-ies).
+* All rights reserved.
+* This component and the accompanying materials are made available
+* under the terms of "Eclipse Public License v1.0"
+* which accompanies this distribution, and is available
+* at the URL "http://www.eclipse.org/legal/epl-v10.html".
+*
+* Initial Contributors:
+* Nokia Corporation - initial contribution.
+*
+* Contributors:
+*
+* Description:
+*
+*/
+#ifndef __TE_CENTREP_SWI_SUITE_IBY__
+#define __TE_CENTREP_SWI_SUITE_IBY__
+
+#include <testexecute.iby>
+#include <burtestserver.iby>
+#include <swicertstoredat.iby>
+#include <centrepswiteststub.iby>
+
+// centrep test dlls
+#include <centreptesthelper.iby>
+
+
+file=ABI_DIR\BUILD_DIR\te_centrep_swisuite.exe		System\bin\te_centrep_SWISuite.exe
+file=ABI_DIR\BUILD_DIR\t_deletedirallfiles.exe		System\bin\t_deletedirallfiles.exe
+file=ABI_DIR\BUILD_DIR\t_deletefileallfiles.exe		System\bin\t_deletefileallfiles.exe
+file=ABI_DIR\BUILD_DIR\t_killprocess.exe		System\bin\t_killprocess.exe
+
+
+data=DATAZ_\private\10202be9\51551552.cre PRIVATE\10202BE9\51551552.cre
+data=DATAZ_\private\10202be9\51551554.cre PRIVATE\10202BE9\51551554.cre
+data=DATAZ_\private\10202be9\5155155f.cre PRIVATE\10202BE9\5155155F.cre
+data=DATAZ_\private\10202be9\51551652.cre PRIVATE\10202BE9\51551652.cre
+
+#ifdef PDS_TEST_MULTIROFS
+data=DATAZ_\private\10202be9\51551552.cre PRIVATE\10202BE9\51551552.cre[01-00]
+data=DATAZ_\private\10202be9\51551554.cre PRIVATE\10202BE9\51551554.cre[01-00]
+data=DATAZ_\private\10202be9\5155155F.cre PRIVATE\10202BE9\5155155F.cre[01-00]
+data=DATAZ_\private\10202be9\51551652.cre PRIVATE\10202BE9\51551652.cre[01-00]
+#endif
+
+
+data=DATAZ_\tef_centralrepository\te_centrep_swisuite.script 		TEF_CentralRepository\te_centrep_SWISuite.script
+data=DATAZ_\tef_centralrepository\te_centrep_swisuite_sp_upgrade.script 	TEF_CentralRepository\te_centrep_swisuite_sp_upgrade.Script
+data=DATAZ_\tef_centralrepository\te_centrep_swisuite_pu_upgrade.script 	TEF_CentralRepository\te_centrep_swisuite_pu_upgrade.Script
+data=DATAZ_\tef_centralrepository\te_centrep_swisuite-pu-metadata.script 	TEF_CentralRepository\te_centrep_SWISuite-pu-metadata.Script
+data=DATAZ_\tef_centralrepository\te_centrep_swisuite-sp-metadata.script 	TEF_CentralRepository\te_centrep_SWISuite-sp-metadata.Script
+data=DATAZ_\tef_centralrepository\te_centrep_swisuite-punotify.script 	TEF_CentralRepository\te_centrep_SWISuite-PUnotify.Script
+data=DATAZ_\tef_centralrepository\te_centrep_swisuite-spnotify.script 	TEF_CentralRepository\te_centrep_SWISuite-SPnotify.Script
+data=DATAZ_\tef_centralrepository\te_centrep_swisuite_pu_cap.script 	TEF_CentralRepository\te_centrep_swisuite_pu_cap.Script
+data=DATAZ_\tef_centralrepository\te_centrep_swisuite_sp_cap.script 	TEF_CentralRepository\te_centrep_swisuite_sp_cap.Script
+data=DATAZ_\tef_centralrepository\te_centrep_swi_bur.script	 	TEF_CentralRepository\te_centrep_SWI_BUR.script
+data=DATAZ_\tef_centralrepository\te_centrep_swidefect.script 		TEF_CentralRepository\te_centrep_SWIdefect.script
+data=DATAZ_\tef_centralrepository\te_centrep_swisuite-app-sp.script 	TEF_CentralRepository\te_centrep_swisuite-app-sp.Script
+
+data=DATAZ_\tef_centralrepository\swi-pu-k1.ini 			TEF_CentralRepository\SWI-PU-K1.ini
+data=DATAZ_\tef_centralrepository\swi-pu-k2.ini 			TEF_CentralRepository\SWI-PU-K2.ini
+data=DATAZ_\tef_centralrepository\swi-pu-k3.ini 			TEF_CentralRepository\SWI-PU-K3.ini
+data=DATAZ_\tef_centralrepository\swi-pu-notify.ini 			TEF_CentralRepository\SWI-PU-notify.ini
+data=DATAZ_\tef_centralrepository\swi-sp-notify.ini 			TEF_CentralRepository\SWI-SP-notify.ini
+data=DATAZ_\tef_centralrepository\swi-sp-K1.ini 			TEF_CentralRepository\SWI-SP-K1.ini
+data=DATAZ_\tef_centralrepository\swi-sp-K2.ini 			TEF_CentralRepository\SWI-SP-K2.ini
+data=DATAZ_\tef_centralrepository\swi-sp-K3.ini 			TEF_CentralRepository\SWI-SP-K3.ini
+data=DATAZ_\tef_centralrepository\swi-sp-K6.ini 			TEF_CentralRepository\SWI-SP-K6.ini
+data=DATAZ_\tef_centralrepository\swi-pu-CAP-K4.ini 			TEF_CentralRepository\SWI-PU-CAP-K4.ini
+data=DATAZ_\tef_centralrepository\swi-sp-CAP-K4.ini 			TEF_CentralRepository\SWI-SP-CAP-K4.ini
+data=DATAZ_\tef_centralrepository\swi-cap-k5.ini 			TEF_CentralRepository\SWI-CAP-K5.ini
+data=DATAZ_\tef_centralrepository\swi-pu-k6.ini 			TEF_CentralRepository\SWI-PU-K6.ini
+data=DATAZ_\tef_centralrepository\swi-bur-ksx.ini 			TEF_CentralRepository\SWI-BUR-KSX.ini
+data=DATAZ_\tef_centralrepository\swi-ksd.ini	 			TEF_CentralRepository\SWI-KSD.ini
+data=DATAZ_\tef_centralrepository\swi-app-sp.ini 			TEF_CentralRepository\SWI-APP-SP.ini
+
+
+data=DATAZ_\tef_centralrepository\kp12s.sis TEF_CentralRepository\KP12s.sis
+data=DATAZ_\tef_centralrepository\kp14s.sis TEF_CentralRepository\KP14s.sis
+data=DATAZ_\tef_centralrepository\kps14s.sis TEF_CentralRepository\KPS14s.sis
+data=DATAZ_\tef_centralrepository\kp2s.sis TEF_CentralRepository\KP2s.sis
+data=DATAZ_\tef_centralrepository\kp22s.sis TEF_CentralRepository\KP22s.sis
+data=DATAZ_\tef_centralrepository\kp23s.sis TEF_CentralRepository\KP23s.sis
+data=DATAZ_\tef_centralrepository\kp3s.sis TEF_CentralRepository\KP3s.sis
+data=DATAZ_\tef_centralrepository\kp4s.sis TEF_CentralRepository\KP4s.sis
+data=DATAZ_\tef_centralrepository\kp41s.sis TEF_CentralRepository\KP41s.sis
+data=DATAZ_\tef_centralrepository\kpS4s.sis TEF_CentralRepository\KPS4s.sis
+data=DATAZ_\tef_centralrepository\kp62s.sis TEF_CentralRepository\KP62s.sis
+data=DATAZ_\tef_centralrepository\kpS64s.sis TEF_CentralRepository\KPS64s.sis
+
+data=DATAZ_\tef_centralrepository\ks12s.sis TEF_CentralRepository\KS12s.sis
+data=DATAZ_\tef_centralrepository\ks14s.sis TEF_CentralRepository\KS14s.sis
+data=DATAZ_\tef_centralrepository\ks2s.sis TEF_CentralRepository\KS2s.sis
+data=DATAZ_\tef_centralrepository\ks22s.sis TEF_CentralRepository\KS22s.sis
+data=DATAZ_\tef_centralrepository\ks3s.sis TEF_CentralRepository\KS3s.sis
+data=DATAZ_\tef_centralrepository\ks4s.sis TEF_CentralRepository\KS4s.sis
+data=DATAZ_\tef_centralrepository\ks41s.sis TEF_CentralRepository\KS41s.sis
+data=DATAZ_\tef_centralrepository\ks51s.sis TEF_CentralRepository\KS51s.sis
+data=DATAZ_\tef_centralrepository\ks62s.sis TEF_CentralRepository\KS62s.sis
+data=DATAZ_\tef_centralrepository\appxs.sis TEF_CentralRepository\APPXs.sis
+data=DATAZ_\tef_centralrepository\ksds.sis TEF_CentralRepository\KSDs.sis
+
+data=DATAZ_\tef_centralrepository\appys.sis 				TEF_CentralRepository\APPYs.sis
+data=DATAZ_\tef_centralrepository\ksys.sis 				TEF_CentralRepository\KSYs.sis
+
+data=DATAZ_\tef_centralrepository\appy1s.sis 				TEF_CentralRepository\APPY1s.sis
+data=DATAZ_\tef_centralrepository\ksy1s.sis 				TEF_CentralRepository\KSY1s.sis
+
+data=DATAZ_\tef_centralrepository\appy2s.sis 				TEF_CentralRepository\APPY2s.sis
+data=DATAZ_\tef_centralrepository\ksy2s.sis 				TEF_CentralRepository\KSY2s.sis
+
+#if defined(SYMBIAN_INCLUDE_APP_CENTRIC)
+data=DATAZ_\PRIVATE\10202BE9\f1000402.txt       PRIVATE\10202BE9\f1000402.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000403.cre       PRIVATE\10202BE9\f1000403.cre
+data=DATAZ_\PRIVATE\10202BE9\f1000404.txt       PRIVATE\10202BE9\f1000404.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000405.cre       PRIVATE\10202BE9\f1000405.cre
+data=DATAZ_\PRIVATE\10202BE9\f1000406.pma       PRIVATE\10202BE9\f1000406.pma
+data=DATAZ_\PRIVATE\10202BE9\f1000406.txt       PRIVATE\10202BE9\f1000406.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000407.txt       PRIVATE\10202BE9\f1000407.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000407.crp       PRIVATE\10202BE9\f1000407.crp
+data=DATAZ_\PRIVATE\10202BE9\f1000412.txt       PRIVATE\10202BE9\f1000412.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000413.cre       PRIVATE\10202BE9\f1000413.cre
+data=DATAZ_\PRIVATE\10202BE9\f1000414.txt       PRIVATE\10202BE9\f1000414.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000415.cre       PRIVATE\10202BE9\f1000415.cre
+data=DATAZ_\PRIVATE\10202BE9\f1000416.pma       PRIVATE\10202BE9\f1000416.pma
+data=DATAZ_\PRIVATE\10202BE9\f1000416.txt       PRIVATE\10202BE9\f1000416.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000417.txt       PRIVATE\10202BE9\f1000417.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000417.crp       PRIVATE\10202BE9\f1000417.crp
+data=DATAZ_\PRIVATE\10202BE9\f1000421.txt       PRIVATE\10202BE9\f1000421.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000422.cre       PRIVATE\10202BE9\f1000422.cre
+data=DATAZ_\PRIVATE\10202BE9\f1000423.txt       PRIVATE\10202BE9\f1000423.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000423.pma       PRIVATE\10202BE9\f1000423.pma
+data=DATAZ_\PRIVATE\10202BE9\f1000431.txt       PRIVATE\10202BE9\f1000431.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000432.cre       PRIVATE\10202BE9\f1000432.cre
+data=DATAZ_\PRIVATE\10202BE9\f1000433.txt       PRIVATE\10202BE9\f1000433.txt
+data=DATAZ_\PRIVATE\10202BE9\f1000433.pma       PRIVATE\10202BE9\f1000433.pma
+
+data=DATAZ_\TEF_CentralRepository\te_centrep_swisuite_pma.script        TEF_CentralRepository\te_centrep_swisuite_pma.script
+data=DATAZ_\TEF_CentralRepository\te_centrep_swisuite_pma_sp.script 	TEF_CentralRepository\te_centrep_swisuite_pma_sp.script
+data=DATAZ_\TEF_CentralRepository\te_centrep_swisuite_pma_pu.script 	TEF_CentralRepository\te_centrep_swisuite_pma_pu.script
+data=DATAZ_\TEF_CentralRepository\SWI-PMA-SP.ini 			TEF_CentralRepository\SWI-PMA-SP.ini
+data=DATAZ_\TEF_CentralRepository\SWI-PMA-PU.ini 			TEF_CentralRepository\SWI-PMA-PU.ini
+
+data=DATAZ_\TEF_CentralRepository\KS401s.sis                TEF_CentralRepository\KS401s.sis
+data=DATAZ_\TEF_CentralRepository\KS402s.sis                TEF_CentralRepository\KS402s.sis
+data=DATAZ_\TEF_CentralRepository\KS403s.sis                TEF_CentralRepository\KS403s.sis
+data=DATAZ_\TEF_CentralRepository\KS404s.sis                TEF_CentralRepository\KS404s.sis
+data=DATAZ_\TEF_CentralRepository\KS405s.sis                TEF_CentralRepository\KS405s.sis
+data=DATAZ_\TEF_CentralRepository\KS406s.sis                TEF_CentralRepository\KS406s.sis
+data=DATAZ_\TEF_CentralRepository\KS407s.sis                TEF_CentralRepository\KS407s.sis
+data=DATAZ_\TEF_CentralRepository\KS411s.sis                TEF_CentralRepository\KS411s.sis
+data=DATAZ_\TEF_CentralRepository\KS412s.sis                TEF_CentralRepository\KS412s.sis
+data=DATAZ_\TEF_CentralRepository\KS413s.sis                TEF_CentralRepository\KS413s.sis
+data=DATAZ_\TEF_CentralRepository\KS414s.sis                TEF_CentralRepository\KS414s.sis
+data=DATAZ_\TEF_CentralRepository\KS415s.sis                TEF_CentralRepository\KS415s.sis
+data=DATAZ_\TEF_CentralRepository\KS416s.sis                TEF_CentralRepository\KS416s.sis
+data=DATAZ_\TEF_CentralRepository\KS417s.sis                TEF_CentralRepository\KS417s.sis
+data=DATAZ_\TEF_CentralRepository\KS421s.sis                TEF_CentralRepository\KS421s.sis
+data=DATAZ_\TEF_CentralRepository\KS422s.sis                TEF_CentralRepository\KS422s.sis
+data=DATAZ_\TEF_CentralRepository\KS423s.sis                TEF_CentralRepository\KS423s.sis
+data=DATAZ_\TEF_CentralRepository\KS431s.sis                TEF_CentralRepository\KS431s.sis
+data=DATAZ_\TEF_CentralRepository\KS432s.sis                TEF_CentralRepository\KS432s.sis
+data=DATAZ_\TEF_CentralRepository\KS433s.sis                TEF_CentralRepository\KS433s.sis
+
+data=DATAZ_\TEF_CentralRepository\KP401s.sis                TEF_CentralRepository\KP401s.sis
+data=DATAZ_\TEF_CentralRepository\KP402s.sis                TEF_CentralRepository\KP402s.sis
+data=DATAZ_\TEF_CentralRepository\KP403s.sis                TEF_CentralRepository\KP403s.sis
+data=DATAZ_\TEF_CentralRepository\KP404s.sis                TEF_CentralRepository\KP404s.sis
+data=DATAZ_\TEF_CentralRepository\KP405s.sis                TEF_CentralRepository\KP405s.sis
+data=DATAZ_\TEF_CentralRepository\KP406s.sis                TEF_CentralRepository\KP406s.sis
+data=DATAZ_\TEF_CentralRepository\KP407s.sis                TEF_CentralRepository\KP407s.sis
+data=DATAZ_\TEF_CentralRepository\KP411s.sis                TEF_CentralRepository\KP411s.sis
+data=DATAZ_\TEF_CentralRepository\KP412s.sis                TEF_CentralRepository\KP412s.sis
+data=DATAZ_\TEF_CentralRepository\KP413s.sis                TEF_CentralRepository\KP413s.sis
+data=DATAZ_\TEF_CentralRepository\KP414s.sis                TEF_CentralRepository\KP414s.sis
+data=DATAZ_\TEF_CentralRepository\KP415s.sis                TEF_CentralRepository\KP415s.sis
+data=DATAZ_\TEF_CentralRepository\KP416s.sis                TEF_CentralRepository\KP416s.sis
+data=DATAZ_\TEF_CentralRepository\KP417s.sis                TEF_CentralRepository\KP417s.sis
+data=DATAZ_\TEF_CentralRepository\KP421s.sis                TEF_CentralRepository\KP421s.sis
+data=DATAZ_\TEF_CentralRepository\KP422s.sis                TEF_CentralRepository\KP422s.sis
+data=DATAZ_\TEF_CentralRepository\KP423s.sis                TEF_CentralRepository\KP423s.sis
+data=DATAZ_\TEF_CentralRepository\KP431s.sis                TEF_CentralRepository\KP431s.sis
+data=DATAZ_\TEF_CentralRepository\KP432s.sis                TEF_CentralRepository\KP432s.sis
+data=DATAZ_\TEF_CentralRepository\KP433s.sis                TEF_CentralRepository\KP433s.sis
+#endif 
+
+
+
+#endif //__TE_CENTREP_SWI_SUITE_IBY__
