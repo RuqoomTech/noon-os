@@ -20,3 +20,4 @@ Components, without their tests and documents:
 
 - `imaging/imagingfws`
 - `imagingextensions/imageadaptationextensions/iclextjpegapi`
+- `imaging/imagingplugins`
