@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SystemDefinition schema="3.0.0">
+ <package id="mm" name="Multimedia" levels="adaptation hw-if device-fw devices middleware app-if">
+  <collection id="mm_plat" name="Multimedia Platform Interfaces" level="app-if">
+   <component id="mdf_plugin_uids" name="MDF Plug-in UIDs" class="api" filter="s60">
+    <meta rel="Api" href="mm_plat/mdf_plugin_uids/mdf_plugin_uids.metaxml"/>
+    <unit bldFile="mm_plat/mdf_plugin_uids/group"/>
+   </component>
+   <component id="video_buffer_management_mdf_custom_interface" name="Video Buffer Management MDF Custom Interface" class="api" filter="s60">
+    <meta rel="Api" href="mm_plat/video_buffer_management_mdf_custom_interface/video_buffer_management_mdf_custom_interface.metaxml"/>
+    <unit bldFile="mm_plat/video_buffer_management_mdf_custom_interface/group"/>
+   </component>
+   <component id="video_decoder_rotation_mdf_custom_interface" name="Video Decoder Rotation MDF Custom Interface" class="api" filter="s60">
+    <meta rel="Api" href="mm_plat/video_decoder_rotation_mdf_custom_interface/video_decoder_rotation_mdf_custom_interface.metaxml"/>
+    <unit bldFile="mm_plat/video_decoder_rotation_mdf_custom_interface/group"/>
+   </component>
+   <component id="video_decoder_scaling_mdf_custom_interface" name="Video Decoder Scaling MDF Custom Interface" class="api" filter="s60">
+    <meta rel="Api" href="mm_plat/video_decoder_scaling_mdf_custom_interface/video_decoder_scaling_mdf_custom_interface.metaxml"/>
+    <unit bldFile="mm_plat/video_decoder_scaling_mdf_custom_interface/group"/>
+   </component>
+   <component id="video_reclaim_extbuffers_ci" name="Video Reclaim Extbuffers Custom Interface" class="api" filter="s60">
+    <meta rel="Api" href="mm_plat/video_reclaim_extbuffers_ci/video_reclaim_extbuffers_ci.metaxml"/>
+    <unit bldFile="mm_plat/video_reclaim_extbuffers_ci/group"/>
+   </component>
+   <component id="video_window_control_custom_interface" name="Video Window Control Custom Interface" class="api" filter="s60">
+    <meta rel="Api" href="mm_plat/video_window_control_custom_interface/video_window_control_custom_interface.metaxml"/>
+    <unit bldFile="mm_plat/video_window_control_custom_interface/group"/>
+   </component>
+  </collection>
+  <collection id="mdfdevvideoextensions" name="MDF Dev Video Extensions" level="device-fw">
+   <component id="nga_mdf_postprocessor" name="NGA MDF Postprocessor" filter="s60">
+    <unit bldFile="mdfdevvideoextensions/nga_mdf_postprocessor/group"/>
+   </component>
+   <component id="nga_mdf_postprocessor_shai" name="NGA MDF Postprocessor shai" filter="s60">
+    <unit bldFile="mdfdevvideoextensions/nga_mdf_postprocessor_shai/group"/>
+   </component>
+  </collection>
+  <collection id="imagingandcamerafws" name="Imaging and Camera Frameworks" level="app-if">
+   <component id="camerafw" name="Camera Framework" introduced="7.0s" purpose="optional">
+    <unit bldFile="imagingandcamerafws/camerafw/group" mrp="imagingandcamerafws/camerafw/group/multimedia_ecam_framework.mrp"/>
+   </component>
+   <component id="cameraunittest" name="Camera Unit Tests" introduced="9.2" purpose="development" filter="test">
+    <unit mrp="imagingandcamerafws/cameraunittest/group/multimedia_unittest_ecam_source.mrp" bldFile="imagingandcamerafws/cameraunittest/group"/>
+   </component>
+  </collection>
+  <collection id="mmplugins" name="Multimedia Plugins" level="middleware">
+   <component id="cameraplugins" name="Camera Plugins" introduced="7.0s" purpose="optional" class="plugin">
+    <unit bldFile="mmplugins/cameraplugins/group" mrp="mmplugins/cameraplugins/group/multimedia_ecam_plugins.mrp"/>
+   </component>
+   <component id="lib3gp" name="3GP Library" introduced="^2" purpose="optional">
+    <unit bldFile="mmplugins/lib3gp/group" mrp="mmplugins/lib3gp/group/multimedia_3gplibrary.mrp"/>
+   </component>
+   <component id="lib3gpunittest" name="3GP Unit Tests" introduced="^2" purpose="development" filter="test">
+    <unit mrp="mmplugins/lib3gpunittest/group/multimedia_unittest_3gplibrary_source.mrp" bldFile="mmplugins/lib3gpunittest/group"/>
+   </component>
+  </collection>
+  <collection id="mm_info" name="Multimedia Info" level="app-if">
+   <component id="mmdocs" name="Multimedia Documentation" purpose="development" class="doc">
+    <unit mrp="mm_info/mmdocs/multimedia_documentation.mrp"/>
+   </component>
+   <component id="mm_metadata" name="Multimedia Metadata" class="config" introduced="^2" purpose="development" target="desktop">
+    <unit mrp="mm_info/mm_metadata/mm_metadata.mrp"/>
+   </component>
+  </collection>
+  <collection id="mmdevicefw" name="Multimedia Device Framework" level="device-fw">
+   <component id="mdf" name="Media Device Framework" introduced="9.2" purpose="mandatory">
+    <unit bldFile="mmdevicefw/mdf/group" mrp="mmdevicefw/mdf/group/multimedia_mdf.mrp"/>
+   </component>
+   <component id="mdfunittest" name="MDF Unit Tests" introduced="9.2" purpose="development" filter="test">
+    <unit mrp="mmdevicefw/mdfunittest/group/multimedia_unittest_mdf_source.mrp" bldFile="mmdevicefw/mdfunittest/group"/>
+   </component>
+  </collection>
+  <collection id="mmswadaptation" name="Multimedia Software Adaptation" level="adaptation">
+   <component id="videorenderer" name="Video Renderer" introduced="^3" purpose="optional">
+    <unit bldFile="mmswadaptation/videorenderer/group" mrp="mmswadaptation/videorenderer/group/multimedia_videorenderer.mrp"/>
+   </component>
+  </collection>
+  <!-- Obsolete code
+  <collection id="devsound" name="Sound Device" level="devices">
+   <component id="btdevsound" name="Bluetooth DevSound Plugin" introduced="7.0s" purpose="development" class="plugin" deprecated="^4">
+    <unit bldFile="devsound/sounddevbt/group" mrp="devsound/sounddevbt/group/multimedia_mdf_devsound_refbtplugin.mrp"/>
+   </component>
+  </collection> -->
+  <collection id="mmhais" name="Multimedia Hardware Adaptation Interfaces" level="adaptation">
+   <component id="videohai" name="Video HAI" introduced="7.0s" purpose="mandatory">
+    <unit bldFile="mmhais/videohai/group" mrp="mmhais/videohai/group/multimedia_videohai.mrp"/>
+   </component>
+   <component id="dvbhreceiverhai" name="Mobile TV DVB-H Receiver HAI" introduced="^2" purpose="optional">
+    <unit bldFile="mmhais/dvbhreceiverhai/hai/dvbh/group" mrp="mmhais/dvbhreceiverhai/hai/dvbh/group/multimedia_mobiletv_dvbh_hai.mrp"/>
+   </component>
+   <component id="dvbhunittest" name="Mobile TV DVB-H Unit Tests" introduced="^2" purpose="development" filter="test">
+    <unit mrp="mmhais/dvbhunittest/hai/dvbh/group/multimedia_unittest_dvbhhai.mrp" bldFile="mmhais/dvbhunittest/hai/dvbh/group"/>
+   </component>
+  </collection>
+ </package>
+</SystemDefinition>
