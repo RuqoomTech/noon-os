@@ -27,7 +27,7 @@ MIRROR = Path("D:/Work/noon-private/upstream")
 # Folders inside a component that stay behind, unless components.txt names one itself.
 LEFT_OUT = re.compile(
     r"(test\w*|\w*tests?|tsrc|t_\w+|test_\w+|testexecute|unittest\w*|doc|docs|documentation|docu|design|engineering|profiling|"
-    r"bwins|bmarm|bx86|winscw|tools_\w+|examples?|internal|cis|tef|pcctool\w*)", re.I)
+    r"bwins|bmarm|bx86|winscw|tools_\w+|examples?|internal|cis|tef|multirofs|pcctool\w*)", re.I)
 
 
 class ComponentError(Exception):

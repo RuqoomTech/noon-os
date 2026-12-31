@@ -23,3 +23,8 @@ Components, without their tests and documents:
 - `lowlevellibsandfws/pluginfw/Test_Bed/inc`
 - `genericopenlibs/cstdlib`
 - `genericservices/activebackupclient`
+- `genericservices/systemagent`
+- `lowlevellibsandfws/apputils/tsrc`
+- `lowlevellibsandfws/pluginfw/Framework/ListImplementationTest`
+- `lowlevellibsandfws/pluginfw/Framework/ResolverTest`
+- `lowlevellibsandfws/pluginfw/Framework/Example`

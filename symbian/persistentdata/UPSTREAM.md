@@ -20,3 +20,4 @@ Components, without their tests and documents:
 
 - `persistentstorage/store`
 - `persistentstorage/centralrepository`
+- `persistentstorage/centralrepository/test`
