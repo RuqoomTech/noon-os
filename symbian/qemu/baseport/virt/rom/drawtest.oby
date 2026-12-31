@@ -1,0 +1,78 @@
+// Symbian's own tests of its drawing: run.py drawtest. Each script marked "test" runs on a machine
+// of its own.
+
+#include "header.iby"
+#include "testsystem.iby"
+#include "domain.iby"
+#include "window.iby"
+#include "tef.iby"
+
+text=       symbian/qemu/baseport/virt/rom/wsini.ini system\data\wsini.ini
+file=       flogger.dll             sys\bin\flogger.dll
+file=       flogsvr.exe             sys\bin\flogsvr.exe
+file=       hash.dll                sys\bin\hash.dll
+file=       tgraphicsharness.dll    sys\bin\tgraphicsharness.dll
+file=       tgdiserver.exe          sys\bin\tgdiserver.exe
+file=       textendedbitmapgc.dll   sys\bin\textendedbitmapgc.dll
+file=       tgraphicsfontutils.dll  sys\bin\tgraphicsfontutils.dll
+file=       w32stdgraphic.dll       sys\bin\w32stdgraphic.dll
+file=       tgdi.dll                sys\bin\tgdi.dll
+file=       tbitgdiserver.exe       sys\bin\tbitgdiserver.exe
+data=       tfbsserver.exe          sys\bin\tfbsserver.exe        // its scripts copy it, with fewer rights
+file=       setcap.exe              sys\bin\setcap.exe
+
+#include "drawdata.iby"
+data=       symbian/textandloc/fontservices/referencefonts/bitmap/fntfiles/eon14.gdr resource\fonts\eon.gdr
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/uniquified_fonts/xx_dejavusanscondensed.ttf PlatTest\Graphics\TestData\uniquified_fonts\xx_dejavusanscondensed.ttf
+data=       symbian/textandloc/fontservices/referencefonts/truetype/DejaVuSansCondensed.ttf resource\fonts\DejaVuSansCondensed.ttf
+data=       symbian/textandloc/fontservices/referencefonts/truetype/DejaVuSansCondensed-Bold.ttf resource\fonts\DejaVuSansCondensed-Bold.ttf
+data=       symbian/textandloc/fontservices/referencefonts/truetype/DejaVuSansCondensed-Oblique.ttf resource\fonts\DejaVuSansCondensed-Oblique.ttf
+data=       symbian/textandloc/fontservices/referencefonts/truetype/DejaVuSansCondensed-BoldOblique.ttf resource\fonts\DejaVuSansCondensed-BoldOblique.ttf
+data=       symbian/textandloc/fontservices/referencefonts/truetype/DejaVuSerifCondensed.ttf resource\fonts\DejaVuSerifCondensed.ttf
+data=       symbian/textandloc/fontservices/referencefonts/truetype/DejaVuSerifCondensed-Bold.ttf resource\fonts\DejaVuSerifCondensed-Bold.ttf
+data=       symbian/textandloc/fontservices/referencefonts/truetype/DejaVuSerifCondensed-Italic.ttf resource\fonts\DejaVuSerifCondensed-Italic.ttf
+data=       symbian/textandloc/fontservices/referencefonts/truetype/DejaVuSerifCondensed-BoldItalic.ttf resource\fonts\DejaVuSerifCondensed-BoldItalic.ttf
+data=       symbian/textandloc/fontservices/referencefonts/truetype/DejaVuSansMono.ttf resource\fonts\DejaVuSansMono.ttf
+
+data=       symbian/graphics/graphicsdeviceinterface/gdi/tgdi/scripts/gditest_T_Rgb.script            drawtest\gditest_rgb.script        // test
+data=       symbian/graphics/graphicsdeviceinterface/gdi/tgdi/scripts/gditest_T_Types.script          drawtest\gditest_types.script      // test
+data=       symbian/graphics/graphicsdeviceinterface/gdi/tgdi/scripts/gditest_T_BiDi.script           drawtest\gditest_bidi.script       // test
+data=       symbian/graphics/graphicsdeviceinterface/gdi/tgdi/scripts/gditest_T_BiDiDefect.script     drawtest\gditest_bididefect.script // test
+data=       symbian/graphics/graphicsdeviceinterface/gdi/tgdi/scripts/gditest_T_GlyphSelection.script drawtest\gditest_glyphselection.script // test
+data=       symbian/graphics/graphicsdeviceinterface/gdi/tgdi/scripts/gditest_T_LineBreak.script      drawtest\gditest_linebreak.script  // test
+
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_Bitmap.script drawtest\fbstest_bitmap.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_Clean.script drawtest\fbstest_clean.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_Compressed.script drawtest\fbstest_compressed.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_Defect.script drawtest\fbstest_defect.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_t_extendedbitmap.script drawtest\fbstest_extendedbitmap.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_Fbs.script drawtest\fbstest_fbs.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_File.script drawtest\fbstest_file.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_t_fonttable.script drawtest\fbstest_fonttable.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_t_getallbitmapscapability.script drawtest\fbstest_getallbitmapscapability.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_IPCTest.script drawtest\fbstest_ipctest.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_Ralc.script drawtest\fbstest_ralc.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_Secure.script drawtest\fbstest_secure.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_StreamIdCache.script drawtest\fbstest_streamidcache.script // test
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_WDP_page_bitmap_data_and_shared_heap_only.script drawtest\fbstest_wdp_page_bitmap_data_and_shared_heap_only.script // waits for programs that are read when needed (demand paging)
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_WDP_page_bitmap_data_only.script drawtest\fbstest_wdp_page_bitmap_data_only.script // waits for programs that are read when needed (demand paging)
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_WDP_pagedata.script drawtest\fbstest_wdp_pagedata.script // waits for programs that are read when needed (demand paging)
+data=       symbian/graphics/fbs/fontandbitmapserver/tfbs/scripts/fbstest_T_WDP_unpagedata.script drawtest\fbstest_wdp_unpagedata.script // test
+
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Accelerator.script drawtest\bitgditest_accelerator.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_AlphaBlending.script drawtest\bitgditest_alphablending.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Auto.script drawtest\bitgditest_auto.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_BitBlt.script drawtest\bitgditest_bitblt.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Clip.script drawtest\bitgditest_clip.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Clip2.script drawtest\bitgditest_clip2.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Defect.script drawtest\bitgditest_defect.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Defect2.script drawtest\bitgditest_defect2.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgditest_t_extendedbitmap.script drawtest\bitgditest_extendedbitmap.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Font.script drawtest\bitgditest_font.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_FontSelect.script drawtest\bitgditest_fontselect.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Gdi.script drawtest\bitgditest_gdi.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgditest_t_multiplescreens.script drawtest\bitgditest_multiplescreens.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgditest_t_outlineandshadowfonts.script drawtest\bitgditest_outlineandshadowfonts.script // needs a font program of Monotype
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Param.script drawtest\bitgditest_param.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Scaling.script drawtest\bitgditest_scaling.script // test
+data=       symbian/graphics/graphicsdeviceinterface/bitgdi/tbit/scripts/bitgdiTest_T_Switch.script drawtest\bitgditest_switch.script // test

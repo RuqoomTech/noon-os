@@ -681,7 +681,7 @@ void CTestStep::SetLoggerL()
 	TBuf<KMaxTestExecuteNameLength> resultFilePath;
 	TBuf<KMaxTestExecuteNameLength> xmlFilePath;
 	TInt logMode;
-	TInt loggerChannel ; 
+	TInt loggerChannel = EFile; // NOON: a value for when there is no testexecute.ini
 	TInt logLevel;
 	TInt ChanneloutPort;// serial port
 	

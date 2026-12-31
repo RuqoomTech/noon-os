@@ -414,7 +414,8 @@ TIpcArgs::ENothing.
 	// check that the caller hasn't used the first or second slot (the first is set by the RAnimDll::AsyncCommandReply call below)
 	ipcArgs.Set(KAsyncMessageSlotAnimDllHandle,TIpcArgs::ENothing);
 	ipcArgs.Set(KAsyncMessageSlotAnimHandle,TIpcArgs::ENothing);
-	__ASSERT_ALWAYS(Mem::Compare(REINTERPRET_CAST(const TUint8*, &ipcArgs), sizeof(TIpcArgs), REINTERPRET_CAST(const TUint8*, &aIpcArgs), sizeof(TIpcArgs))==0,Panic(EW32PanicUsingReservedIpcSlot));
+	const TInt ipcArgsSize=_FOFF(TIpcArgs,iFlags)+sizeof(TInt);	// NOON: in 64 bits it ends with a gap, which holds anything
+	__ASSERT_ALWAYS(Mem::Compare(REINTERPRET_CAST(const TUint8*, &ipcArgs), ipcArgsSize, REINTERPRET_CAST(const TUint8*, &aIpcArgs), ipcArgsSize)==0,Panic(EW32PanicUsingReservedIpcSlot));
 	ipcArgs.Set(KAsyncMessageSlotAnimHandle,iHandle);
 	iAnimDll->AsyncCommandReply(aRequestStatus, aOpcode, ipcArgs);
 	}

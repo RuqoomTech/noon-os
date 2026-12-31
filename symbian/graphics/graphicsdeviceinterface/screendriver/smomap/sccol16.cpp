@@ -99,7 +99,7 @@ TInt CDrawSixteenBppScreenBitmap::ConstructScreenL(TInt aScreenNo, TAny* aBitmap
 	ret = HAL::Get(aScreenNo,HALData::EDisplayOffsetToFirstPixel, offsetToFirstPixel);
 	if (ret != KErrNone)
 		return ret;
-	iBits = (TUint32*)((TUint32)aBitmapAddress + offsetToFirstPixel);
+	iBits = (TUint32*)((TUint8*)aBitmapAddress + offsetToFirstPixel);	// NOON: a whole address
 	
 	return KErrNone ;
 	}

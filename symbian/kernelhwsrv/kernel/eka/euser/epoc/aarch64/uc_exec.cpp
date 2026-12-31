@@ -95,7 +95,8 @@ status is set to NULL.
 	TRequestStatus* const status = (TRequestStatus*)__e32_atomic_swp_ord_ptr(&aStatus, 0);
 	if (status)
 		{
-		*status = aReason;
+		*(TInt*)status = aReason;	// only the reason: the flags say that the request was pending, which the (NOON: 64-bit)
+									// active scheduler checks
 		Exec::ThreadRequestSignal(iHandle);
 		}
 	}

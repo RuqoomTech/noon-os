@@ -108,7 +108,7 @@ is called twice without an intervening Deactivate().
 @param aWindow The window for which the graphics context is to be activated. */
 	{
 	TUint devicePointer = WriteReplyInt(aDevice.WsHandle(),EWsGcOpActivate);
-	iDevice = (CWsScreenDevice*)devicePointer;
+	iDevice = (CWsScreenDevice*)(T_IntPtr)(TInt)devicePointer;	// NOON: widened
 	}
 
 EXPORT_C void CWindowGc::Deactivate()

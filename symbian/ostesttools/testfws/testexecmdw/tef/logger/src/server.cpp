@@ -23,6 +23,7 @@
  @file server.cpp
 */
 #include "server.h"
+#include <e32debug.h> // NOON
 
 const TInt KLowMemBufLength = 128;
 
@@ -229,6 +230,9 @@ void CLogSession::ServiceL(const RMessage2& aMessage)
 				TPtr8 ptr(buffer->Des());
 				// read the data
 				aMessage.ReadL(0,ptr);			
+				// NOON: the log goes to QEMU's output too, which run.py reads; 200 is less than it takes at once
+				for (TPtrC8 rest(ptr); rest.Length(); rest.Set(rest.Mid(Min(200, rest.Length()))))
+					RDebug::RawPrint(rest.Left(200));
 				// Get a buffer control class contructed with the heap data
 				// takes ownership
 				CLogBuffer* logBuffer = new (ELeave) CLogBuffer(*buffer);

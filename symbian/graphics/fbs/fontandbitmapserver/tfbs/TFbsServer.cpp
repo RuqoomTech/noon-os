@@ -38,11 +38,7 @@
 #include "textendedbitmappanic.h"
 #include "twdp.h"
 #include "tfonttableandglyph.h"
-#include "tfbsglyphdata.h"
-#include "tfbsglyphdatapanic.h"
-#include "tfbsglyphdataoutlineshadow.h"
-#include "tglyphatlas.h"
-#include "tfbsoogm.h"
+// NOON: left out the headers of tfbsglyphdata*.cpp, tglyphatlas.cpp and tfbsoogm.cpp, whose tests need OpenVG (ADR 0047)
 
 /* Path to the script
 
@@ -202,26 +198,6 @@ CTestStep* CTFbsServer::CreateTestStep(const TDesC& aStepName)
    	else if(aStepName == KTFontTableAndGlyphStep)
         {
         testStep = new CTFontAndGlyphStep();
-        }
-	else if(aStepName == KTFbsGlyphDataStep)
-		{
-		testStep = new CTFbsGlyphDataStep();
-		}
-    else if(aStepName == KTFbsGlyphDataPanicStep)
-        {
-        testStep = new CTFbsGlyphDataPanicStep();
-        }
-    else if(aStepName == KTFbsGlyphDataOutlineAndShadowStep)
-        {
-        testStep = new CTFbsGlyphDataOutlineAndShadowStep();
-        }
-    else if(aStepName == KTGlyphAtlasStep)
-    	{
-		testStep = new CTGlyphAtlasStep();
-    	}
-    else if(aStepName == KTFbsOogmStep)
-        {
-        testStep = new CTFbsOogmStep();
         }
 
 	return testStep;

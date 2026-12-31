@@ -16,4 +16,5 @@
 PRINT Run TAlphaBlending BitGDI test 
 //
 LOAD_SUITE TBitgdiServer
-RUN_TEST_STEP !Heap=0x400000 1200 TBitgdiServer TAlphaBlending
+// NOON: was 0x400000, too little for two copies of our screen (hexadecimal, at most 8 characters)
+RUN_TEST_STEP !Heap=2000000 1200 TBitgdiServer TAlphaBlending

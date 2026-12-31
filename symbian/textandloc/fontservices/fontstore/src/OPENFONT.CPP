@@ -1955,6 +1955,7 @@ TBool TOpenFontSpec::ApplyRatio(TInt& aValue, TInt aNumerator, TInt aDenominator
 	return I64HIGH(value) != 0;
 	}
 
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
 /**
 Same as above function but this takes a TInt32 not a TInt
 */
@@ -1965,6 +1966,7 @@ TBool TOpenFontSpec::ApplyRatio(TInt32& aValue, TInt aNumerator, TInt aDenominat
 	aValue = value;
 	return ret;
 	}
+#endif	// NOON
 
 EXPORT_C void TOpenFontSpec::SetAttrib(const TOpenFontFaceAttribBase& aAttrib)
 /**

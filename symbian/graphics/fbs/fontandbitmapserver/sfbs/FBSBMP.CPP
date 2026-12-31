@@ -439,7 +439,7 @@ EXPORT_C TInt CFbsBitmap::Duplicate(TInt aBitmapHandle)
     else
         {
         TBool isinrom = EFalse;
-        ret = User::IsRomAddress(isinrom, (TAny*)aBitmapHandle);
+        ret = User::IsRomAddress(isinrom, (TAny*)(T_IntPtr)aBitmapHandle);	// NOON: widened
         if (ret == KErrNone)
             {
             if (isinrom)
@@ -472,7 +472,7 @@ TInt CFbsBitmap::DuplicateInRom(TInt aBitmapHandle)
     {
     TInt ret = KErrNone;
     Reset();
-    TUid uid = ((CBitwiseBitmap*)aBitmapHandle)->Uid();
+    TUid uid = ((CBitwiseBitmap*)(T_IntPtr)aBitmapHandle)->Uid();	// NOON: widened
     if (uid != KCBitwiseBitmapUid)
         {
         FBS_OST(OstTraceExt2( TRACE_ERROR, CFBSBITMAP_DUPLICATEINROM_ERROR, "! this=0x%08x; 0x%08x != KCBitwiseBitmapUid", (TUint)this, (TUint)uid.iUid);)
@@ -480,7 +480,7 @@ TInt CFbsBitmap::DuplicateInRom(TInt aBitmapHandle)
         }
     else
         {
-        iAddressPointer = (CBitwiseBitmap*)aBitmapHandle;
+        iAddressPointer = (CBitwiseBitmap*)(T_IntPtr)aBitmapHandle;	// NOON: widened
         iFlags = EIsRomBitmap;
         iHandle=1;
         ret = iFbs->AllocScanLineBuffer(iAddressPointer->iByteWidth + 4);
@@ -1302,7 +1302,10 @@ EXPORT_C TBool CFbsBitmap::IsFileInRom(RFile& aFile,TUint32*& aWord)
 	// cannot use rom lookup cache as filename is not available
 	// offset must be initialised to zero to indicate beginning of the file
 	aWord = 0;
-	return aFile.Seek(ESeekAddress,(TInt&)aWord)==KErrNone;
+	TInt address = 0;	// NOON: the lower half of a 64-bit address; the sign gives the rest
+	TInt r = aFile.Seek(ESeekAddress,address);
+	aWord = (TUint32*)(T_IntPtr)address;
+	return r==KErrNone;
 	}
 	
 /** Tests whether or not the bitmap is monochrome.
@@ -1989,8 +1992,15 @@ TInt CFbsBitmap::DoLoadFromRom(TUint32* aRomPointer, TInt32 aId, TUint aFileOffs
 		__ASSERT_DEBUG(!(TUint(temp) & 0x00000003),Panic(EFbsBitmapAlignment));
 		temp += aFileOffset;
 		aRomPointer = reinterpret_cast <TUint32*> (temp);
-		if(TInt32(*aRomPointer)==KMultiBitmapRomImageUid.iUid)
+		// NOON: pictures inside a resource file may start at any byte, and a read that is not aligned stops the program
+		TInt32 uid;
+		Mem::Copy(&uid, aRomPointer, sizeof(uid));
+		if(uid==KMultiBitmapRomImageUid.iUid)
 			{
+			if (T_IntPtr(aRomPointer) & 7)	// NOON: the pictures have pointers, so they cannot be used where they are
+				{
+				return(KErrNotSupported);
+				}
 			TInt numbitmaps = (TInt)*(aRomPointer+1);
 			if(aId>=numbitmaps)
 				{

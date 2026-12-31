@@ -1347,7 +1347,7 @@ TUint TLineBreakClassCache::LineBreakClass(TUint aChar)
 	{
 	if (aChar >= iStart && aChar < iEnd)
 		return iClass;
-	TUint new_start, new_end;
+	TUint new_start = aChar, new_end = aChar; // NOON: a line breaker of a program may set neither, so none is remembered
 	TUint new_class = iBreaker.LineBreakClass(aChar,new_start,new_end);
 	if (new_start < new_end - 1)
 		{

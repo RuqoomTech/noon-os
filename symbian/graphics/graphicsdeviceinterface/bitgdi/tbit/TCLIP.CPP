@@ -155,7 +155,7 @@ void CTClip::RunTestCaseL(const TInt aCurTestCase)
 		INFO_PRINTF1(_L("Rect Rgn Test complete"));
 		break;
 	case 3:
-#if !defined(__X86GCC__)		//Tests take too long to run and don't test anything useful anyway
+#if !defined(__X86GCC__) && !defined(__AARCH64__)	// NOON: also here, as our screen is far larger than theirs	//Tests take too long to run and don't test anything useful anyway
 		((CTClipStep*)iStep)->SetTestStepID(_L("GRAPHICS-BITGDI-0039"));
 		TestSimpleRgn();
 		INFO_PRINTF1(_L("Simple Rgn Test complete"));

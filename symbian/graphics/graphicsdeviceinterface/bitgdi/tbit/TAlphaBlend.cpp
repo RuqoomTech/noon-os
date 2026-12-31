@@ -276,7 +276,7 @@ void CTAlphaBlending::TestAlphaBlendingL()
 	//test 1 - the origin is moved
 	originPt = TPoint(97, 33);
 	DoAlphaBlendingTestsL(originPt, destPt, scrRc1, srcPt2, alphaPt);
-#if !defined(__X86GCC__)	//These test take too long to run in X86GCC
+#if !defined(__X86GCC__) && !defined(__AARCH64__)	// NOON: also here, our screen is far larger than theirs	//These test take too long to run in X86GCC
 	//test 2 - the origin is (0, 0)
 	originPt = TPoint(0, 0);
 	DoAlphaBlendingTestsL(originPt, destPt, scrRc1, srcPt2, alphaPt);

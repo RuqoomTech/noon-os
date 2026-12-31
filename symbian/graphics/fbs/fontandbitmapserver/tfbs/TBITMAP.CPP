@@ -5234,6 +5234,10 @@ LOCAL_C TInt TestBgCompressThread(TAny* /*aParams*/)
 	// a few bytes added at the end for the compression bookmark are rounded up to a page
 	const TInt KBmpCompressedSize = 0x5000;
 	TInt ret = KErrNone;
+	CActiveScheduler* scheduler;	// NOON: Clang refuses a goto past a variable with a value
+	CStopTestBgCompress* stop;
+	CFbsBitmapEx* bmp;
+	CFbsBitmapEx* bmp2;
 	__UHEAP_MARK;
 	CTrapCleanup* trap = CTrapCleanup::New();
 	TRequestStatus status;
@@ -5242,14 +5246,14 @@ LOCAL_C TInt TestBgCompressThread(TAny* /*aParams*/)
 		ret = KErrNoMemory;
 		goto exitNoTrap;
 		}
-	CActiveScheduler* scheduler = new CActiveScheduler;
+	scheduler = new CActiveScheduler;	// NOON: was CActiveScheduler*
 	if (scheduler == NULL)
 		{
 		ret = KErrNoMemory;
 		goto exitNoScheduler;
 		}
 	CActiveScheduler::Install(scheduler);
-	CStopTestBgCompress* stop = new CStopTestBgCompress;
+	stop = new CStopTestBgCompress;	// NOON: was CStopTestBgCompress*
 	if (stop == NULL)
 		{
 		ret = KErrNoMemory;
@@ -5258,13 +5262,13 @@ LOCAL_C TInt TestBgCompressThread(TAny* /*aParams*/)
 	ret = RFbsSession::Connect();
 	if (ret != KErrNone)
 		goto exitNoFbs;
-	CFbsBitmapEx* bmp = new CFbsBitmapEx;
+	bmp = new CFbsBitmapEx;	// NOON: was CFbsBitmapEx*
 	if (bmp == NULL)
 		{
 		ret = KErrNoMemory;
 		goto exitNoBmp;
 		}
-	CFbsBitmapEx* bmp2 = new CFbsBitmapEx;
+	bmp2 = new CFbsBitmapEx;	// NOON: was CFbsBitmapEx*
 	if (bmp2 == NULL)
 		{
 		ret = KErrNoMemory;

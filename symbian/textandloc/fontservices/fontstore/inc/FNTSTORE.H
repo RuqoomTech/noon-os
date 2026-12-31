@@ -460,9 +460,9 @@ inline TBool CBitmapFont::IsOpenFont() const
 */
 inline COpenFont* CBitmapFont::OpenFont() const
 	{ 
-    if (reinterpret_cast<TInt>(iOpenFont) & 1)
+    if ((TInt)(T_IntPtr)iOpenFont & 1)	// NOON: was reinterpret_cast<
         {
-        return reinterpret_cast<COpenFont*>(const_cast<CBitmapFont*>(PtrAdd(this, reinterpret_cast<TInt>(iOpenFont) & ~1)));
+        return reinterpret_cast<COpenFont*>(const_cast<CBitmapFont*>(PtrAdd(this, (TInt)(T_IntPtr)iOpenFont & ~1)));
         }
     else
         {

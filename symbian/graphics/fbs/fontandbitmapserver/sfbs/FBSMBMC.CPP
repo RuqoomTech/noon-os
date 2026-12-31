@@ -110,7 +110,7 @@ CFbTopStreamIdCache::RCacheEntry* CFbTopStreamIdCache::AddCacheEntryL(const TDes
 	TInt n = iEntries.Count();
 	if (n < iMaxCacheFilestores)
 		{
-		TInt size = RCacheEntry::KBaseSize + (iForwardCacheSize + iBackwardCacheSize) * sizeof(TStreamId);
+		TInt size = (RCacheEntry::KBaseSize + (iForwardCacheSize + iBackwardCacheSize) * sizeof(TStreamId) + 7) & ~7;	// NOON: an entry has pointers
 		if (iBuffer == NULL)
 			iBuffer = static_cast<TUint8*>(User::AllocL(iMaxCacheFilestores * size));
 		entry = reinterpret_cast<RCacheEntry*>(iBuffer + n * size);

@@ -72,6 +72,20 @@ _LIT16(KTestIndicFontFaceName, "Series 60 Sans");
 _LIT16(KTestGB18030FontFile, "C:\\TestExtB.ttf");
 _LIT16(KTestGB18030FontFaceName, "Test Font for CJK ExtB");
 
+// NOON: some of these cases need fonts of Nokia that were never released; without them they are skipped.
+static TBool HasFontFile(const TDesC& aName)
+	{
+	RFs fs;
+	if (fs.Connect() != KErrNone)
+		return EFalse;
+	TEntry entry;
+	const TBool found = fs.Entry(aName, entry) == KErrNone;
+	fs.Close();
+	if (!found)
+		RDebug::Print(_L("Skipped: there is no %S"), &aName);
+	return found;
+	}
+
 /*End of Indic language font file constants declaration*/
 //
 // -- THAI TEST DATA --------------------------------------------------------
@@ -1980,6 +1994,8 @@ void CTGlyphSelection::TestIsolatedCombiningLatinChars()
  processes isloated combining marks.
 */
 	{
+	if (!HasFontFile(KTestIndicFontFile)) // NOON
+		return;
 	// Need to use a valid font so that GetCharacterPosition will be able to find the necessary glyph information.
 	_LIT16(KTestFontFile, "C:\\s60ssb_v500.ttf");
 	_LIT16(KTestFontFaceName, "Series 60 Sans");
@@ -6995,6 +7011,8 @@ void CTGlyphSelection::TestIndicPunctuation(CFbsFont* aFont)
 
 void CTGlyphSelection::TestIndicCharsL()
 	{
+	if (!HasFontFile(KTestHindiFontFile)) // NOON
+		return;
 	// create a font store for testing
 	CFontStore* fontStore = CFontStore::NewL(&User::Heap());
 	
@@ -7326,6 +7344,8 @@ void CTGlyphSelection::TestVietnameseChars()
 
 void CTGlyphSelection::TestNonBmpCharsL()
 	{
+	if (!HasFontFile(KTestGB18030FontFile)) // NOON
+		return;
 	// create a font store for testing
 	CFontStore* fontStore = CFontStore::NewL(&User::Heap());
 	
@@ -8040,6 +8060,8 @@ void CTGlyphSelection::TestThai_INC118424()
 */
 void CTGlyphSelection::ExecuteIndicGurmukhiMalayalamTests()
 	{
+	if (!HasFontFile(KTestIndicFontFile)) // NOON
+		return;
 	// create a font store for testing
 	CFontStore* fontStore = CFontStore::NewL(&User::Heap());
 	

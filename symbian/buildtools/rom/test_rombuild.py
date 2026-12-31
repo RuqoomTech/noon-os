@@ -238,6 +238,24 @@ class SmallRomTest(unittest.TestCase):
         self.assertEqual(lines, ["\\Y\\deep\\in.txt", "\\z\\in.txt", "\\_c.txt", "\\A.TXT", "\\b.txt", "\\ekern.exe"])
         self.assertIn(b"hello", image)
 
+    def test_text_becomes_utf_16(self) -> None:
+        self.add_kernel()
+        (self.root / "f.ini").write_bytes("نون 1\n".encode())
+        self.assertIn(b"\xff\xfe" + "نون 1\n".encode("utf-16-le"), self.build("primary=k.exe ekern.exe\ntext=f.ini f.ini\n"))
+
+    def test_pictures_for_a_rom_become_wider(self) -> None:
+        header = (40, 1, 1, 0, 0, 8, 0, 0, 0)
+        old = struct.pack("<2i2i", 0x10000041, 2, 16, 16 + 72) + b"".join(
+            struct.pack("<17i", 0x10000040, 3, 0, 0, 4, 44, *header, -1, 68) + pixels for pixels in (b"abcd", b"efgh"))
+        new = rombuild.wider_pictures(old)
+        self.assertEqual(struct.unpack_from("<4i", new), (0x10000041, 2, 16, 16 + 88))
+        for start, pixels in ((16, b"abcd"), (104, b"efgh")):
+            self.assertEqual(struct.unpack_from("<2i2q14i", new, start), (0x10000040, 3, 0, 0, 4, 44, *header, -1, 80, 0))
+            self.assertEqual(new[start + 80:start + 84], pixels)
+        self.assertEqual(rombuild.wider_pictures(b"resource" + old), b"resource" + new)
+        with self.assertRaises(rombuild.RomError):
+            rombuild.wider_pictures(old[4:])
+
     def test_mistakes_in_the_description(self) -> None:
         self.add_kernel()
         self.add("u.dll", "int n = 4; extern \"C\" int* _E32Dll(int) { return &n; }")

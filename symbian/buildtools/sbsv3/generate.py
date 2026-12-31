@@ -49,12 +49,14 @@ REPO = Path(__file__).resolve().parents[3]
 KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's headers
 COMPONENTS = "symbian/components.txt"  # the other packages, each with its bld.inf (ADR 0044)
 # Other folders whose files a board's bld.inf may name.
-MORE_FOLDERS = ("symbian/kernelhwsrv/halservices/hal", "symbian/kernelhwsrv/userlibandfileserver",
+MORE_FOLDERS = ("symbian/qemu/graphics", "symbian/qemu/ostesttools", "symbian/kernelhwsrv/halservices/hal",
+                "symbian/kernelhwsrv/userlibandfileserver",
                 "symbian/kernelhwsrv/kerneltest/e32test", "symbian/kernelhwsrv/kerneltest/e32utils/group",
                 "symbian/kernelhwsrv/kerneltest/e32utils/setcap", "symbian/kernelhwsrv/kerneltest/f32test",
                 "symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/specific")
 # The bld.inf files in them whose headers are exported too.
-MORE_EXPORTS = ("symbian/kernelhwsrv/halservices/hal/bld.inf",
+MORE_EXPORTS = ("symbian/qemu/ostesttools/bld.inf",
+                "symbian/kernelhwsrv/halservices/hal/bld.inf",
                 "symbian/kernelhwsrv/userlibandfileserver/domainmgr/group/bld.inf",
                 "symbian/kernelhwsrv/userlibandfileserver/fileserver/group/bld.inf",
                 "symbian/kernelhwsrv/userlibandfileserver/fileserver/sfat32/bld.inf",
@@ -73,7 +75,7 @@ DEFINES += FEATURES
 # SYMBIAN_BUILD_GCE (drawing with OpenWF, ADR 0047), SYMBIAN_UNIVERSAL_INSTALL_FRAMEWORK (installing
 # apps), SYMBIAN_CENTREP_SUPPORT_MULTIROFS (several ROMs), SYMBIAN_DISTINCT_LOCALE_MODEL.
 PORTED_FEATURES = [
-    "EKA2",
+    "EKA2", "__SECURE_DATA__",  # a program starts in its private folder, as programs may not read \sys
     "SYMBIAN_ENABLE_SPLIT_HEADERS", "SYMBIAN_SYSTEM_STATE_MANAGEMENT", "SYMBIAN_SECURE_ECOM", "SYMBIAN_FEATURE_MANAGER",
     "SYMBIAN_CENREPNOTIFIERHANDLER", "SYMBIAN_FONT_METRICS_V2", "SYMBIAN_SUPPORT_LINKED_FONTS", "__UI_FRAMEWORKS_V2__",
     "SYMBIAN_REMOVE_UI_FRAMEWORKS_V1", "SYMBIAN_HIDE_UI_FRAMEWORKS_V1", "SYMBIAN_UIKON_UNIFICATION",
@@ -135,7 +137,9 @@ CXX_FLAGS = [
 # Where our own C++ files are: every folder of boards. The later -std wins.
 OWN_CODE = ("symbian/qemu/",)
 # Symbian has no operator delete that takes a size, which C++14 and later would call.
-OWN_CXX_FLAGS = ["-std=gnu++17", "-fno-sized-deallocation", "-Wextra", "-Werror"]
+# The features of the other packages change some of their headers, so our programs know them too.
+OWN_CXX_FLAGS = ["-std=gnu++17", "-fno-sized-deallocation", *(f"-D{name}" for name in PORTED_FEATURES if name != "EKA2"),
+                 "-Wextra", "-Werror", "-Wno-overloaded-virtual", "-Wno-comment"]  # both: Symbian's headers
 # Symbian's packages outside the kernel's have thousands of harmless warnings, and keep addresses in
 # TInt. The memory map makes that safe if the way back to a pointer widens the number with its sign
 # (ADR 0046): so only that way back is an error.

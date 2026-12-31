@@ -41,6 +41,7 @@ class Mbm(unittest.TestCase):
         self.assertEqual(self.pixels("2"), "dcffffff e8ffffff")
         self.assertEqual(self.pixels("4"), "f0f7ffff 83fbffff")
         self.assertEqual(self.pixels("8"), "00ff7fff 3f8dbbff")
+        self.assertEqual(self.pixels("c4"), "f0f1ffff d5feffff")
         self.assertEqual(self.pixels("c8"), "00ff70ff 056091ff")
         self.assertEqual(self.pixels("c12"), "0000ff0f 7707ffff 000fc601 bb0bffff")
         self.assertEqual(self.pixels("c16"), "0000ffff ef7bffff 00f84c16 d7bdffff")

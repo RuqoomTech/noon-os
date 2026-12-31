@@ -718,7 +718,9 @@ public:
 	IMPORT_C TInt ScriptTypeForMetrics() const;
 	static TBool IsCompensationForAspectRatioNeeded(TInt aPixelWidth, TInt aPixelHeight);
 	static TInt ApplyRatio(TInt& aValue,TInt aNumerator,TInt aDenominator);
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
 	static TInt ApplyRatio(TInt32& aValue,TInt aNumerator,TInt aDenominator);
+#endif
 public:
 	/** Algorithmic effects flags.
 

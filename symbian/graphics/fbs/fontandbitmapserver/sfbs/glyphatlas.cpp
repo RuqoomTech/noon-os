@@ -917,7 +917,7 @@ void DecodeBinaryData(const TSize& aGlyphSize, const TUint8* aEncodedData, TUint
 				// Pointer to beginning of data in source buffer for current scanline
 				TInt charDataOffsetPtr = TInt(aEncodedData) + (bitIndex >> 3);
 				// Pointer to beginning of current word.
-				TUint32* charDataWord = (TUint32*)(charDataOffsetPtr &~ 3);
+				TUint32* charDataWord = (TUint32*)(T_IntPtr)(charDataOffsetPtr &~ 3);	// NOON: widened
 				// Number of bits to shift in current word to get to beginning of scanline
 				TInt bitShift = bitIndex & 7;
 				bitShift += (charDataOffsetPtr & 3) << 3;
@@ -936,7 +936,7 @@ void DecodeBinaryData(const TSize& aGlyphSize, const TUint8* aEncodedData, TUint
 		else
 			{
 			TInt charDataOffsetPtr = TInt(aEncodedData) + (bitIndex >> 3);
-			TUint32* charDataWord = (TUint32*)(charDataOffsetPtr &~ 3);
+			TUint32* charDataWord = (TUint32*)(T_IntPtr)(charDataOffsetPtr &~ 3);	// NOON: widened
 			TInt bitShift = bitIndex & 7;
 			bitShift += (charDataOffsetPtr & 3) << 3;
 			binaryData = (*charDataWord++) >> bitShift;
@@ -1028,7 +1028,7 @@ void CopyCharLine(TUint8*& aByteDataPtr, TInt aWidthInBytes, const TUint8* aSrcD
 	{
 	aBitShift &= 7;
 	TUint8* ptrLimit = aByteDataPtr + aWidthInBytes;
-	TUint32* dataWord = (TUint32*)(TInt(aSrcData) &~ 3);
+	TUint32* dataWord = (TUint32*)(T_IntPtr)(TInt(aSrcData) &~ 3);	// NOON: widened
 	aBitShift += (TInt(aSrcData) - TInt(dataWord)) << 3;
 
 	TUint8* startByteDataPtr = aByteDataPtr;

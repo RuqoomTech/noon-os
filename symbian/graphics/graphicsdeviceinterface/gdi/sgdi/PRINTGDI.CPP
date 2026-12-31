@@ -565,7 +565,7 @@ none. */
 			User::LeaveIfError(ret);
 		}
 	TLibraryFunction f = iUdlLibrary.Lookup(1);
-	CPrinterDriverUI* printerdriverui=(CPrinterDriverUI*)((*f)());
+	CPrinterDriverUI* printerdriverui=(CPrinterDriverUI*)(T_IntPtr)((*f)());	// NOON: widened
 	CleanupStack::PushL(printerdriverui);
 	User::LeaveIfError(printerdriverui->SetPrinterDevice(iPrinterDevice));
 	CleanupStack::Pop();
@@ -607,7 +607,7 @@ void CPrinterDriver::DoCreatePrinterDeviceL(TUid aModelUid)
 		User::Leave(KErrGeneral); // !! find a better error number
 	LoadLibraryL(iPdlLibrary,KPdlExtension,TUid::Uid(KPdlUidVal));
 	TLibraryFunction f = iPdlLibrary.Lookup(1);
-	iPrinterDevice=(CPrinterDevice*)((*f)());
+	iPrinterDevice=(CPrinterDevice*)(T_IntPtr)((*f)());	// NOON: widened
 	TInt i;
 	for (i=0; (i<iNumModels) && (aModelUid!=iModelList[i].iEntry.iUid); i++)
 		{

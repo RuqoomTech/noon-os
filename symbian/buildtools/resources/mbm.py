@@ -24,7 +24,7 @@ from rcomp import write_if_changed  # noqa: E402
 
 UIDS = (0x10000037, 0x10000042, 0)  # KDirectFileStoreLayoutUid, KMultiBitmapFileImageUid
 HEADER = struct.Struct("<10i")  # SEpocBitmapHeader, bitmap.h
-GRAY_DEPTHS, COLOUR_DEPTHS = (1, 2, 4, 8), (8, 12, 16, 24, 32)
+GRAY_DEPTHS, COLOUR_DEPTHS = (1, 2, 4, 8), (4, 8, 12, 16, 24, 32)
 Colour = tuple[int, int, int]
 
 
@@ -44,6 +44,10 @@ def palette() -> list[Colour]:
 
 
 PALETTE = palette()
+# TRgb::Color16(), the colours of the first PCs
+PALETTE_16: list[Colour] = [
+    (0, 0, 0), (85, 85, 85), (128, 0, 0), (128, 128, 0), (0, 128, 0), (255, 0, 0), (255, 255, 0), (0, 255, 0),
+    (255, 0, 255), (0, 0, 255), (0, 255, 255), (128, 0, 128), (0, 0, 128), (0, 128, 128), (170, 170, 170), (255, 255, 255)]
 
 
 @lru_cache(maxsize=None)
@@ -51,6 +55,13 @@ def nearest(red: int, green: int, blue: int) -> int:
     """The entry for a colour of 4 bits a part. An entry that is exactly right wins."""
     wanted = (red * 17, green * 17, blue * 17)
     return min(range(256), key=lambda index: sum(abs(a - b) for a, b in zip(PALETTE[index], wanted)))
+
+
+@lru_cache(maxsize=None)
+def nearest_of_16(red: int, green: int, blue: int) -> int:
+    """The entry for a colour of 3 bits a part."""
+    wanted = [part * 255 // 7 for part in (red, green, blue)]
+    return min(range(16), key=lambda index: sum(abs(a - b) for a, b in zip(PALETTE_16[index], wanted)))
 
 
 def gray(colour: Colour) -> int:
@@ -109,11 +120,12 @@ def convert(rows: list[list[Colour]], width: int, depth: int, colour: bool, alph
     if depth < 8:
         levels = {1: 128, 2: 64, 4: 16}[depth]
         in_byte = 8 // depth
+        value = (lambda c: nearest_of_16(c[0] >> 5, c[1] >> 5, c[2] >> 5)) if colour else (lambda c: gray(c) // levels)
         for row in rows:
             packed = bytearray(b"\xff" * line)
             for x, pixel in enumerate(row):
                 shift = x % in_byte * depth
-                packed[x // in_byte] = packed[x // in_byte] & ~((1 << depth) - 1 << shift) | gray(pixel) // levels << shift
+                packed[x // in_byte] = packed[x // in_byte] & ~((1 << depth) - 1 << shift) | value(pixel) << shift
             out += packed
         return bytes(out)
     one: Callable[[Colour], bytes]

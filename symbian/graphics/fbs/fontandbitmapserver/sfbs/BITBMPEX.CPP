@@ -558,7 +558,7 @@ void CBitwiseBitmap::DoStretchScanLine(TDes8& aBuf,TInt x,TInt y,TInt aClipStrch
 	TLineScanningPosition& aLineScanningPosition) const
 	{
 	TInt lastValue = 0;
-	TUint32* bufptr=(TUint32*)((TInt)(&aBuf[0]+3)&~3);
+	TUint32* bufptr=(TUint32*)(T_IntPtr)((TInt)(&aBuf[0]+3)&~3);	// NOON: widened
 	TUint32* buflimit=bufptr;
 	TUint32* slptr=NULL;
 	TPoint pixel(aOrgX,y);

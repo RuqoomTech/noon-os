@@ -73,7 +73,9 @@ EXPORT_C CBitwiseBitmap::CBitwiseBitmap(RHeap* aHeap,CChunkPile* aPile):
 		{
 		KCBitwiseBitmapSize = 72
 		};
+#ifndef __AARCH64__	// NOON: its pointers are larger, and there are no old ROM bitmaps to stay the same as
 	COMPILE_TIME_ASSERT(sizeof(CBitwiseBitmap) == KCBitwiseBitmapSize);
+#endif
 #ifdef SYMBIAN_DEBUG_FBS_LOCKHEAP
 	Extra()->iLockCount = 0;
 	Extra()->iThreadId = TThreadId(KNullThreadId);

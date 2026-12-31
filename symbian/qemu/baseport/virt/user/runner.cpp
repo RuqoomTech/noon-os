@@ -84,6 +84,26 @@ TInt MakeDriveC() {
     return r;
 }
 
+// The window server, in a ROM that has one. Without -NOSHELL it would start a program of its own.
+void StartWindows() {
+    RProcess server;
+    TInt r = server.Create(_L("z:\\sys\\bin\\ewsrv.exe"), _L("-NOSHELL"));
+    if (r == KErrNotFound) {
+        return;
+    }
+    if (r == KErrNone) {
+        TRequestStatus status;
+        server.Rendezvous(status);
+        server.Resume();
+        User::WaitForRequest(status);
+        r = server.ExitType() == EExitPending ? status.Int() : KErrDied;
+        server.Close();
+    }
+    if (r != KErrNone) {
+        RDebug::Printf("The window server does not start (%d)", r);
+    }
+}
+
 }  // namespace
 
 TInt E32Main() {
@@ -93,6 +113,7 @@ TInt E32Main() {
     if (const TInt error = MakeDriveC()) {
         RDebug::Printf("There is no drive C: (%d)", error);
     }
+    StartWindows();
     TBuf8<virt::kOptionSize> option;
     const TInt r = RProperty::Get(virt::kOptions, virt::EOptionTest, option);
     if (r == KErrNone) {

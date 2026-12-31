@@ -2038,9 +2038,9 @@ void CTDefect::DEF038774L()
 	{
 	enum {KHeight = 1};//Bitmaps height - in pixels
 	TDisplayMode testMode[] =  {EGray2, EGray4, EGray16, EColor16, EColor4K, EColor64K, EColor16M, EColor16MU, EColor16MA, EColor16MAP};//tested display modes
-	const TInt pixelPerByte[] ={8,      4,      2,       2,        0,        0,         0,         0,		0};
-	const TInt bytePerPixel[] ={0,      0,      0,       0,        2,        2,         3,         4,		4};
-	const TInt bitmapWidth[] = {22,     7,      11,      11,       3,        3,         1,         1,		1};//bitmaps width
+	const TInt pixelPerByte[] ={8,      4,      2,       2,        0,        0,         0,         0,		0,		0};	// NOON: the last value of the three lists was missing
+	const TInt bytePerPixel[] ={0,      0,      0,       0,        2,        2,         3,         4,		4,		4};
+	const TInt bitmapWidth[] = {22,     7,      11,      11,       3,        3,         1,         1,		1,		1};//bitmaps width
 	const TUint8 KTestVal1 = 0xA3;//test value
 	const TUint8 KTestVal2 = 0xF7;//test value
 	TUint8 scanLineData[100];//100 should be enough for all possible modes which are tested

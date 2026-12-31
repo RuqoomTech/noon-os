@@ -524,7 +524,7 @@ void TWindowServerEvent::SendFocusChangedEvents()
 	CScreen* currentFocusScreen=CWsTop::CurrentFocusScreen();	
 	TInt screenNumber=currentFocusScreen->ScreenNumber();
 	CWsWindowGroup* currentFocusWG=currentFocusScreen->FocusWindowGroup();
-	WS_ASSERT_DEBUG(currentFocusWG, EWsPanicNoScreen);
+	// NOON: left out WS_ASSERT_DEBUG(currentFocusWG, EWsPanicNoScreen): the last window may go
 	if(currentFocusWG)
 		{
 		identifier=currentFocusWG->Identifier();
@@ -722,7 +722,7 @@ void TWindowServerEvent::QueueKeyPress(const TKeyData& aKey, TInt aScanCode, CWs
 			WS_PANIC_ALWAYS(EWsPanicUnknownCaptureKey);
 			return;
 			}
-		focusWin=((CWsWindowGroup *)aKey.iApp);
+		focusWin=((CWsWindowGroup *)(T_IntPtr)aKey.iApp);	// NOON: widened
 		_LIT(KWSERVDebugLogKeyCapturedByApp,"Key captured by app %d");
 		if (wsDebugLog)
 			wsDebugLog->MiscMessage(CDebugLogBase::ELogEverything,KWSERVDebugLogKeyCapturedByApp,focusWin->Identifier());

@@ -525,7 +525,7 @@ void CGenericDirectScreenBitmap::EndUpdate(TRequestStatus& aComplete)
 	WinsUpdate(iUpdateRect);
 
 #else
-	TUint8* pD = (TUint8*)iVideoAddress;
+	TUint8* pD = (TUint8*)(T_IntPtr)iVideoAddress;	// NOON: widened
 	const TUint dD = iDisplayOffsetLines;
 
 	for(TInt y=iUpdateRect.Height(); y>0; y--)
@@ -596,7 +596,7 @@ void CGenericDirectScreenBitmap::EndUpdate(const TRect& aScreenRect, TRequestSta
 	const TUint dD = iDisplayOffsetLines;
 
 	TUint8* pS = iBitmapInfo.iAddress + offX + (offY*dS);
-	TUint8* pD = (TUint8*)iVideoAddress + offX + (offY*dD);
+	TUint8* pD = (TUint8*)(T_IntPtr)iVideoAddress + offX + (offY*dD);	// NOON: widened
 
 	for(TInt y=aScreenRect.Height(); y>0; y--)
 		{

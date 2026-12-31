@@ -46,7 +46,7 @@ EXPORT_C CWrapperUtilsPlugin* TEFUtils::WrapperPluginNew(RLibrary& aLibrary)
 		{
 		TLibraryFunction newl;
 		newl = aLibrary.Lookup(1);
-		TRAP(pluginErr, plugin = (CWrapperUtilsPlugin*)newl());
+		TRAP(pluginErr, plugin = (CWrapperUtilsPlugin*)(T_IntPtr)newl()); // NOON: an address in a TInt (ADR 0046)
 		if (KErrNone != pluginErr)
 			{
 			aLibrary.Close();

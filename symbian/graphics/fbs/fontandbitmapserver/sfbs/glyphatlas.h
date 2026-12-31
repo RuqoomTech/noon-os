@@ -146,7 +146,7 @@ Each page in the glyph atlas stores one glyph in one RSgImage.
 */
 NONSHARABLE_CLASS(CGlyphAtlasPage): public CBase
 	{
-friend CGlyphAtlas::CGlyphAtlas(TInt);
+friend class CGlyphAtlas;	// NOON: was CGlyphAtlas::CGlyphAtlas(TInt), which is private
 public:
 	CGlyphAtlasPage(CGlyphAtlasFontEntry& aFontEntry);
 	~CGlyphAtlasPage();

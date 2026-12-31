@@ -19,12 +19,11 @@
  @file
 */
 
-TARGET fbsrasterizer_stub.dll
+TARGET fbsrasterizer.dll // NOON: was fbsrasterizer_stub.dll, linked as this one
 TARGETTYPE DLL
 CAPABILITY All -Tcb
 UID 0x1000008D 0x10285EAE
 VENDORID 0x70000001
-LINKAS fbsrasterizer.dll
 NOEXPORTLIBRARY
 
 OS_LAYER_SYSTEMINCLUDE_SYMBIAN
@@ -32,7 +31,7 @@ OS_LAYER_SYSTEMINCLUDE_SYMBIAN
 SOURCEPATH ../sfbs
 SOURCE stubrasterizer.cpp
 
-#ifdef X86GCC
+#if 1 // NOON: was #ifdef X86GCC; operator new needs it here too
 LIBRARY euser.lib
 #endif
 

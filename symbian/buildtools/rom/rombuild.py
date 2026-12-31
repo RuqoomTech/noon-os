@@ -58,10 +58,42 @@ ALL_HARDWARE = 0x01000000  # for every variant (THardwareVariant)
 ATT_READ_ONLY, ATT_DIR, ATT_XIP = 0x01, 0x10, 0x80
 
 
+# --- Files that change on their way into the ROM -------------------------------------
+def utf_16(data: bytes) -> bytes:
+    """Ours: Symbian's programs read text as UTF-16 with a mark."""
+    return "\ufeff".encode("utf-16-le") + data.decode("utf-8").encode("utf-16-le")
+
+
+def wider_pictures(data: bytes) -> bytes:
+    """A picture file in Symbian's layout for a ROM (KMultiBitmapRomImageUid, fbsdefs.h). Its entries are objects
+    of CBitwiseBitmap (bitmap.h): 68 bytes for a 32-bit system, which left out the last member. Here it is 80.
+    The pictures may follow the texts of a resource file."""
+    begin = data.find(struct.pack("<I", 0x10000041))
+    if begin < 0 or begin % 8:
+        raise RomError("a bitmap must be a picture file in the layout for a ROM")
+    before, data = data[:begin], data[begin:]
+    uid, count = struct.unpack_from("<Ii", data)
+    offsets = [*struct.unpack_from(f"<{count}i", data, 8), len(data)]
+    out = bytearray(-(-(8 + 4 * count) // 8) * 8)
+    struct.pack_into("<Ii", out, 0, uid, count)
+    for number, (start, end) in enumerate(zip(offsets, offsets[1:])):
+        struct.pack_into("<i", out, 8 + 4 * number, len(out))
+        class_id, settings, heap, pile, *rest = struct.unpack_from("<17i", data, start)
+        if heap or pile or rest[-1] != 68:
+            raise RomError(f"picture {number} is not one for a ROM")
+        rest[-1] = 80  # where the pixels start
+        out += struct.pack("<2i2q14i", class_id, settings, heap, pile, *rest, 0)
+        out += data[start + 68:end].ljust(-(-(end - start - 68) // 8) * 8, b"\0")
+    return before + bytes(out)
+
+
+CONVERTED = {"text": utf_16, "bitmap": wider_pictures}
+
+
 # --- The description -----------------------------------------------------------------
 @dataclass
 class File:
-    kind: str  # a key of KINDS, "data", or "resource" for what the build made below z/
+    kind: str  # a key of KINDS, a key of CONVERTED, "data", or "resource" for what the build made below z/
     source: str
     target: str  # its path in the ROM, with backslashes
     hardware: int
@@ -116,7 +148,7 @@ def read_description(root: Path, rel: str) -> Description:
             except ValueError:
                 raise line.error(f"{keyword}: not a number: {value}") from None
 
-        if keyword in KINDS or keyword == "data":
+        if keyword in KINDS or keyword in CONVERTED or keyword == "data":
             if len(words) != 2:
                 raise line.error(f"{keyword} needs a file and its path in the ROM: {text}")
             result.files.append(File(keyword, words[0].replace("\\", "/"), words[1].replace("/", "\\").strip("\\"),
@@ -367,6 +399,8 @@ class Builder:
                                         self.elf_folder / f"ram.{file.target.replace(chr(92), '.')}.elf")
                 elif path.is_file():
                     data = path.read_bytes()
+                    if file.kind in CONVERTED:
+                        data = CONVERTED[file.kind](data)
                 else:
                     raise file.where.error(f"{file.source}: no such file")
                 self.sizes[file.target.lower()] = len(data)

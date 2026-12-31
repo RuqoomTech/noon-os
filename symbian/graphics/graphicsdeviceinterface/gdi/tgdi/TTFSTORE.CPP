@@ -180,7 +180,7 @@ void TestFontCache::TestL()
 
 	for (TInt count1 = 0; count1 < KMaxFontCacheEntries; count1++)
 		{
-		font = (CFont*)(count1 + 1);
+		font = (CFont*)(T_IntPtr)(count1 + 1); // NOON: was (CFont*)(count1 + 1)
 		discard = iCache->AddEntryL(font,fs);
 		iTest->TEST(discard==NULL);
 		}

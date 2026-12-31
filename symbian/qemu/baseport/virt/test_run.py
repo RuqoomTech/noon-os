@@ -71,6 +71,21 @@ class OutputTest(unittest.TestCase):
                 self.assertIn(old, good)
                 self.assertIsNotNone(run.check_output("nktest", good.replace(old, new, 1)))
 
+    def test_a_script_must_pass_every_step(self) -> None:
+        good = "<font color=00AFFF>SUMMARY:</font>\n<font>PASS = 2</font>\n<font>FAIL = 0</font>\n<font>PANIC = 0</font>\n"
+        self.assertIsNone(run.script_problem(good))
+        for old, new in (("PASS = 2", "PASS = 0"), ("FAIL = 0", "FAIL = 1"), ("PANIC = 0", "PANIC = 1")):
+            with self.subTest(old=old, new=new):
+                self.assertIsNotNone(run.script_problem(good.replace(old, new)))
+        self.assertEqual(run.script_problem(""), "no step passed")
+
+    def test_a_picture_file_gives_the_picture_back(self) -> None:
+        pixels = bytes(range(18))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.png"
+            run.write_png(path, 3, 2, pixels)
+            self.assertEqual(run.read_png(path), (3, 2, pixels))
+
     def test_hello_must_print_noon(self) -> None:
         self.assertIsNone(run.check_output("hello", "Noon\nException level: EL1\n"))
         self.assertIsNotNone(run.check_output("hello", "Moon\n"))

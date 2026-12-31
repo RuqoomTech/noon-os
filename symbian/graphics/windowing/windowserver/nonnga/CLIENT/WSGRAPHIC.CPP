@@ -387,7 +387,7 @@ void CWsGraphic::CManager::RunL()
  			const TInt msgType = (header & 0x03);
  			const TPtr8 body = buf.MidTPtr(sizeof(header));
  			// dispatch
- 			CWsGraphic* dest = (CWsGraphic*)clientHandle;
+ 			CWsGraphic* dest = (CWsGraphic*)(T_IntPtr)clientHandle;	// NOON: widened
  			if(KErrNotFound != iArray.Find(dest))
  				{
  				switch(msgType)

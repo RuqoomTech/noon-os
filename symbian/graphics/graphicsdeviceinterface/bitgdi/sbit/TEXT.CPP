@@ -392,7 +392,7 @@ void CFbsBitGc::DoDrawCharacter(const TPoint& aTopLeft,
 			while(binarydataptr<binarydataptrlimit)
 				{
 				TInt chardataoffsetptr=TInt(aData)+(bitindex>>3);
-				TUint32* chardataword=(TUint32*)(chardataoffsetptr&~3);
+				TUint32* chardataword=(TUint32*)(T_IntPtr)(chardataoffsetptr&~3);	// NOON: widened
 				TInt bitshift=bitindex&7;
 				bitshift+=(chardataoffsetptr&3)<<3;
 				*binarydataptr=(*chardataword++)>>bitshift;
@@ -404,7 +404,7 @@ void CFbsBitGc::DoDrawCharacter(const TPoint& aTopLeft,
 		else
 			{
 			TInt chardataoffsetptr=TInt(aData)+(bitindex>>3);
-			TUint32* chardataword=(TUint32*)(chardataoffsetptr&~3);
+			TUint32* chardataword=(TUint32*)(T_IntPtr)(chardataoffsetptr&~3);	// NOON: widened
 			TInt bitshift=bitindex&7;
 			bitshift+=(chardataoffsetptr&3)<<3;
 			TUint32 data=(*chardataword++)>>bitshift;
@@ -1071,7 +1071,7 @@ void CFbsBitGc::OutputCharLineMultiplied(TPoint aPrintPos,TUint32* aBuffer,TInt 
 
 void CFbsBitGc::CopyCharWord(TUint32* aBinaryDataPtr,const TUint8* aData,TInt aBitShift)
 	{
-	const TUint32* dataword=(TUint32*)(TInt(aData)&~3);
+	const TUint32* dataword=(TUint32*)(T_IntPtr)(TInt(aData)&~3);	// NOON: widened
 	aBitShift+=(TInt(aData)-TInt(dataword))<<3;
 	*aBinaryDataPtr=*dataword++;
 	if(aBitShift<32) *aBinaryDataPtr>>=aBitShift;
@@ -1084,7 +1084,7 @@ void CFbsBitGc::CopyCharLine(TUint32* aBinaryDataPtr,TInt aBufferWords,const TUi
 	TInt wordstocopy=(aCharWidth+31)>>5;
 	if(wordstocopy>aBufferWords) wordstocopy=aBufferWords;
 	TUint32* ptrlimit=aBinaryDataPtr+wordstocopy;
-	TUint32* dataword=(TUint32*)(TInt(aData)&~3);
+	TUint32* dataword=(TUint32*)(T_IntPtr)(TInt(aData)&~3);	// NOON: widened
 	aBitShift+=(TInt(aData)-TInt(dataword))<<3;
 	while(aBinaryDataPtr<ptrlimit)
 		{

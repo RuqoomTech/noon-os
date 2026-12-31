@@ -21,6 +21,9 @@ With an image on QEMU's command line, C: is a virtual disk whose files stay afte
 QEMU also has a screen, a keyboard and a pointer (`run.py screen`, `run.py input`).
 **Symbian starts to its text shell**: `run.py shell` opens it in a window, and `dir` lists a folder.
 The services below the graphical system run and pass Symbian's tests: `run.py servicetest`.
+**Symbian starts to its window server**: `run.py window` shows two programs' windows, with text in
+English and Arabic, and they get keys and touches. Symbian's own drawing tests pass
+(`run.py drawtest`).
 
 ## Phase 5 tasks
 
@@ -32,7 +35,13 @@ The services below the graphical system run and pass Symbian's tests: `run.py se
 | 5.4 | Symbian's application library | Done | `bafl.dll`, `estor.dll`; `run.py servicetest` |
 | 5.5 | Plug-ins | Done | ECom; `t_listimplementation` |
 | 5.6 | Letters and settings | Done | `t_letters`, `t_cenrep` |
-| 5.7 | GDI | Next | |
+| 5.7 | GDI | Done | `run.py drawtest`: six scripts, two of them with Arabic |
+| 5.8 | Fonts | Done | Noto Sans, Noto Naskh Arabic UI; the picture of `run.py window` |
+| 5.9 | The font and bitmap server | Done | `fbserv.exe`, `fbscli.dll`; `fbstest_ipctest` |
+| 5.10 | Drawing on the screen | Done | BITGDI and Symbian's screen driver |
+| 5.11 | The window server | Done | [ADR 0047](decisions/0047-windows-drawn-by-software.md); `run.py window` |
+| 5.12 | The start-up with windows | Done | The window server starts the first program |
+| 5.13 | The control environment | Next | `cone.dll`, FORM, ETEXT, TAGMA |
 
 ## Phase 4 tasks
 

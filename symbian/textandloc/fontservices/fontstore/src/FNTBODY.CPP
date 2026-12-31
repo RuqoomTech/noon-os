@@ -509,7 +509,7 @@ TBool CFontBitmap::IsProportional() const
 CFontStoreFile* CFontBitmap::FontStoreFile() const
 	{
 	TInt fsf = TInt(this) + iFontStoreFileOffset;
-	return (CFontStoreFile*)fsf;
+	return (CFontStoreFile*)(T_IntPtr)fsf;	// NOON: widened
 	}
 
 CFontBitmap::~CFontBitmap()
@@ -569,7 +569,7 @@ void CFontBitmap::DeleteComponents()
 TBitmapCodeSection* CFontBitmap::CodeSectionList() const
 	{
 	TInt bcs = TInt(this) + iCodeSectionListOffset;
-	return (TBitmapCodeSection*)bcs;
+	return (TBitmapCodeSection*)(T_IntPtr)bcs;	// NOON: widened
 	}
 
 TTypefaceFontBitmap::TTypefaceFontBitmap()

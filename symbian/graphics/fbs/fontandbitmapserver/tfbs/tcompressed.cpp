@@ -126,7 +126,9 @@ void CTCompressed::RunTestL()
 		INFO_PRINTF1(_L("Check compressing of ROM bitmaps causes error.\r\n"));
 		ret = rom.Compress();
 		TEST(ret == KErrAccessDenied); //cannot compress bitmaps in ROM
-		TEST(rom.IsCompressedInRAM());
+		// NOON: was ETrue. Symbian's pictures for a ROM end before this member (68 bytes of its 72), so it read the
+		// first pixels, which happen not to be 0. Ours have the member, and the picture is not compressed.
+		TEST(!rom.IsCompressedInRAM());
 		}
 	
 	CFbsBitmap file;

@@ -448,7 +448,7 @@ TInt CFbClient::HandleMesgFontDuplicate(const RMessage2& aMessage, TBool& aPanic
 		return KErrNoMemory; //return with this error since this error is possible
 		}
 #endif
-	CFontObject* fontptr = (CFontObject*) aMessage.Int0();
+	CFontObject* fontptr = (CFontObject*)(T_IntPtr) aMessage.Int0();	// NOON: widened
 	if(!TopLevelStore()->ValidFontHandle((TInt)fontptr))
 		{
 		return KErrUnknown;

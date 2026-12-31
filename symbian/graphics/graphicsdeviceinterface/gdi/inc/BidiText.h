@@ -19,7 +19,7 @@
 #include <e32std.h>
 #include <gdi.h>
 #include <bidi.h> // class TBidirectionalState::TRunInfo
-enum CGraphicsContext::TTextAlign;
+// NOON: gdi.h has it already: enum CGraphicsContext::TTextAlign;
 class MLineBreaker;
 class RRunInfoArray;
 class CBidiTextTls;

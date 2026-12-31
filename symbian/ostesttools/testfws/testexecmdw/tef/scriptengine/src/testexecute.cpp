@@ -316,6 +316,7 @@ LOCAL_C void ProcessMainL(CActiveScheduler* aScheduler, const TDriveName aSysDri
 	// A lex for getting the first command line argument, ie the script file path
 	TLex lex(commandLine);
 	TPtrC scriptFilePath(lex.NextToken());
+	TBuf<KBuffSize> tempScriptPath; // NOON: was in the block below, but scriptFilePath points to it to the end
 	TInt ret = KErrNotFound;
 	if (scriptFilePath.CompareF(KNull) != 0)
 		{
@@ -328,7 +329,7 @@ LOCAL_C void ProcessMainL(CActiveScheduler* aScheduler, const TDriveName aSysDri
 			}
 		else
 			{
-			TBuf<KBuffSize> tempScriptPath(scriptFilePath);
+			tempScriptPath = scriptFilePath; // NOON: was TBuf<KBuffSize> tempScriptPath(scriptFilePath);
 
 			// Check whether script name is provided along with folder path in the command line
 			// If not, take the path from testexecute.ini & name from the command line

@@ -13,6 +13,9 @@ Usage, from anywhere:
     py -3 symbian/qemu/baseport/virt/run.py f32test          # Symbian's own tests of the file server and FAT
     py -3 symbian/qemu/baseport/virt/run.py f32test --disk   # the same on QEMU's virtual disk
     py -3 symbian/qemu/baseport/virt/run.py servicetest      # Symbian's own tests of its resource, storage... services
+    py -3 symbian/qemu/baseport/virt/run.py drawtest         # Symbian's own tests of its drawing
+    py -3 symbian/qemu/baseport/virt/run.py window           # two programs with windows, keys and touches
+    py -3 symbian/qemu/baseport/virt/run.py window --picture # saves the picture that it compares with
     py -3 symbian/qemu/baseport/virt/run.py disk             # files on the virtual disk stay after a restart
     py -3 symbian/qemu/baseport/virt/run.py screen           # a program draws, and QEMU's picture is compared
     py -3 symbian/qemu/baseport/virt/run.py input            # keys and touches arrive
@@ -39,8 +42,11 @@ import functools
 import json
 import re
 import subprocess
+import struct
 import sys
 import time
+import zlib
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -61,11 +67,12 @@ DESK = ["-device", "ramfb", "-device", "virtio-keyboard-device", "-device", "vir
 # Symbian's tests measure time. With the PC's clock, a busy PC makes them fail. Here QEMU counts
 # instructions instead, 2^4 ns for each, and skips the time when the core sleeps (ADR 0028).
 NKTEST_ARGS = ["-icount", "shift=4,sleep=off"]
-# Of e32test: they only calculate, and that is faster with the PC's clock.
-SLOW_TESTS = ("t_tbma", "t_memcpy")
+# They only calculate, and that is faster with the PC's clock.
+SLOW_TESTS = ("t_tbma", "t_memcpy", "gditest_linebreak", "bitgditest_font", "bitgditest_scaling",
+              "bitgditest_alphablending", "bitgditest_clip", "bitgditest_defect")
 # Seconds; every other program gets 10.
 TIMEOUTS = {"nktest": 120.0, "e32test": 120.0, "e32ram": 120.0, "f32test": 120.0, "servicetest": 120.0,
-            "shelltest": 300.0, "platsec": 60.0}
+            "drawtest": 1500.0, "shelltest": 300.0, "platsec": 60.0, "window": 30.0}
 
 
 # The deliberate crashes: name, what the report must say, and whether pc lies in the function
@@ -105,9 +112,10 @@ KERNEL_CASES = [
 # Programs that are a ROM, which rom/<name>.oby describes.
 ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest", "e32test": "e32test",
         "e32ram": "e32ram", "f32test": "f32test", "servicetest": "servicetest", "disk": "f32test",
-        "screen": "f32test", "input": "f32test", "shell": "shell", "shelltest": "shell", "platsec": "platsec"}
+        "screen": "f32test", "input": "f32test", "shell": "shell", "shelltest": "shell", "platsec": "platsec",
+        "drawtest": "drawtest", "window": "window"}
 TEST_LISTS = {"e32test": "e32test.iby", "e32ram": "e32test.iby", "f32test": "f32test.oby",
-              "servicetest": "servicetest.oby"}  # the tests in a ROM
+              "servicetest": "servicetest.oby", "drawtest": "drawtest.oby"}  # the tests in a ROM
 IDLE = "Null calling Idle()"  # the kernel's last step, in the debug build
 HELLO = "Hello from user mode"  # from user/hello.cpp, the first process
 
@@ -226,13 +234,16 @@ class Machine:
     def printed(self) -> str:
         return self.log.read_text(encoding="utf-8", errors="replace") if self.log.is_file() else ""
 
-    def wait_for(self, text: str, timeout: float) -> bool:
+    def wait_until(self, done: Callable[[], bool], timeout: float) -> bool:
         end = time.monotonic() + timeout
-        while text not in self.printed():
+        while not done():
             if time.monotonic() > end or self.process.poll() is not None:
-                return text in self.printed()
+                return done()
             time.sleep(0.05)
         return True
+
+    def wait_for(self, text: str, timeout: float) -> bool:
+        return self.wait_until(lambda: text in self.printed(), timeout)
 
     def send(self, *events: dict[str, object]) -> None:
         self.do("input-send-event", events=list(events))
@@ -403,14 +414,93 @@ def run_screen(elf: Path, timeout: float) -> str | None:
     return f"{wrong} pixels are wrong" if wrong else None
 
 
+def write_png(path: Path, width: int, height: int, pixels: bytes) -> None:
+    def part(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    lines = b"".join(b"\0" + pixels[at:at + width * 3] for at in range(0, len(pixels), width * 3))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                     + part(b"IDAT", zlib.compress(lines, 9)) + part(b"IEND", b""))
+
+
+def read_png(path: Path) -> tuple[int, int, bytes]:
+    """A picture of write_png."""
+    data = path.read_bytes()
+    width, height = struct.unpack_from(">II", data, 16)
+    size = struct.unpack_from(">I", data, 33)[0]
+    lines = zlib.decompress(data[41:41 + size])
+    return width, height, b"".join(lines[at + 1:at + 1 + width * 3] for at in range(0, len(lines), width * 3 + 1))
+
+
+def at(x: int, y: int) -> list[dict[str, object]]:
+    """A place on the touch screen. QEMU's positions go from 0 to 32767."""
+    return [{"type": "abs", "data": {"axis": axis, "value": value}} for axis, value in (("x", x), ("y", y))]
+
+
+def button(down: bool) -> dict[str, object]:
+    return {"type": "btn", "data": {"down": down, "button": "left"}}
+
+
+WINDOW_PICTURE = HERE / "window.png"
+# What user/t_window.cpp prints: keys go to the window in front, a touch to the window at that place,
+# which comes to the front. The window server starts the program, as it starts the shell of a phone.
+WINDOW_EVENTS = """
+Front: key 97
+Front: touch at 40, 80
+Front: up at 40, 80
+Back: touch at 50, 1500
+Back: up at 50, 1500
+Back: key 98
+Back: touch at 150, 500
+Back: up at 150, 500
+Back: key 27
+Back: gone
+Front: key 99
+Front: key 27
+"""
+
+
+def run_window(elf: Path, timeout: float, save: bool) -> str | None:
+    """Two programs with a window each: the picture, and where keys and touches go."""
+    def touch(x: int, y: int) -> None:      # the driver makes x of 32767 into x * 719 / 32767
+        machine.send(*at(-(-x * 32767 // 719), -(-y * 32767 // 1599)), button(True))
+        machine.send(button(False))
+
+    image = elf.with_name("window.ppm")
+    with Machine(elf, [], "window") as machine:
+        if not machine.wait_for("Ready", timeout):
+            return "the program did not start"
+        got = machine.picture(image)
+        image.unlink()
+        if save:
+            write_png(WINDOW_PICTURE, *got)
+        if got != read_png(WINDOW_PICTURE):
+            write_png(image.with_suffix(".png"), *got)
+            return f"{image.with_suffix('.png').relative_to(REPO).as_posix()} differs from {WINDOW_PICTURE.name}"
+        machine.key("a")
+        touch(150, 500)
+        machine.wait_for("Front: up", timeout)  # the two programs may print in any order
+        touch(50, 1500)
+        machine.wait_for("Back: up", timeout)
+        machine.key("b")
+        touch(150, 500)                         # the same place again
+        machine.key("esc")
+        if not machine.wait_for("Back: gone", timeout):
+            return "the escape key did not close the window that came to the front"
+        machine.key("c")
+        machine.key("esc")
+        machine.wait_for("Front: key 27", timeout)
+        # The window server starts its first program again when that ends.
+        again = machine.wait_until(lambda: machine.printed().count("Ready") == 2, timeout)
+        lines = [line.strip() for line in machine.printed().split("Ready")[1].splitlines() if line.strip()]
+    expected = WINDOW_EVENTS.split("\n")[1:-1]
+    if [line for line in lines if line.startswith(("Front", "Back"))] != expected:
+        return f"it printed {lines}, not {expected}"
+    return None if again else "the window server did not start the program again"
+
+
 def run_input(elf: Path, timeout: float) -> str | None:
     """Sends keys and touches, and compares what user/t_input.cpp prints."""
-    def at(x: int, y: int) -> list[dict[str, object]]:  # QEMU's positions go from 0 to 32767
-        return [{"type": "abs", "data": {"axis": axis, "value": value}} for axis, value in (("x", x), ("y", y))]
-
-    def button(down: bool) -> dict[str, object]:
-        return {"type": "btn", "data": {"down": down, "button": "left"}}
-
     with Machine(elf, ["-fw_cfg", "name=opt/noon/test,string=t_input"], "input") as machine:
         if not machine.wait_for("Ready", timeout):
             return "the program did not start"
@@ -504,15 +594,28 @@ def try_shell(elf: Path, timeout: float) -> str | None:
     return None if files.get("copied.txt") == b"This is from the PC.\r\n" else "the PC does not find the copied file"
 
 
+def script_problem(text: str) -> str | None:
+    """What a script of Symbian's test framework says: the numbers in its summary."""
+    counts = dict(re.findall(r">([A-Z]+) = (\d+)<", text.rpartition("SUMMARY:")[2]))
+    bad = [f"{name} = {count}" for name, count in counts.items() if name != "PASS" and count != "0"]
+    return ", ".join(bad) or (None if int(counts.get("PASS", 0)) else "no step passed")
+
+
 def run_tests(elf: Path, timeout: float, only: list[str], disk: bool = False) -> int:
     """Symbian's own tests, each on its own machine and four at once."""
     listing = (HERE / "rom" / TEST_LISTS[elf.stem]).read_text(encoding="utf-8")
     unfit = "helper|waits for|needs a disk" + ("" if elf.stem == "e32ram" else "|from a file")
-    names = list(only) or re.findall(rf"^(?:##TEST##|file|data)=\s+([bt]_\w+)\.exe\s+sys\\bin(?!.*// (?:{unfit}))", listing, re.M)
+    scripts = elf.stem == "drawtest"                            # its tests are scripts of testexecute.exe
+    pattern = r"^data=.*\\(\w+)\.script\s+// test$" if scripts else (
+        rf"^(?:##TEST##|file|data)=\s+([bt]_\w+)\.exe\s+sys\\bin(?!.*// (?:{unfit}))")
+    names = list(only) or re.findall(pattern, listing, re.M)
     names.sort(key=lambda name: name not in SLOW_TESTS)         # they decide how long it all takes
 
     def run(name: str) -> tuple[str, str, str | None]:
-        more = [*([] if name in SLOW_TESTS else NKTEST_ARGS), "-fw_cfg", f"name=opt/noon/test,string={name}"]
+        command = rf"testexecute z:\drawtest\{name}.script" if scripts else name
+        more = [*([] if scripts or name in SLOW_TESTS else NKTEST_ARGS), "-fw_cfg", f"name=opt/noon/test,string={command}"]
+        if scripts:
+            more += [*([] if disk else MODERN), *DESK]
         if disk:
             image = elf.with_name(f"{name}.img")
             mkdisk.make(image, 40, [])
@@ -520,9 +623,11 @@ def run_tests(elf: Path, timeout: float, only: list[str], disk: bool = False) ->
         text, problem = run_qemu(elf, timeout, more=more, name=name)
         if disk:
             image.unlink()
-        ended = re.search(rf"^Program {name}: (.*?)\s*\Z", text, re.M)
+        ended = re.search(rf"^Program {command.split()[0]}: (.*?)\s*\Z", text, re.M)
         if not problem and not (ended and re.fullmatch(r"it ended well, \d+ ms", ended[1])):
             problem = ended[1] if ended else "it did not end"
+        if not problem and scripts:
+            problem = script_problem(text)
         return name, text, problem
 
     failed = 0
@@ -530,7 +635,7 @@ def run_tests(elf: Path, timeout: float, only: list[str], disk: bool = False) ->
         for name, text, problem in pool.map(run, names):
             print(f"{'FAIL' if problem else 'PASS'}  {name}" + (f": {problem}" if problem else ""), flush=True)
             if problem or only:
-                show(elf, text if only else "\n".join(text.splitlines()[-6:]))
+                show(elf, text if only else "\n".join(text.splitlines()[-(20 if scripts else 6):]))
             failed += bool(problem)
     return failed
 
@@ -651,6 +756,7 @@ def main() -> int:
     parser.add_argument("test", nargs="*", help="with e32test, e32ram, f32test and shelltest: run only these")
     parser.add_argument("--debug", action="store_true", help="the debug build")
     parser.add_argument("--disk", action="store_true", help="with f32test: drive C: is QEMU's virtual disk")
+    parser.add_argument("--picture", action="store_true", help="with window: save the picture as the right one")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
     parser.add_argument("--check-map", action="store_true", help="compare the stubs with the map")
     parser.add_argument("--show", action="store_true", help="print everything")
@@ -681,7 +787,7 @@ def main() -> int:
             return run_shell(elf)
         if args.program in ("shelltest", "platsec"):
             return run_shell_tests(elf, timeout, args.test or (["t_platsecconfig"] if args.program == "platsec" else []))
-        checks = {"screen": run_screen, "input": run_input}
+        checks = {"screen": run_screen, "input": run_input, "window": functools.partial(run_window, save=args.picture)}
         if args.program in checks:
             problem = checks[args.program](elf, timeout)
             print(f"FAIL: {problem}" if problem else "PASS")

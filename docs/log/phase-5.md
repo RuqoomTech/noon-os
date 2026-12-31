@@ -2,6 +2,30 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Tasks 5.7 to 5.12, pictures, letters and windows
+  ([ADR 0047](../decisions/0047-windows-drawn-by-software.md)).
+  - GDI, BITGDI, the font store with FreeType, the bitmap server, the screen driver and the older
+    window server, which draws by software. The start-up starts the window server, and that starts
+    the first program.
+  - Check: `run.py window`: two programs with windows, one over the other, with text in English and
+    Arabic; a picture taken by QEMU is compared; keys and touches reach the right window.
+  - Check: `run.py drawtest`: 36 scripts of Symbian's own tests, run by its TestExecute.
+  - Found by those tests, all faults of 64 bits: the bitmap server stopped on a cache whose entries
+    did not start on 8 bytes; compressed pictures kept half the address of a function; a picture
+    inside a resource file was read from an odd address.
+  - Found on the way, old faults of Symbian: the line breaker compared with a range that was never
+    set; two test files had lost their CRs in the public source, and are whole again.
+  - Expectations that changed in Symbian's tests: `tcompressed.cpp` now expects that a picture in
+    the ROM is not compressed (it read a pixel there); `TDefect.cpp` had lists one value too short;
+    `TAlphaBlend.cpp` and `TCLIP.CPP` run the shorter set that Symbian used for its slow builds, and
+    alpha blending gets a larger heap, as our screen is far larger than theirs.
+  - Tests left out: the glyph atlas and glyph data (need OpenVG); four cases of glyph selection
+    (need fonts that were never released); outlines and shadows of letters (need Monotype's
+    program); programs read when needed (three scripts; demand paging is not there).
+  - An assertion of the debug window server is left out: it wants a window with the focus, also when
+    the last window has gone.
+  - Not covered: `TFntStoreServer`, Symbian's tests of the font store alone.
+  - Next: task 5.13, the control environment.
 - 2026-12-31 — Tasks 5.3 to 5.6, the build tool takes many packages, and the first services
   ([ADR 0044](../decisions/0044-components-not-packages.md),
   [ADR 0046](../decisions/0046-addresses-in-32-bits.md)).
@@ -19,11 +43,12 @@ Newest first. One entry per finished task: date, task, what changed, what's next
   - Expectations that changed in Symbian's tests: `t_cell` and `t_desca` ended one level too many;
     `t_storconv` compares the size of a memory cell, which now is a multiple of 16; `t_storpage`
     leaves out its part with encryption.
-  - Expectations that changed in the build tool's tests: two `.mmp` files of one name are allowed now
-    and get their own folders; a resource block is no longer an error.
+  - Expectations that changed in the build tool's tests: two `.mmp` files of one name are allowed
+    now and get their own folders; a resource block is no longer an error.
   - Tests left out: `t_storcrypt` (needs encryption), `t_baflutils` (needs the bitmap server),
     BAFL's `t_match` (the kernel's test has the same name), `t_rsc` (its files were made with Perl),
-    `t_bafldefect` (needs a DLL for another language), Symbian's own of `charconv` (need TestExecute).
+    `t_bafldefect` (needs a DLL for another language), Symbian's own of `charconv` (need
+    TestExecute).
   - `t_command` needs a console and runs with `run.py shelltest`.
   - Next: task 5.7, GDI.
 - 2026-12-31 — Tasks 5.1 and 5.2, the resource and picture compilers

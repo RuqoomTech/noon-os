@@ -935,7 +935,7 @@ void CTAuto::StartThread(TInt aOption)
 	TBuf<256> threadNameBuf;
 	_LIT(KThreadNameFormat, "ptt%d");
 	threadNameBuf.Format(KThreadNameFormat, aOption);
-	TInt threadCreationVal = thrd.Create(threadNameBuf,PanicTestThread,KDefaultStackSize,0x2000,0x20000,(TAny*)aOption);
+	TInt threadCreationVal = thrd.Create(threadNameBuf,PanicTestThread,KDefaultStackSize,0x2000,0x20000,(TAny*)(T_IntPtr)aOption);	// NOON: a whole address
 	TEST(threadCreationVal==KErrNone);	
 	thrd.SetPriority(EPriorityMuchMore);
 	thrd.Logon(stat);
