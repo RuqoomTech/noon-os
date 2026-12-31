@@ -22,3 +22,6 @@ Components, without their tests and documents:
 - `systemhealthmanagement/systemhealthmgr`
 - `commonservices/sysutil`
 - `sysstatemgmt/systemstatemgr/cmn`
+- `sysstatemgmt/systemstatemgr/localsrc`
+- `sysstatemgmt/systemstatemgr/localinc`
+- `sysstatemgmt/systemstatemgr/inc`
