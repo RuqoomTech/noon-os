@@ -26,3 +26,4 @@ Components, without their tests and documents:
 - `datacommsserver/esockserver/compatibility_headers`
 - `commsfwsupport/commselements/group`
 - `commsfwsupport/commselements/Helpers`
+- `datacommsserver/esockserver/csock`
