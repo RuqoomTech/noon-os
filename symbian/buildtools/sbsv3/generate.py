@@ -186,6 +186,7 @@ RULES = {".cpp": "cxx", ".s": "as", ".c": "cc"}  # by lower-case extension
 RESOURCE_TOOLS = "symbian/buildtools/resources"
 # A bld.inf can also export into Symbian's own tree. Those files go here, so nothing writes there.
 TREE_EXPORTS = "epoc32/tree"
+SPELLINGS = "spellings.json"  # headers whose names are written with other capital letters
 # S60's own drawings and pictures. An icon list names them; the first place that has one wins.
 ICON_PLACES = [f"symbian/uiresources/uigraphics/{name}.zip" for name in
                ("Icons/data/Icons", "Icons/data/A_H", "Bitmaps2/data/Bitmaps2", "Bitmaps2/data/A_H")]
@@ -208,18 +209,24 @@ class Plan:
     hal: dict[str, tuple[str, str]] = field(default_factory=dict)  # settings -> epoc32 path, option
     roms: list[str] = field(default_factory=list)  # .oby files
     rom_parts: list[str] = field(default_factory=list)  # the other files beside them
+    spellings: dict[str, str] = field(default_factory=dict)  # a header as a source writes it -> as it is
     missing_sources: list[str] = field(default_factory=list)
     missing_folders: list[str] = field(default_factory=list)
 
 
 # --- Reading -------------------------------------------------------------------------
-def index_files(root: Path, tops: list[str]) -> symbuild.FileIndex:
+def index_files(root: Path, tops: list[str], components: list[component.Component] | None = None) -> symbuild.FileIndex:
+    """The files below these folders, and those of components without their tests and documents: a
+    component whose tests are built names their folder too."""
     index = symbuild.FileIndex()
-    for top in tops:
+    parts = {part.path: part for part in components or []}
+    for top in [*tops, *parts]:
         if not (root / top).is_dir():
             raise BuildFileError(f"{top}: no such folder")
         for folder, dirs, names in os.walk(root / top):
             dirs.sort()
+            if part := parts.get(top):
+                dirs[:] = [] if part.flat else [name for name in dirs if not component.LEFT_OUT.fullmatch(name)]
             for name in sorted(names):
                 rel = Path(folder, name).relative_to(root).as_posix()
                 index.add(rel, rel)
@@ -247,8 +254,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
               variant: str = "release") -> Plan:
     listed = root / COMPONENTS
     components = component.read_list(listed.read_text(encoding="utf-8")) if listed.is_file() else []
-    index = index_files(root, [kernel, board, *(folder for folder in MORE_FOLDERS if (root / folder).is_dir()),
-                               *(part.path for part in components)])
+    index = index_files(root, [kernel, board, *(folder for folder in MORE_FOLDERS if (root / folder).is_dir())], components)
     read_bld_inf(root, f"{kernel}/bld.inf", index, defines)
     for inf in MORE_EXPORTS:
         if (root / inf).is_file():
@@ -348,6 +354,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
                 raise BuildFileError(f"{mmp.path}: no .mmp makes {library}")
         if mmp.targettype == STANDALONE and not (root / plan.script).is_file():
             raise BuildFileError(f"{mmp.path}: no linker script {plan.script}")
+    plan.spellings = spellings(root, index, [*made_headers(plan), *EXEC_HEADERS.values()])
     return plan
 
 
@@ -370,11 +377,14 @@ def made_headers_in(root: Path, source: str, index: symbuild.FileIndex) -> list[
     return list(found)
 
 
+OLD_LISTS = {"bmarm", "bwins", "bwinscw", "bx86"}
+
+
 def def_file(root: Path, mmp: symbuild.ExactMmp, exports: dict[str, str]) -> str:
     """The file that numbers a DLL's functions, or "" if it has none. For the compilers with
     the common ABI, Symbian adds a u to the name, unless the .mmp says NOSTRICTDEF, and puts
     EABI in the place of ~. A DLL whose name has its version has it in this name too. The file
-    can be one that a package exports."""
+    can be one that a package exports. Lists for Symbian's compilers before that ABI do not count."""
     values = mmp.image.get("DEFFILE") or [f"{PurePosixPath(mmp.target).stem}.def"]
     path = PurePosixPath(values[0].replace("\\", "/"))
     folder = "../eabi" if str(path.parent) == "." else str(path.parent).replace("~", "eabi")
@@ -383,7 +393,7 @@ def def_file(root: Path, mmp: symbuild.ExactMmp, exports: dict[str, str]) -> str
     for letter in ("", "u") if "NOSTRICTDEF" in mmp.image else ("u",):
         name = f"{folder}/{stem}{letter}{path.suffix}"
         found = exports.get(name[1:], "") if name.startswith("/") else symbuild.join(str(PurePosixPath(mmp.path).parent), name)
-        if found and (root / found).is_file():
+        if found and (root / found).is_file() and PurePosixPath(found).parent.name.lower() not in OLD_LISTS:
             return found
     return ""
 
@@ -443,7 +453,7 @@ def resource_lines(plan: Plan, built: Callable[[str], str]) -> list[str]:
     for lib in plan.libs:
         lines += [f"build {esc(f'{plan.out}/z/{path}')}: data {esc(source)} | {RESOURCE_TOOLS}/{tool}\n  tool = {tool}"
                   for path, tool, source in MADE_DATA.get(lib.target, [])]
-        flags = ["-DLANGUAGE_SC", "-DLANGUAGE_sc", *(f"-D{name}" for name in DEFINES),
+        flags = [*(["-ivfsoverlay", f"{plan.out}/{SPELLINGS}"] if plan.spellings else []), "-DLANGUAGE_SC", "-DLANGUAGE_sc", *(f"-D{name}" for name in DEFINES),
                  *(ported_flags if PORTED.match(lib.path) else []), *(f"-D{macro}" for macro in lib.macros)]
         for folder in [*lib.user, *lib.system]:
             flags += ["-I", built(folder)]
@@ -487,9 +497,47 @@ def resource_lines(plan: Plan, built: Callable[[str], str]) -> list[str]:
     return lines
 
 
+INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"\r\n]+)[>"]', re.M)
+INCLUDERS = {".h", ".hpp", ".hrh", ".inl", ".rh", ".mmh", ".rss", ".rls", ".ra", ".cpp", ".cia", ".c", ".s", ".hxx", ".bm", ".hbm"}
+
+
+def spellings(root: Path, index: symbuild.FileIndex, made: list[str]) -> dict[str, str]:
+    """Symbian was built where OpenSystemTrace.h and opensystemtrace.h are one file, and its sources
+    write such names as they like. This finds the names that differ from the file's only in their
+    letters, so that they work on Linux too."""
+    written = set()
+    for real in set(index.exact.values()):
+        if PurePosixPath(real).suffix.lower() in INCLUDERS and (root / real).is_file():
+            written |= set(INCLUDE.findall((root / real).read_bytes()))
+    files: dict[str, list[str]] = {}
+    for path in [*index.exact, *made]:
+        files.setdefault(PurePosixPath(path).name.lower(), []).append(path)
+    found = {}
+    for word in written:
+        name = re.sub(r"^(\.\.?/)+", "", word.decode("latin-1").replace("\\", "/"))
+        for path in files.get(PurePosixPath(name).name.lower(), []):
+            top, tail = path[:-len(name)], path[-len(name):]
+            if tail != name and tail.lower() == name.lower() and top.endswith("/") and top + name not in index.exact:
+                found[top + name] = path
+    return dict(sorted(found.items()))
+
+
+def spellings_json(plan: Plan) -> str:
+    """The same for Clang, as a "virtual file system overlay"."""
+    folders: dict[str, list[dict[str, str]]] = {}
+    for name, real in plan.spellings.items():
+        name, real = (f"{plan.out}/{path}" if path.startswith("epoc32/") else path for path in (name, real))
+        folder, _, last = name.rpartition("/")
+        folders.setdefault(folder, []).append({"name": last, "type": "file", "external-contents": real})
+    roots = [{"name": folder, "type": "directory", "contents": files} for folder, files in folders.items()]
+    return json.dumps({"version": 0, "case-sensitive": "true", "root-relative": "cwd", "use-external-names": True,
+                       "fallthrough": True, "roots": roots}, indent=0) + "\n"
+
+
 def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
     out = plan.out
     common = COMMON_FLAGS + [f"-D{name}" for name in FEATURES] + VARIANT_FLAGS[plan.variant]
+    common += ["-ivfsoverlay", f"{out}/{SPELLINGS}"] if plan.spellings else []
 
     def built(folder: str) -> str:
         return f"{out}/{folder}" if folder.startswith("epoc32/") else folder
@@ -658,6 +706,7 @@ def write_plan(root: Path, plan: Plan, tools: dict[str, str | Path]) -> Path:
     exports += "".join(f"\t{plan.out}/{path}\n" for path in [*(path for path, _ in plan.hal.values()), *made_headers(plan)])
     write_if_changed(out / "exports.txt", exports)
     write_if_changed(out / "programs.json", programs_json(root, plan))
+    write_if_changed(out / SPELLINGS, spellings_json(plan))
     if write_if_changed(out / "build.ninja", ninja_text(plan, tools)):
         # llvm-ar adds to an existing library, so one whose source list shrank would keep
         # the old object.

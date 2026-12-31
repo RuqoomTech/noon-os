@@ -291,6 +291,18 @@ class SmallTreeTest(unittest.TestCase):
         self.assertIn("-include out/b/epoc32/include/bldvariant.hrh", flags["ui"])
         self.assertNotIn("-include", flags["edll"])
 
+    def test_a_header_written_with_other_capital_letters_is_found(self) -> None:
+        self.add_component()
+        self.write("symbian/ui/part/src/ui.c", '#include <UI.h>\n#include <Main.rsg>\n  # include "../inc/Ui.h"\n#include <ui.h>\n')
+        plan = self.plan()
+        self.assertEqual(plan.spellings, {"epoc32/include/UI.h": "epoc32/include/ui.h",
+                                          "epoc32/include/Main.rsg": "epoc32/include/main.rsg", "symbian/ui/part/inc/UI.h": "symbian/ui/part/inc/ui.h",
+                                          "symbian/ui/part/inc/Ui.h": "symbian/ui/part/inc/ui.h"})
+        made = json.loads(generate.spellings_json(plan))["roots"]
+        self.assertEqual(made[0]["name"], "out/b/epoc32/include")
+        self.assertIn({"name": "UI.h", "type": "file", "external-contents": "out/b/epoc32/include/ui.h"}, made[0]["contents"])
+        self.assertIn("-ivfsoverlay out/b/spellings.json", generate.ninja_text(plan, TOOLS))
+
     def test_an_icon_file(self) -> None:
         self.add_component()
         self.write("symbian/ui/part/group/bld.inf", "PRJ_EXTENSIONS\nSTART EXTENSION s60/mifconv\nOPTION TARGETFILE ui.mif\n"
@@ -393,6 +405,9 @@ class SmallTreeTest(unittest.TestCase):
         self.assertEqual((programs["r.dll"]["def"], programs["s.dll"]["def"]), ("eabi/r.def", "eabi/su.def"))
         self.assertNotIn("nostrictdef", programs["r.dll"])
         # and the version, if the DLL's own name has it
+        self.write("bmarm/oldu.def", "")  # names that no compiler of today makes
+        self.write("board/s.mmp", "TARGET s.dll\nTARGETTYPE dll\nSOURCE main.cpp\nDEFFILE ../bmarm/old.def\n")
+        self.assertEqual(json.loads(generate.programs_json(self.root, self.plan()))["s.dll"]["def"], "")
         self.write("board/s.mmp", "TARGET s.dll\nTARGETTYPE dll\nSOURCE main.cpp\nVERSION 1.2 explicit\nDEFFILE s.def\n")
         self.write("eabi/s{00010002}u.def", "")
         programs = json.loads(generate.programs_json(self.root, self.plan()))

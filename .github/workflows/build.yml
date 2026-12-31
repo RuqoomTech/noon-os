@@ -17,6 +17,11 @@ env:
   LLVM_VERSION: "23.1.7"
   LLVM_MSI_SHA256: "cd0b22824b56c238f1049d87d62e849469b1cc8e8101b594e1d96d66d12ddbac"
 
+# A new push stops the run of the one before it.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   env-check:
     strategy:
@@ -26,7 +31,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       # Actions are pinned to commit hashes; the tag is in the comment.
+      # All of Symbian is 6.5 GB (ADR 0050). The build uses none of these packages yet.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/symbian/adaptation/
+            !/symbian/devbuild/
+            !/symbian/qt/
+            !/symbian/qtwebkit/
+            !/symbian/locationsrv/
+            !/symbian/mmmw/
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
