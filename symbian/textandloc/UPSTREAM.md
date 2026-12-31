@@ -27,3 +27,5 @@ Components, without their tests and documents:
 - `textrendering/texthandling`
 - `textrendering/textformatting`
 - `textrendering/numberformatting`
+- `textrendering/textformatting/test`
+- `textrendering/texthandling/testdata`
