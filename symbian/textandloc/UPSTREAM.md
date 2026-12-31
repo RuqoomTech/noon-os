@@ -19,3 +19,6 @@ Parts of a Symbian^3 package, copied byte for byte by `symbian/buildtools/import
 Components, without their tests and documents:
 
 - `charconvfw/charconv_fw`
+- `fontservices/fontstore`
+- `fontservices/freetypefontrasteriser`
+- `fontservices/freetypefontrasteriser/freetype2/include/freetype/internal`

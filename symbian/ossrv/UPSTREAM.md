@@ -28,3 +28,4 @@ Components, without their tests and documents:
 - `lowlevellibsandfws/pluginfw/Framework/ListImplementationTest`
 - `lowlevellibsandfws/pluginfw/Framework/ResolverTest`
 - `lowlevellibsandfws/pluginfw/Framework/Example`
+- `genericservices/mimerecognitionfw`
