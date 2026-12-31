@@ -2,6 +2,7 @@
 // as the first program, estart.exe. Drive C: is QEMU's virtual disk, or without it a new disk in
 // memory.
 
+#include <hal.h>
 #include <e32base.h>
 #include <e32debug.h>
 #include <e32hal.h>
@@ -87,6 +88,8 @@ TInt MakeDriveC() {
 
 TInt E32Main() {
     UserSvr::LocalePropertiesSetDefaults();     // a start-up program does this (Symbian's estart.cpp)
+    TInt drive;
+    HAL::Get(HAL::ESystemDrive, drive);         // the first use defines all attributes, which needs WriteDeviceData
     if (const TInt error = MakeDriveC()) {
         RDebug::Printf("There is no drive C: (%d)", error);
     }

@@ -12,6 +12,7 @@ Usage, from anywhere:
     py -3 symbian/qemu/baseport/virt/run.py e32ram           # the same tests, loaded from files to memory
     py -3 symbian/qemu/baseport/virt/run.py f32test          # Symbian's own tests of the file server and FAT
     py -3 symbian/qemu/baseport/virt/run.py f32test --disk   # the same on QEMU's virtual disk
+    py -3 symbian/qemu/baseport/virt/run.py servicetest      # Symbian's own tests of its resource, storage... services
     py -3 symbian/qemu/baseport/virt/run.py disk             # files on the virtual disk stay after a restart
     py -3 symbian/qemu/baseport/virt/run.py screen           # a program draws, and QEMU's picture is compared
     py -3 symbian/qemu/baseport/virt/run.py input            # keys and touches arrive
@@ -62,7 +63,9 @@ DESK = ["-device", "ramfb", "-device", "virtio-keyboard-device", "-device", "vir
 NKTEST_ARGS = ["-icount", "shift=4,sleep=off"]
 # Of e32test: they only calculate, and that is faster with the PC's clock.
 SLOW_TESTS = ("t_tbma", "t_memcpy")
-TIMEOUTS = {"nktest": 120.0, "e32test": 120.0, "e32ram": 120.0, "f32test": 120.0, "shelltest": 300.0, "platsec": 60.0}  # seconds; every other program gets 10
+# Seconds; every other program gets 10.
+TIMEOUTS = {"nktest": 120.0, "e32test": 120.0, "e32ram": 120.0, "f32test": 120.0, "servicetest": 120.0,
+            "shelltest": 300.0, "platsec": 60.0}
 
 
 # The deliberate crashes: name, what the report must say, and whether pc lies in the function
@@ -101,9 +104,10 @@ KERNEL_CASES = [
 
 # Programs that are a ROM, which rom/<name>.oby describes.
 ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest", "e32test": "e32test",
-        "e32ram": "e32ram", "f32test": "f32test", "disk": "f32test",
+        "e32ram": "e32ram", "f32test": "f32test", "servicetest": "servicetest", "disk": "f32test",
         "screen": "f32test", "input": "f32test", "shell": "shell", "shelltest": "shell", "platsec": "platsec"}
-TEST_LISTS = {"e32test": "e32test.iby", "e32ram": "e32test.iby", "f32test": "f32test.oby"}  # the tests in a ROM
+TEST_LISTS = {"e32test": "e32test.iby", "e32ram": "e32test.iby", "f32test": "f32test.oby",
+              "servicetest": "servicetest.oby"}  # the tests in a ROM
 IDLE = "Null calling Idle()"  # the kernel's last step, in the debug build
 HELLO = "Hello from user mode"  # from user/hello.cpp, the first process
 

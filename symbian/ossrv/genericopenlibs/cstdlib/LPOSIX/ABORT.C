@@ -61,8 +61,8 @@ abort (void) _ATTRIBUTE((noreturn))
     }
 }
 
-#if (defined (__ARMCC__) || defined (__X86GCC__))
-void abort (void) _ATTRIBUTE((noreturn))
+#if (defined (__ARMCC__) || defined (__X86GCC__) || defined (__AARCH64__))	// NOON: 64-bit
+EXPORT_C void abort (void) _ATTRIBUTE((noreturn))
 	{
 	do_abort();
 	}

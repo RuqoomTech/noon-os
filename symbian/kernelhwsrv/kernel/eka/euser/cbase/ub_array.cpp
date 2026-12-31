@@ -17,6 +17,17 @@
 
 #include "ub_std.h"
 
+// NOON: an element of a packed array follows its length. It may hold a pointer or a TInt64, so on a
+// 64-bit processor it starts on 8 bytes; Symbian used 4.
+#ifdef __AARCH64__
+const TInt KPakHeader=8;
+#else
+const TInt KPakHeader=sizeof(TInt);
+#endif
+
+static inline TInt PakSize(TInt aLength)
+	{return((aLength+2*KPakHeader-1)&~(KPakHeader-1));}
+
 struct SVarRec
 	{
 	TInt len;
@@ -291,13 +302,13 @@ EXPORT_C TAny *TKeyArrayPak::At(TInt anIndex) const
 	while (curIndex<anIndex)
 		{
 		TInt lenData=(*(TInt *)pRecord);
-		offset+=Align4(lenData)+sizeof(TUint);
+		offset+=PakSize(lenData);	// NOON: was Align4, +sizeof(TUint)
 		pRecord=(TAny *)iBase->Ptr(offset).Ptr();
 		curIndex++;
 		}
 	(TInt &)iCacheIndex=anIndex;
 	(TInt &)iCacheOffset=offset;
-	TAny *pData=(TAny *)((TInt *)pRecord + 1);
+	TAny *pData=PtrAdd(pRecord,KPakHeader);	// NOON: was TAny *)((TInt *), + 1
  	return((TUint8 *)pData+iKeyOffset);
 	}
 
@@ -1163,7 +1174,7 @@ EXPORT_C TAny *CArrayPakBase::At(TInt anIndex) const
 
 	__ASSERT_ALWAYS(anIndex>=0 && anIndex<iCount,Panic(EArrayIndexOutOfRange));
 	TInt *pR=(TInt *)iBase->Ptr(GetOffset(anIndex)).Ptr();
- 	return((TAny *)(pR+1));
+ 	return(PtrAdd((TAny *)pR,KPakHeader));	// NOON:
 	}
 
 EXPORT_C void CArrayPakBase::Delete(TInt anIndex)
@@ -1227,7 +1238,7 @@ space to the heap.
 			}
 		TAny *pRecord=(TAny *)iBase->Ptr(offset).Ptr();
 		TInt lenData=(*(TInt *)pRecord);
-		totalToDelete+=Align4(lenData)+sizeof(TUint);
+		totalToDelete+=PakSize(lenData);	// NOON: was Align4, +sizeof(TUint)
 		}
 	iBase->Delete(firstRecOffset,totalToDelete);
 	iCount-=aCount;
@@ -1249,11 +1260,11 @@ EXPORT_C TAny *CArrayPakBase::ExpandL(TInt anIndex,TInt aLength)
 	TInt offset=GetOffset(anIndex);
 	iCacheIndex=anIndex;
 	iCacheOffset=offset;
-	iBase->ExpandL(offset,Align4(aLength+(TInt)sizeof(TInt)));	// NOON:
+	iBase->ExpandL(offset,PakSize(aLength));	// NOON:
 	TInt *pR=(TInt *)iBase->Ptr(offset).Ptr();
 	*pR=aLength;
 	iCount++;
- 	return((TAny *)(pR+1));
+ 	return(PtrAdd((TAny *)pR,KPakHeader));	// NOON:
 	}
 
 EXPORT_C TInt CArrayPakBase::Find(const TAny *aPtr,TKeyArrayPak &aKey,TInt &anIndex) const
@@ -1386,7 +1397,7 @@ EXPORT_C TInt CArrayPakBase::GetOffset(TInt anIndex) const
 	while (curIndex<anIndex)
 		{
 		TInt lenData=(*(TInt *)pRecord);
-		offset+=Align4(lenData)+sizeof(TUint);
+		offset+=PakSize(lenData);	// NOON: was Align4, +sizeof(TUint)
 		pRecord=(TAny *)iBase->Ptr(offset).Ptr();
 		curIndex++;
 		}
@@ -1410,7 +1421,7 @@ EXPORT_C void CArrayPakBase::BuildVarArrayL(CArrayVarFlat<TAny> * &aVarFlat)
 		TInt offset=GetOffset(anIndex);
 		TAny *pRecord=(TAny *)iBase->Ptr(offset).Ptr();
 		TInt lengthData=(*(TInt *)pRecord);
-		TAny *pData=(TAny *)((TInt *)pRecord+1);
+		TAny *pData=PtrAdd(pRecord,KPakHeader);	// NOON: was TAny *)((TInt *), +1
 		aVarFlat->InsertL(anIndex,pData,lengthData);
 		}
 	}

@@ -269,7 +269,7 @@ GLDEF_C TInt E32Main()
 	test.Start(_L(" Testing descriptor arrays "));
     TRAPD(err,DoTestsL());
     test(err==KErrNone);
-	test.End();
+	// NOON: every test above has ended its own level, and one End() more panics: test.End();
     test.Close();
     delete cleanup;
     __UHEAP_MARKEND;

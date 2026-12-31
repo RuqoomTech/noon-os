@@ -21,7 +21,9 @@
 #include <fcntl.h>		// for struct stat
 #include <sys/errno.h>		// for ENOTSOCK
 #include <sys/ioctl.h>
+#ifndef __NOON_NO_NETWORK__
 #include <c32comm.h>
+#endif
 
 #include "POSIXIF.H"	// for details of CPosixRequest::iLink
 
@@ -84,6 +86,10 @@ CFileDescBase* CFileDescBase::Open(RSessionBase& aSession, const wchar_t* name, 
 			(L'I' == name[0]) && (L'R' == name[1]) && (L'C' == name[2]) && (L'O' == name[3]) && (L'M' == name[4]) && (L':' == name[6]) && ((name[5] >= L'1') && (name[5] <= L'9')))
 		{
 
+#ifdef __NOON_NO_NETWORK__
+		err = KErrNotSupported;
+		return 0;
+#else
 		RCommServ& rcs = static_cast<RCommServ&>(aSession);
 		if (!rcs.Handle())	
 			{
@@ -105,6 +111,7 @@ CFileDescBase* CFileDescBase::Open(RSessionBase& aSession, const wchar_t* name, 
 				}
 			}
 		ret = tmp;
+#endif	// NOON: end
 		}
 	else
 		{
@@ -234,6 +241,10 @@ CFileDescBase* CFileDescBase::Socket(RSocketServ& aSs, int family, int style, in
 		if (err)
 			return 0;
 		}
+#ifdef __NOON_NO_NETWORK__
+	err=KErrNotSupported;
+	return 0;
+#else
 	CSocketDesc* s= new CSocketDesc;
 	if (s==0)
 		{
@@ -247,6 +258,7 @@ CFileDescBase* CFileDescBase::Socket(RSocketServ& aSs, int family, int style, in
 		return 0;
 		}
 	return s;
+#endif	// NOON: end
 	}
 
 // minimal implementation of sockets, useful for all non-socket descriptors

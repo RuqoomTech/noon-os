@@ -63,10 +63,10 @@ typedef union
   } nan;
   struct 
   {
-    unsigned long msw;
-    unsigned long lsw;
+    unsigned int msw;	// NOON: was long
+    unsigned int lsw;
   } parts;
-    long aslong[2];
+    int aslong[2];
 } __ieee_double_shape_type;
 
 #endif
@@ -107,11 +107,11 @@ typedef union
   } nan;
   struct 
   {
-    unsigned long lsw;
-    unsigned long msw;
+    unsigned int lsw;	// NOON: was long
+    unsigned int msw;
   } parts;
 
-  long aslong[2];
+  int aslong[2];	// NOON: was long
 
 } __ieee_double_shape_type;
 

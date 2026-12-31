@@ -208,6 +208,26 @@ extern int e32cvt (char *buf, int buflen, double, int width, int prec, int flags
 #define	HEXPREFIX	0x002		/* add 0x or 0X prefix */
 #define	LADJUST		0x004		/* left adjustment */
 #define	LONGDBL		0x008		/* long double; unimplemented */
+
+/* NOON: a long double has 128 bits on AArch64 and the compiler has no code of its own to shorten it.
+   This cuts the last bits off instead of rounding. */
+static double __quad_to_double(long double aValue)
+{
+	union {long double quad; unsigned long word[2];} in;
+	union {double value; unsigned long word;} out;
+	long exponent;
+	in.quad = aValue;
+	exponent = (long)((in.word[1] >> 48) & 0x7fff);
+	out.word = ((in.word[1] & 0xffffffffffffUL) << 4) | (in.word[0] >> 60);
+	if (exponent == 0x7fff)
+		exponent = 0x7ff;	/* infinity or no number */
+	else if ((exponent += 1023 - 16383) <= 0)
+		exponent = 0, out.word = 0;
+	else if (exponent >= 0x7ff)
+		exponent = 0x7ff, out.word = 0;
+	out.word |= ((unsigned long)exponent << 52) | (in.word[1] & 0x8000000000000000UL);
+	return out.value;
+}
 #define	LONGINT		0x010		/* long integer */
 #define	QUADINT		0x020		/* quad integer */
 #define	SHORTINT	0x040		/* short integer */
@@ -496,7 +516,7 @@ reswitch:	switch (ch) {
 			}
 
 			if (flags & LONGDBL) {
-				_double = (double) va_arg(ap, long double);
+				_double = __quad_to_double(va_arg(ap, long double));	// NOON: was double)
 			} else {
 				_double = va_arg(ap, double);
 			}

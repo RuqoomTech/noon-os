@@ -213,7 +213,7 @@ EXPORT_C THardwareConfiguration EComTestUtils::GetHardwareConfiguration()
 	r = fs.Connect();
 	if (r != KErrNone)
 		{
-			return r;
+			return (THardwareConfiguration)r;	// NOON: a cast, for clang
 		}
 	TBool nandBuild = (EComTestUtils::RomBuildType(fs)==ENandRomBuild);
 	fs.Close();
@@ -260,7 +260,7 @@ EXPORT_C THardwareConfiguration EComTestUtils::GetHardwareConfiguration()
 			rf = fs.Connect();
 			if (rf != KErrNone)
 		  		{
-			  return rf;
+			  return (THardwareConfiguration)rf;	// NOON: a cast, for clang
 		  		}
 			fs.Drive(driveInfo, EDriveC);
 			fs.Close();

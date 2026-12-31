@@ -45,7 +45,7 @@ EXPORT_C TSwizzleCBase::TSwizzleCBase(TStreamId anId)
 //
 // Construct from a stream id.
 //
-	: iPtr(anId==KNullStreamId?NULL:(TAny*)((anId.Value()<<1)|0x1))
+	: iPtr(anId==KNullStreamId?NULL:(TAny*)(T_UintPtr)((anId.Value()<<1)|0x1))	// NOON: a whole address
 	{}
 
 EXPORT_C void TSwizzleCBase::DoExternalizeL(RWriteStream& aStream,TExternalizer<TAny> anExter) const

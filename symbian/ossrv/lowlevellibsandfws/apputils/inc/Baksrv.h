@@ -25,7 +25,7 @@
 #include <bsul/clientmessage.h>
 
 //Forward declarations
-class BSUL::CClientMessage;
+namespace BSUL { class CClientMessage; }	// NOON: was BSUL::
 
 /**
 @internalTechnology

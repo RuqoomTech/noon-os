@@ -5694,6 +5694,21 @@ public:
 	inline void Sort();
 	inline TArray<TInt> Array() const;
 #endif
+#ifdef __AARCH64__	// NOON: TInt32 is the same type as TInt here, and code written for RArray<TInt32> uses the names of the template
+	inline TInt FindInSignedKeyOrder(TInt anEntry) const {return FindInOrder(anEntry);}	// NOON:
+	inline TInt FindInSignedKeyOrder(TInt anEntry, TInt& anIndex) const {return FindInOrder(anEntry, anIndex);}	// NOON:
+	inline TInt SpecificFindInSignedKeyOrder(TInt anEntry, TInt aMode) const {return SpecificFindInOrder(anEntry, aMode);}	// NOON:
+	inline TInt SpecificFindInSignedKeyOrder(TInt anEntry, TInt& anIndex, TInt aMode) const {return SpecificFindInOrder(anEntry, anIndex, aMode);}	// NOON:
+	inline TInt InsertInSignedKeyOrder(TInt anEntry) {return InsertInOrder(anEntry);}	// NOON:
+	inline TInt InsertInSignedKeyOrderAllowRepeats(TInt anEntry) {return InsertInOrderAllowRepeats(anEntry);}	// NOON:
+#ifndef __KERNEL_MODE__	// NOON:
+	inline TInt FindInSignedKeyOrderL(TInt anEntry) const;	// NOON: in e32std.inl
+	inline void FindInSignedKeyOrderL(TInt anEntry, TInt& anIndex) const;	// NOON: in e32std.inl
+	inline void InsertInSignedKeyOrderL(TInt anEntry);	// NOON: in e32std.inl
+	inline void InsertInSignedKeyOrderAllowRepeatsL(TInt anEntry);	// NOON: in e32std.inl
+	inline void SortSigned() {Sort();}	// NOON:
+#endif	// NOON:
+#endif	// NOON:
 	};
 
 
@@ -5752,6 +5767,21 @@ public:
 	inline void Sort();
 	inline TArray<TUint> Array() const;
 #endif
+#ifdef __AARCH64__	// NOON: TUint32 is the same type as TUint here, and code written for RArray<TUint32> uses the names of the template
+	inline TInt FindInUnsignedKeyOrder(TUint anEntry) const {return FindInOrder(anEntry);}	// NOON:
+	inline TInt FindInUnsignedKeyOrder(TUint anEntry, TInt& anIndex) const {return FindInOrder(anEntry, anIndex);}	// NOON:
+	inline TInt SpecificFindInUnsignedKeyOrder(TUint anEntry, TInt aMode) const {return SpecificFindInOrder(anEntry, aMode);}	// NOON:
+	inline TInt SpecificFindInUnsignedKeyOrder(TUint anEntry, TInt& anIndex, TInt aMode) const {return SpecificFindInOrder(anEntry, anIndex, aMode);}	// NOON:
+	inline TInt InsertInUnsignedKeyOrder(TUint anEntry) {return InsertInOrder(anEntry);}	// NOON:
+	inline TInt InsertInUnsignedKeyOrderAllowRepeats(TUint anEntry) {return InsertInOrderAllowRepeats(anEntry);}	// NOON:
+#ifndef __KERNEL_MODE__	// NOON:
+	inline TInt FindInUnsignedKeyOrderL(TUint anEntry) const;	// NOON: in e32std.inl
+	inline void FindInUnsignedKeyOrderL(TUint anEntry, TInt& anIndex) const;	// NOON: in e32std.inl
+	inline void InsertInUnsignedKeyOrderL(TUint anEntry);	// NOON: in e32std.inl
+	inline void InsertInUnsignedKeyOrderAllowRepeatsL(TUint anEntry);	// NOON: in e32std.inl
+	inline void SortUnsigned() {Sort();}	// NOON:
+#endif	// NOON:
+#endif	// NOON:
 	};
 
 #ifndef __LEAVE_EQUALS_THROW__

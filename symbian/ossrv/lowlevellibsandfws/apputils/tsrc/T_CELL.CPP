@@ -223,7 +223,7 @@ TInt E32Main()
 	Test::Test3();
 	Test::Test4L();
 
-	test.End();
+	// NOON: every test above has ended its own level, and one End() more panics: test.End();
 	test.Close();
 
 	__UHEAP_MARKEND;

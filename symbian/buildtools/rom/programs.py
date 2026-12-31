@@ -17,6 +17,7 @@ KDLL_UID, KEXE_UID = 0x10000079, 0x1000007A  # KDynamicLibraryUidValue, KExecuta
 # KPhysicalDeviceDriverUidValue of e32uid.h, KFileSystemUidValue of f32fsys.h. The loader and the
 # file server refuse a driver or a file system without it.
 SECOND_UIDS = {"ldd": 0x100000AF, "pdd": 0x100039D0, "fsy": 0x100039DF, "textnotifier2": 0x101FE38B}
+PLUGIN_EXPORT = "_Z24ImplementationGroupProxyRi"
 CAPABILITIES = """TCB CommDD PowerMgmt MultimediaDD ReadDeviceData WriteDeviceData DRM TrustedUI ProtServ DiskAdmin
     NetworkControl AllFiles SwEvent NetworkServices LocalServices ReadUserData WriteUserData Location SurroundingsDD
     UserEnvironment""".split()  # TCapability, in this order
@@ -330,6 +331,8 @@ class Known:
         """Find out what a program exports."""
         path = program.facts["def"]
         numbers = read_def((self.root / path).read_text(encoding="latin-1")) if path else {}
+        if program.facts["type"] == "plugin":  # ECom calls it by its number; Symbian's build had one .def for all of them
+            numbers = {1: PLUGIN_EXPORT}
         program.exports = number_exports(Elf(program.object.read_bytes()).symbols, numbers)
 
     def with_exports(self, name: str) -> Program:

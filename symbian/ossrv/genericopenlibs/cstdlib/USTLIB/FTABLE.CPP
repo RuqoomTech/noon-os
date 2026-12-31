@@ -22,7 +22,7 @@
 #include <fcntl.h>
 #include <sys/errno.h>
 
-#define RESERVED(i)	((CFileDescBase*)((i)+1))
+#define RESERVED(i)	((CFileDescBase*)(T_IntPtr)((i)+1))	// NOON: a whole address
 
 const TInt MINFILES = 8;
 

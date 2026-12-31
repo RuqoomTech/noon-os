@@ -36,14 +36,18 @@ import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
+from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "import"))
 
+import component  # noqa: E402
 import symbuild  # noqa: E402
 from symbuild import BuildFileError  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's headers
+COMPONENTS = "symbian/components.txt"  # the other packages, each with its bld.inf (ADR 0044)
 # Other folders whose files a board's bld.inf may name.
 MORE_FOLDERS = ("symbian/kernelhwsrv/halservices/hal", "symbian/kernelhwsrv/userlibandfileserver",
                 "symbian/kernelhwsrv/kerneltest/e32test", "symbian/kernelhwsrv/kerneltest/e32utils/group",
@@ -63,6 +67,19 @@ DEFINES = ["AARCH64", "EPOC32"]
 # second tells programs which file changed. Known to the .mmp files and the compiler.
 FEATURES = ["SYMBIAN_ENABLE_64_BIT_FILE_SERVER_API", "SYMBIAN_F32_ENHANCED_CHANGE_NOTIFICATION"]
 DEFINES += FEATURES
+
+# The features of the other packages, from Symbian^3's own list: Symbian_OS_tb102sf.hrh in the package
+# deviceplatformrelease. Left out until something needs them: SYMBIAN_BAFL_SYSUTIL,
+# SYMBIAN_BUILD_GCE (drawing with OpenWF, ADR 0047), SYMBIAN_UNIVERSAL_INSTALL_FRAMEWORK (installing
+# apps), SYMBIAN_CENTREP_SUPPORT_MULTIROFS (several ROMs), SYMBIAN_DISTINCT_LOCALE_MODEL.
+PORTED_FEATURES = [
+    "EKA2",
+    "SYMBIAN_ENABLE_SPLIT_HEADERS", "SYMBIAN_SYSTEM_STATE_MANAGEMENT", "SYMBIAN_SECURE_ECOM", "SYMBIAN_FEATURE_MANAGER",
+    "SYMBIAN_CENREPNOTIFIERHANDLER", "SYMBIAN_FONT_METRICS_V2", "SYMBIAN_SUPPORT_LINKED_FONTS", "__UI_FRAMEWORKS_V2__",
+    "SYMBIAN_REMOVE_UI_FRAMEWORKS_V1", "SYMBIAN_HIDE_UI_FRAMEWORKS_V1", "SYMBIAN_UIKON_UNIFICATION",
+    "SYMBIAN_ALARM_REPEAT_EXTENSIONS", "SYMBIAN_SKIPPED_CALENDAR_ALARMS", "SYMBIAN_SSM_FLEXIBLE_MERGE",
+    "SYMBIAN_SSM_GRACEFUL_SHUTDOWN", "SYMBIAN_REMOVE_TRIVIAL_ENCRYPTION", "SYMBIAN_ROM_STATIC_PLUGIN_INFORMATION", "SYMBIAN_PKCS12",
+]
 
 KNOWN_WARNINGS = "symbian/buildtools/sbsv3/known-warnings.txt"
 
@@ -119,6 +136,14 @@ CXX_FLAGS = [
 OWN_CODE = ("symbian/qemu/",)
 # Symbian has no operator delete that takes a size, which C++14 and later would call.
 OWN_CXX_FLAGS = ["-std=gnu++17", "-fno-sized-deallocation", "-Wextra", "-Werror"]
+# Symbian's packages outside the kernel's have thousands of harmless warnings, and keep addresses in
+# TInt. The memory map makes that safe if the way back to a pointer widens the number with its sign
+# (ADR 0046): so only that way back is an error.
+PORTED = re.compile(r"symbian/(?!kernelhwsrv/|qemu/)")
+PORTED_FLAGS = [*(f"-D{name}" for name in PORTED_FEATURES), "-Wno-everything", "-Werror=int-to-pointer-cast", "-Werror=int-to-void-pointer-cast",
+                "-Wuninitialized", "-Wreturn-type", "-Wformat"]
+C_FLAGS = ["-x", "c", "-std=gnu99", "-fshort-wchar", "-fno-delete-null-pointer-checks", "-fno-strict-aliasing", "-DGCC4_OR_LATER",
+           "-fvisibility=hidden"]
 PREINCLUDE = "epoc32/include/gcc.h"  # Symbian's header for GCC, included before every C++ file
 # Made by genexec.py from the kernel's list of system calls. Symbian's own build ran genexec.pl as
 # an "extension makefile", and put the headers here.
@@ -135,13 +160,20 @@ LIBRARY_TYPES = ("klib", "lib")
 # added it by itself too, except for the kernel, whose .mmp file names one with FIRSTLIB.
 ROM_TYPES = {"exexp": "", "var": "evar.lib", "kext": "eext.lib", "ldd": "edev.lib", "pdd": "edev.lib",
              "kdll": "ekll.lib", "exe": "eexe.lib", "dll": "edll.lib", "fsy": "edll.lib", "textnotifier2": "edll.lib",
+             "plugin": "edll.lib",  # found and loaded by ECom, Symbian's server of plug-ins
              "boot": ""}  # ours: the bootstrap, which Symbian built with a makefile
 DLL_STUBS = "edllstub.lib"  # Dll::Tls() and the like. Symbian's build linked it to every DLL too
-USER_TYPES = ("lib", "exe", "dll", "fsy", "textnotifier2")  # code that runs in user mode, as does the file server (below)
+USER_TYPES = ("lib", "exe", "dll", "fsy", "textnotifier2", "plugin")  # code that runs in user mode, as does the file server (below)
 ROM_BUILDER = tuple(f"symbian/buildtools/rom/{name}.py" for name in ("rombuild", "programs", "elf2e32", "romformat"))
 STANDALONE = "standalone"  # ours: a program that runs without the full kernel and a ROM
 TARGET_TYPES = (*LIBRARY_TYPES, STANDALONE, *ROM_TYPES)
-RULES = {".cpp": "cxx", ".s": "as"}  # by lower-case extension
+# Files for a program that Symbian's build made with an extension makefile: where below z/, our tool
+# in RESOURCE_TOOLS, and its source.
+MADE_DATA = {"charconv.dll": [("resource/charconv/basic.snm", "snm.py", "symbian/textandloc/charconvfw/charconv_fw/tools/basic.txt")]}
+RULES = {".cpp": "cxx", ".s": "as", ".c": "cc"}  # by lower-case extension
+RESOURCE_TOOLS = "symbian/buildtools/resources"
+# Where a resource or picture file goes if its .mmp file does not say. Symbian's build did the same.
+PLUGIN_RESOURCES, RESOURCES = "resource/plugins", "resource/apps"
 
 
 @dataclass
@@ -152,6 +184,7 @@ class Plan:
     variant: str = "release"  # a key of VARIANT_FLAGS
     script: str = ""  # the board's linker script
     libs: list[symbuild.ExactMmp] = field(default_factory=list)  # and programs
+    names: dict[str, str] = field(default_factory=dict)  # .mmp file -> the folder for its objects
     exports: dict[str, str] = field(default_factory=dict)  # epoc32 path -> source file
     execs: str = ""  # the list of system calls, if the kernel has one
     hal: dict[str, tuple[str, str]] = field(default_factory=dict)  # settings -> epoc32 path, option
@@ -175,13 +208,16 @@ def index_files(root: Path, tops: list[str]) -> symbuild.FileIndex:
     return index
 
 
-def read_bld_inf(root: Path, inf: str, index: symbuild.FileIndex, defines: list[str]) -> symbuild.Exports:
+def read_bld_inf(root: Path, inf: str, index: symbuild.FileIndex, defines: list[str],
+                 partial: bool = False) -> symbuild.Exports:
     """Read a bld.inf, adding its exports to the index. A line that names nothing is an error."""
     if symbuild.find_real(index, inf) is None:
         raise BuildFileError(f"{inf}: not found")
     exact = symbuild.Conditions(frozenset(defines), frozenset(), undefined_re="")
     exports = symbuild.Exports()
     symbuild.parse_bld_inf(root, inf, index, exports, set(), cond=exact)
+    if partial:  # a component came without its tests and documents (ADR 0044)
+        return exports
     if exports.skipped:
         raise BuildFileError(f"cannot export: {exports.skipped[0]}")
     if exports.absent_mmps:
@@ -191,11 +227,17 @@ def read_bld_inf(root: Path, inf: str, index: symbuild.FileIndex, defines: list[
 
 def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str = KERNEL,
               variant: str = "release") -> Plan:
-    index = index_files(root, [kernel, board, *(folder for folder in MORE_FOLDERS if (root / folder).is_dir())])
+    listed = root / COMPONENTS
+    components = component.read_list(listed.read_text(encoding="utf-8")) if listed.is_file() else []
+    index = index_files(root, [kernel, board, *(folder for folder in MORE_FOLDERS if (root / folder).is_dir()),
+                               *(part.path for part in components)])
     read_bld_inf(root, f"{kernel}/bld.inf", index, defines)
     for inf in MORE_EXPORTS:
         if (root / inf).is_file():
             read_bld_inf(root, inf, index, defines)
+    for part in components:
+        if part.inf:
+            read_bld_inf(root, f"{part.path}/{part.inf}", index, defines + PORTED_FEATURES, partial=True)
     hal: dict[str, tuple[str, str]] = {}
     if index.exact.get(f"{board}/hal/values.hda"):
         for name, (path, option) in HAL_SOURCES.items():
@@ -208,7 +250,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     plan = Plan(out, variant, f"{board}/{PurePosixPath(board).name}.ld")
     plan.hal = hal
     for path, source in index.exact.items():
-        if path.startswith("epoc32/") and path != source:
+        if path.startswith("epoc32/include/") and path != source:
             if len(index.folded[path.lower()]) > 1:  # they would overwrite each other on Windows
                 raise BuildFileError(f"exports differ only in letter case: {index.folded[path.lower()]}")
             plan.exports[path] = source
@@ -220,14 +262,13 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     # Symbian also looked beside the bld.inf that names an .mmp file; here that is another one.
     folders = [board, *symbuild.FALLBACK_SYSTEMINCLUDE, *(str(PurePosixPath(inf).parent) for inf in MORE_EXPORTS)]
     for path in mmps:
-        mmp = symbuild.read_mmp_exact(root, path, index, defines, folders)
+        mmp = symbuild.read_mmp_exact(root, path, index, defines + (PORTED_FEATURES if PORTED.match(path) else []), folders)
         if mmp.targettype not in TARGET_TYPES:
             raise BuildFileError(f"{path}: unsupported TARGETTYPE {mmp.targettype}")
         if mmp.target.lower() in (lib.target.lower() for lib in plan.libs):
             raise BuildFileError(f"{path}: another .mmp already makes {mmp.target}")
-        # The name of the .mmp file names the folder for its objects.
-        if twin := next((lib.path for lib in plan.libs if PurePosixPath(lib.path).stem == PurePosixPath(path).stem), None):
-            raise BuildFileError(f"{path}: {twin} has the same name")
+        for item in [*mmp.resources, *mmp.pictures]:
+            item.folder = item.folder or (PLUGIN_RESOURCES if mmp.targettype == "plugin" else RESOURCES)
         if not mmp.sources:
             raise BuildFileError(f"{path}: no SOURCE files")
         for source in mmp.sources:
@@ -237,11 +278,22 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
         plan.missing_sources += [s for s in mmp.absent if s not in plan.missing_sources]
         for folder in mmp.user + mmp.system:
             exists = folder in exported_folders if folder.startswith("epoc32/") else (root / folder).is_dir()
-            if not exists and folder not in plan.missing_folders:
+            if not exists and folder not in plan.missing_folders and not PORTED.match(path):  # as for `partial`
                 plan.missing_folders.append(folder)
+
+    for lib in plan.libs:
+        for resource in lib.resources:
+            resource.needs = made_headers_in(root, resource.source, index)
 
     for name in sorted(path.name for path in (root / board / "rom").glob("*") if path.is_file()):
         (plan.roms if name.endswith(".oby") else plan.rom_parts).append(f"{board}/rom/{name}")
+    names: set[str] = set()
+    for mmp in plan.libs:
+        # The .mmp file names the folder for its objects, or its program does, or both.
+        stem, target = PurePosixPath(mmp.path).stem, PurePosixPath(mmp.target).stem
+        name = next(name for name in (stem, target, f"{stem}-{target}") if name.lower() not in names)
+        names.add(name.lower())
+        plan.names[mmp.path] = name
     made = {lib.target for lib in plan.libs if lib.targettype in LIBRARY_TYPES}
     for mmp in plan.libs:
         if mmp.targettype == "exexp" and not mmp.first_library:
@@ -261,6 +313,25 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
         if mmp.targettype == STANDALONE and not (root / plan.script).is_file():
             raise BuildFileError(f"{mmp.path}: no linker script {plan.script}")
     return plan
+
+
+def made_headers_in(root: Path, source: str, index: symbuild.FileIndex) -> list[str]:
+    """The .rsg and .mbg files that a resource file includes, itself or through another file. Ninja
+    must know them before it reads the file for the first time."""
+    found: dict[str, None] = {}
+    todo, seen = [source], {source}
+    while todo:
+        text = symbuild.read_text(root / todo.pop()) or ""
+        for name in re.findall(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', text, re.M):
+            name = PurePosixPath(name.replace("\\", "/")).name.lower()
+            if name.endswith((".rsg", ".mbg")):
+                found[name] = None
+                continue
+            for path in index.by_name(name):
+                if path not in seen:
+                    seen.add(path)
+                    todo.append(path)
+    return list(found)
 
 
 def def_file(root: Path, mmp: symbuild.ExactMmp) -> str:
@@ -287,7 +358,7 @@ def programs_json(root: Path, plan: Plan) -> str:
             facts = {key.lower(): values for key, values in mmp.image.items()
                      if key not in ("DEFFILE", "NOSTRICTDEF")}
             programs[mmp.target] = {"type": mmp.targettype, "libraries": mmp.imports,
-                                    "def": def_file(root, mmp), **facts}
+                                    "def": def_file(root, mmp), "resources": made_files([mmp]), **facts}
     return json.dumps(programs, indent=1) + "\n"
 
 
@@ -301,6 +372,62 @@ def command(*words: str | Path) -> str:
     """Quote words for the host's command line, and for Ninja."""
     text = subprocess.list2cmdline(map(str, words)) if os.name == "nt" else shlex.join(map(str, words))
     return text.replace("$", "$$")
+
+
+def made_headers(plan: Plan) -> list[str]:
+    """The .rsg and .mbg files that a build makes, as epoc32 paths."""
+    names = [f"{resource.target}.rsg" for lib in plan.libs for resource in lib.resources if resource.header]
+    names += [f"{PurePosixPath(item.target).stem}.mbg" for lib in plan.libs for item in lib.pictures if item.header]
+    return [f"epoc32/include/{name.lower()}" for name in dict.fromkeys(names)]
+
+
+def made_files(mmps: list[ExactMmp]) -> list[str]:
+    """The .rsc and .mbm files, below z/ in the build's folder."""
+    names = [f"{resource.folder}/{resource.target.lower()}.rsc" for mmp in mmps for resource in mmp.resources if resource.file]
+    names += [f"{item.folder}/{PurePosixPath(item.target).stem.lower()}.mbm" for mmp in mmps for item in mmp.pictures]
+    names += [path for mmp in mmps for path, _, _ in MADE_DATA.get(mmp.target, [])]
+    return list(dict.fromkeys(names))
+
+
+def resource_lines(plan: Plan, built: Callable[[str], str]) -> list[str]:
+    """How the resources and pictures are made. On the device they are in the same folder as in z/ here."""
+    lines: list[str] = []
+    headers = {PurePosixPath(path).name: path for path in made_headers(plan)}
+    tools = " ".join(f"{RESOURCE_TOOLS}/{name}.py" for name in ("rcomp", "mbm"))
+    seen: dict[str, str] = {}  # what is made, and from which file
+    for lib in plan.libs:
+        lines += [f"build {esc(f'{plan.out}/z/{path}')}: data {esc(source)} | {RESOURCE_TOOLS}/{tool}\n  tool = {tool}"
+                  for path, tool, source in MADE_DATA.get(lib.target, [])]
+        flags = ["-DLANGUAGE_SC", "-DLANGUAGE_sc", *(f"-D{name}" for name in DEFINES),
+                 *(f"-D{name}" for name in PORTED_FEATURES if PORTED.match(lib.path)), *(f"-D{macro}" for macro in lib.macros)]
+        for folder in [*lib.user, *lib.system]:
+            flags += ["-I", built(folder)]
+        for resource in lib.resources:
+            outputs = {"--rsc": f"{plan.out}/z/{resource.folder}/{resource.target.lower()}.rsc"} if resource.file else {}
+            if resource.header:
+                outputs["--rsg"] = f"{plan.out}/{headers[f'{resource.target.lower()}.rsg']}"
+            if all(seen.get(path) == resource.source for path in outputs.values()):
+                continue  # programs may share a file
+            if clash := seen.keys() & set(outputs.values()):
+                raise BuildFileError(f"{lib.path}: two resources make {min(clash)}")
+            seen |= dict.fromkeys(outputs.values(), resource.source)
+            needs = [f"{plan.out}/{headers[name]}" for name in resource.needs if name in headers]
+            lines += [f"build {' '.join(map(esc, outputs.values()))}: rcomp {esc(resource.source)} | {tools} "
+                      f"{' '.join(map(esc, needs))} || exports",
+                      f"  made = {command(*(word for pair in outputs.items() for word in pair))}",
+                      f"  depfile = {next(iter(outputs.values()))}.d",
+                      f"  flags = {command('-I', str(PurePosixPath(resource.source).parent), *flags)}"]
+        for item in lib.pictures:
+            stem = PurePosixPath(item.target).stem.lower()
+            outputs = {"--mbm": f"{plan.out}/z/{item.folder}/{stem}.mbm"}
+            if item.header:
+                outputs["--mbg"] = f"{plan.out}/{headers[f'{stem}.mbg']}"
+            lines += [f"build {' '.join(map(esc, outputs.values()))}: mbm | {tools} "
+                      + " ".join(dict.fromkeys(esc(path) for _, path in item.sources)),
+                      f"  made = {command(*(word for pair in outputs.items() for word in pair))}",
+                      f"  name = {item.target}",
+                      f"  pictures = {command(*(f'{depth}:{path}' for depth, path in item.sources))}"]
+    return lines
 
 
 def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
@@ -333,6 +460,26 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         "  description = CXX $in",
         "  depfile = $out.d",
         "  deps = gcc",
+        "rule cc",
+        f"  command = {command(tools['clang'], *common, *C_FLAGS, '-include', f'{out}/{PREINCLUDE}')}"
+        " $flags -MMD -MF $out.d -c $in -o $out",
+        "  description = CC $in",
+        "  depfile = $out.d",
+        "  deps = gcc",
+        "rule rcomp",
+        f"  command = {command(tools['python'], f'{RESOURCE_TOOLS}/rcomp.py', '--clang', tools['clang'])}"
+        " $in $made --depfile $depfile -- $flags",
+        "  description = RCOMP $in",
+        "  depfile = $depfile",
+        "  deps = gcc",
+        "  restat = 1",
+        "rule mbm",
+        f"  command = {command(tools['python'], f'{RESOURCE_TOOLS}/mbm.py')} $made $pictures",
+        "  description = MBM $name",
+        "  restat = 1",
+        "rule data",
+        f"  command = {command(tools['python'])} {RESOURCE_TOOLS}/$tool $in $out",
+        "  description = DATA $out",
         "rule as",
         f"  command = {command(tools['clang'], *common)} $flags -MMD -MF $out.d -c $in -o $out",
         "  description = AS $in",
@@ -365,12 +512,16 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
     lines += [f"build {esc(built(path))}: halcfg {esc(source)} | {HAL_HEADER} symbian/buildtools/sbsv3/halcfg.py "
               f"{' '.join(esc(other) for other in plan.hal if other != source)}\n  option = {option}"
               for source, (path, option) in plan.hal.items()]
-    lines.append("build headers: phony "
+    lines.append("build exports: phony "
                  + " $\n    ".join([*(esc(f"{out}/{path}") for path in plan.exports), *generated]))
+    lines += resource_lines(plan, built)
+    lines.append("build headers: phony exports " + " ".join(esc(f"{out}/{path}") for path in made_headers(plan)))
     ready: list[str] = []
     for lib in plan.libs:
-        name = PurePosixPath(lib.path).stem
+        name = plan.names.get(lib.path) or PurePosixPath(lib.path).stem
         flags = [] if lib.targettype in USER_TYPES else list(KERNEL_FLAGS)
+        if PORTED.match(lib.path):  # Symbian's build said this to every program
+            flags.append("-D__EXE__" if lib.targettype == "exe" else "-D__DLL__")
         flags += [f"-D{macro}" for macro in lib.macros]
         for folder in lib.user:
             flags += ["-iquote", built(folder)]
@@ -384,9 +535,11 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
                 ready.append(esc(obj))
             rule = RULES[PurePosixPath(source).suffix.lower()]
             needs = f" | {KNOWN_WARNINGS}" if rule == "cxx" else ""
-            extra = [*(OWN_CXX_FLAGS if source.startswith(OWN_CODE) else []), *lib.options] if rule == "cxx" else []
-            if rule == "cxx" and lib.targettype in USER_TYPES:
-                extra = [*USER_CXX_FLAGS, *extra]
+            extra = [*(OWN_CXX_FLAGS if source.startswith(OWN_CODE) else []), *lib.options] if rule != "as" else []
+            if rule != "as" and PORTED.match(source):
+                extra = [*PORTED_FLAGS, *extra]
+            if rule != "as" and lib.targettype in USER_TYPES:
+                extra = [*(USER_CXX_FLAGS if rule == "cxx" else USER_CXX_FLAGS[1:]), *extra]
             own = f" {command(*extra)}" if extra else ""
             lines += [f"build {esc(obj)}: {rule} {esc(built(source))}{needs} || headers", f"  flags = ${name}_flags" + own]
         target = esc(f"{out}/{lib.target}")
@@ -406,6 +559,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
     roms = [esc(f"{out}/rom/{PurePosixPath(path).stem}.elf") for path in plan.roms]
     if roms:
         programs = [esc(f"{out}/{lib.target}") for lib in plan.libs if lib.targettype in ROM_TYPES]
+        programs += [esc(f"{out}/z/{path}") for path in made_files(plan.libs)]
         lines += ["", "# ROMs"]
         lines += [f"build {rom}: rom {esc(path)} | {esc(out)}/programs.json "
                   + " $\n    ".join([*ROM_BUILDER, *map(esc, plan.rom_parts), *programs])
@@ -414,7 +568,9 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         "",
         "# Every object whose source exists",
         " ".join(["build ready: phony", *ready]),
-        "build all: phony " + " ".join([*(esc(f"{out}/{lib.target}") for lib in plan.libs), *roms]),
+        "build all: phony " + " ".join([*(esc(f"{out}/{path}") for path in [*(lib.target for lib in plan.libs),
+                                                                              *(f"z/{path}" for path in made_files(plan.libs))]),
+                                        *roms]),
         "default all",
         "",
     ]
@@ -435,7 +591,7 @@ def write_plan(root: Path, plan: Plan, tools: dict[str, str | Path]) -> Path:
     exports = "".join(f"{source}\t{plan.out}/{path}\n" for path, source in plan.exports.items())
     if plan.execs:  # nothing to copy, but epoc32/ may keep them
         exports += "".join(f"\t{plan.out}/{path}\n" for path in EXEC_HEADERS.values())
-    exports += "".join(f"\t{plan.out}/{path}\n" for path, _ in plan.hal.values())
+    exports += "".join(f"\t{plan.out}/{path}\n" for path in [*(path for path, _ in plan.hal.values()), *made_headers(plan)])
     write_if_changed(out / "exports.txt", exports)
     write_if_changed(out / "programs.json", programs_json(root, plan))
     if write_if_changed(out / "build.ninja", ninja_text(plan, tools)):

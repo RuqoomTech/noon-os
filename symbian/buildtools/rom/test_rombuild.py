@@ -316,6 +316,19 @@ class SmallRomTest(unittest.TestCase):
         image = self.build("#include \"k.iby\"\nREM a comment\nprimary=k.exe ##PLACE##\\ekern.exe\n")
         self.assertTrue(self.head(image, "sys\\bin\\ekern.exe"))
 
+    def test_resources_come_with_their_program(self) -> None:
+        self.add_kernel()
+        self.add("p.dll", "struct A {}; const A* ImplementationGroupProxy(int&) { return 0; } extern \"C\" int _E32Dll() { return 0; }",
+                 "plugin", resources=["resource/plugins/p.rsc"])
+        for name in ("plugins/p", "apps/q"):
+            (self.root / f"z/resource/{name}.rsc").parent.mkdir(parents=True, exist_ok=True)
+            (self.root / f"z/resource/{name}.rsc").write_bytes(name.encode() + b" is here")
+        image = self.build("primary=k.exe ekern.exe\nfile=p.dll p.dll\ndata=p.dll img\\p.dll\n"
+                           "resource=resource/apps/q.rsc other\\q.rsc\n")
+        self.head(image, "resource\\plugins\\p.rsc")
+        self.head(image, "other\\q.rsc")
+        self.assertEqual((image.count(b"plugins/p is here"), image.count(b"apps/q is here")), (1, 1))
+
     def test_a_program_as_a_file(self) -> None:
         self.add_kernel()
         code = "extern \"C\" int _E32Startup() { return 1; }"

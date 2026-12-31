@@ -173,6 +173,17 @@ class ExactTest(unittest.TestCase):
         mmp = self.read(self.HEAD + "SMPSAFE\nALWAYS_BUILD_AS_ARM\nSTART ARMCC\nARMLIBS c.l\nARMRT\nEND\nmacro A\n")
         self.assertEqual(mmp.macros, ["A"])
 
+    def test_resources_and_pictures(self) -> None:
+        mmp = self.read(self.HEAD + "SOURCEPATH ../src\nTARGETPATH resource\nRESOURCE a.rss\n"
+                        "START RESOURCE b.rss\nHEADERONLY\nEND\nSTART RESOURCE a.rss\nTARGET c\nTARGETPATH Resource\\Apps\nHEADER\nEND\n"
+                        "START BITMAP p.mbm\nHEADER\nTARGETPATH resource\\apps\nSOURCEPATH ../pic\nSOURCE c8,1 one.bmp two.bmp\nEND\n",
+                        src__a_rss="", src__b_rss="", pic__one_bmp="", pic__two_bmp="")
+        self.assertEqual([(item.source, item.target.lower(), item.file, item.header) for item in mmp.resources][1:],
+                         [("src/b.rss", "b", False, True), ("src/a.rss", "c", True, True)])
+        self.assertEqual(mmp.resources[2].folder.lower(), "resource/apps")
+        self.assertEqual([(item.target, item.header) for item in mmp.pictures], [("p.mbm", True)])
+        self.assertEqual([path for _, path in mmp.pictures[0].sources], ["pic/one.bmp", "pic/two.bmp"])
+
     def test_errors_name_the_file_and_line(self) -> None:
         self.fails(self.HEAD + "/* two\nlines */\nEPOCFIXEDPROCESS 1 2\n",
                    "group/x.mmp:5: unsupported keyword: EPOCFIXEDPROCESS 1 2")
@@ -181,8 +192,9 @@ class ExactTest(unittest.TestCase):
 
     def test_errors(self) -> None:
         for text, message in {
-            "START RESOURCE x.rss\nEND\n": "unsupported block",
-            "START ARMCC\n": "this START has no END",
+            "START RESOURCE x.rss\nEND\n": "group/x.mmp:3: group/x.rss not found",
+            "START OTHER\nEND\n": "unsupported block",
+            "START ARMCC\n": "a START has no END",
             "#if __GNUC__ >= 3\n#endif\n": "cannot decide this condition",
             "#error Not on WINS\n": "#error Not on WINS",
             "#include <none.mmh>\n": "none.mmh not found in: board/none.mmh",

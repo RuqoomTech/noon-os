@@ -817,7 +817,7 @@ void ContentionTestL()
 		{
 		TName name;
 		name.Format(_L("Test_%d"),ii);
-		test (threads[ii].Create(name,ThreadTest,KThreadStack,KThreadHeap,KThreadHeapMax,(TAny*)ii,EOwnerThread)==KErrNone);
+		test (threads[ii].Create(name,ThreadTest,KThreadStack,KThreadHeap,KThreadHeapMax,(TAny*)(T_IntPtr)ii,EOwnerThread)==KErrNone);	// NOON: a whole address
 		threads[ii].SetPriority(EPriorityLess);
 		threads[ii].Logon(status[ii]);
 		test (status[ii]==KRequestPending);

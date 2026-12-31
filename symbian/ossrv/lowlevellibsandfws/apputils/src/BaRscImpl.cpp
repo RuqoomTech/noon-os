@@ -151,13 +151,13 @@ RResourceFileImpl::RResourceFileImpl() :
 	//RResourceFileImpl size must be the same as RResourceFile size.
 	enum
 		{
-		KRscFileImplSize = 24
+		KRscFileImplSize = 6 * sizeof(TAny*)	// NOON: was 24
 		};
 	COMPILE_TIME_ASSERT(sizeof(RResourceFileImpl)==KRscFileImplSize);
     // MSVC++ & GCCE can't handle this template instantiation
 #if !defined(__VC32__) && !defined(__GCCE__) && !defined(__X86GCC__)
 	//Fixed "iOffset" position - because of the BC reasons.
-	COMPILE_TIME_ASSERT(_FOFF(RResourceFileImpl, iOffset)==12);
+	COMPILE_TIME_ASSERT(_FOFF(RResourceFileImpl, iOffset)==3 * sizeof(TAny*));	// NOON: was 12
 #endif
 	}
 
@@ -245,7 +245,9 @@ void RResourceFileImpl::OpenL(RFs &aFs, const TDesC &aName, const TBaAssert& aAs
 	// some kind of handle open on the rsc. One licensee has a use case to
 	// re-compile resources while emulator is running. Hence Seek only in hw.
 #ifndef __WINSCW__
-	seekRc = file->Seek(ESeekAddress,REINTERPRET_CAST(TInt&,romAddress));
+	TInt address=0;	// NOON: the lower half of a 64-bit address; the sign gives the rest
+	seekRc = file->Seek(ESeekAddress,address);
+	romAddress=(TUint8*)(T_IntPtr)address;
 #endif
 
 	if (romAddress==NULL || seekRc !=KErrNone)

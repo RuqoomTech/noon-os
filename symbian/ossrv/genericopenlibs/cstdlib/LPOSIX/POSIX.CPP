@@ -20,7 +20,9 @@
 #include <errno.h>
 #include "LPOSIX.H"
 #include <utf.h>
+#ifndef __NOON_NO_NETWORK__
 #include <networking/dnd_err.h>
+#endif
 
 GLDEF_C TInt GetFullPath(TParse& aParse, const TText16* upath, RFs& aSession, TDes* aFileName)
 //

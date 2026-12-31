@@ -30,8 +30,8 @@ SYMBIAN adaptations
 /**
 @internalComponent
 */
-typedef unsigned long	__uint32_t;
-typedef long			__int32_t;
+typedef unsigned int	__uint32_t;	// NOON: was long
+typedef int				__int32_t;
 
 #ifdef __VC32__
 /* warning C4056: overflow in floating-point constant arithmetic 
@@ -99,8 +99,8 @@ typedef union
   double value;
   struct 
   {
-    unsigned long msw;
-    unsigned long lsw;
+    unsigned int msw;	// NOON: was long
+    unsigned int lsw;
   } parts;
 } ieee_double_shape_type;
 
@@ -115,8 +115,8 @@ typedef union
   double value;
   struct 
   {
-    unsigned long lsw;
-    unsigned long msw;
+    unsigned int lsw;	// NOON: was long
+    unsigned int msw;
   } parts;
 } ieee_double_shape_type;
 
@@ -201,7 +201,7 @@ int.
 typedef union
 {
   float value;
-  unsigned long word;
+  unsigned int word;	// NOON: was long
 } ieee_float_shape_type;
 
 /**

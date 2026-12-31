@@ -83,7 +83,9 @@ class NanokernelTest(unittest.TestCase):
         tests = [lib.target for lib in plan.libs if lib.path.startswith("symbian/kernelhwsrv/kerneltest/")
                  and "/group/" in lib.path]
         self.assertEqual(len(tests), 264)
-        self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
+        ported = [lib for lib in plan.libs if generate.PORTED.match(lib.path)]  # they change with every task
+        self.assertIn("bafl.dll", [lib.target for lib in ported])
+        self.assertEqual([lib.target for lib in plan.libs if lib not in ported], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
                                                              "_virt_text.lib", "_virt_selftest.elf", "_virt_crash.elf",
                                                              "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf",
                                                              "_virt_kc_exe.lib", "_virt_ekern.exe", "evar.lib",
@@ -98,9 +100,9 @@ class NanokernelTest(unittest.TestCase):
                                                              "domainpolicy.dll", "domainsrv.exe", "ewsrv.exe", "e32strt.exe",
                                                              "eshell.exe", "efat32.fsy", "_virt_ustart.lib",
                                                              "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe",
-                                                             "t_files.exe", "t_disk.exe", "t_screen.exe", "t_input.exe", "_virt_runner.exe", *tests])
+                                                             "t_files.exe", "t_letters.exe", "t_disk.exe", "t_screen.exe", "t_input.exe", "_virt_runner.exe", *tests])
         text = generate.ninja_text(plan, TOOLS)
-        compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
+        compiled = re.findall(r"^build \S+\.o: (?:cxx|cc|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [f"out/test/{s}" if s.startswith("epoc32/") else s for lib in plan.libs for s in lib.sources])
         ninja = generate.find_tools(["ninja"])["ninja"]
         with tempfile.TemporaryDirectory() as tmp:
@@ -209,7 +211,7 @@ class SmallTreeTest(unittest.TestCase):
     def test_debug_build(self) -> None:
         plan = generate.make_plan(self.root, "board", "out/b-debug", [], kernel="kern", variant="debug")
         text = generate.ninja_text(plan, TOOLS)
-        self.assertEqual((text.count(" -D_DEBUG"), text.count("NDEBUG")), (2, 0))  # C++ and assembly
+        self.assertEqual((text.count(" -D_DEBUG"), text.count("NDEBUG")), (3, 0))  # C++, C and assembly
 
     def add_program(self, *lines: str) -> None:
         self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\np\n")
@@ -237,11 +239,50 @@ class SmallTreeTest(unittest.TestCase):
         self.assertRegex(text, r"build out/b/p.exe: join .*out/b/eexe.lib")
         self.assertRegex(text, r"build out/b/q.dll: join .*out/b/eexe.lib")
 
-    def test_two_files_with_one_name_would_share_a_folder(self) -> None:
+    def test_two_files_with_one_name_have_their_own_folders(self) -> None:
         self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\nx\n")
         self.write("board/x.mmp", "TARGET y.lib\nTARGETTYPE lib\nSOURCE main.cpp\n")
         self.write("board/main.cpp", "")
-        self.fails("board/x.mmp: kern/x.mmp has the same name")
+        self.assertEqual(self.plan().names, {"kern/x.mmp": "x", "board/x.mmp": "y"})
+        self.write("board/x.mmp", "TARGET x.dll\nTARGETTYPE lib\nSOURCE main.cpp\n")
+        self.assertEqual(len(set(self.plan().names.values())), 2)
+
+    def add_component(self) -> None:
+        """A package besides the kernel's, with a header, a C file and a resource."""
+        self.write("symbian/components.txt", "# list\nui  part  group/bld.inf\n")
+        self.write("symbian/ui/part/group/bld.inf", "PRJ_EXPORTS\n#ifdef SYMBIAN_SECURE_ECOM\n../inc/ui.h\n#endif\n../inc/gone.h\n")
+        self.write("symbian/ui/part/inc/ui.h", "")
+        self.write("symbian/ui/part/src/ui.c", "")
+        self.write("symbian/ui/part/src/ui.rss", '#include "other.rsg"\n')
+        self.write("symbian/ui/part/group/ui.mmp", "TARGET ui.dll\nTARGETTYPE plugin3\nSOURCEPATH ../src\nSOURCE ui.c\n"
+                                                   "START RESOURCE ui.rss\nTARGET Main.rsc\nHEADER\nEND\n")
+        self.write("board/edll.mmp", "TARGET edll.lib\nTARGETTYPE lib\nSOURCE main.cpp\n")
+        self.write("board/main.cpp", "")
+        self.write("board/bld.inf", "PRJ_MMPFILES\nedll\n../symbian/ui/part/group/ui\n")
+
+    def test_a_component(self) -> None:
+        self.add_component()
+        plan = self.plan()
+        self.assertEqual(plan.exports["epoc32/include/ui.h"], "symbian/ui/part/inc/ui.h")  # gone.h was not imported
+        text = generate.ninja_text(plan, TOOLS)
+        flags = re.search(r"^build out/b/obj/ui/\S+: cc symbian/ui/part/src/ui.c .*\n  flags = (.*)$", text, re.M)
+        self.assertIn("-DSYMBIAN_SECURE_ECOM", flags[1])
+        self.assertIn("-Werror=int-to-pointer-cast", flags[1])
+        self.assertNotIn("SYMBIAN_SECURE_ECOM", re.search(r"^build out/b/obj/edll/.*\n  flags = (.*)$", text, re.M)[1])
+        self.assertRegex(text, r"build out/b/z/resource/plugins/main\.rsc out/b/epoc32/include/main\.rsg: rcomp ")
+        facts = json.loads(generate.programs_json(self.root, plan))["ui.dll"]
+        self.assertEqual((facts["type"], facts["resources"]), ("plugin", ["resource/plugins/main.rsc"]))
+
+    def test_two_programs_may_share_a_resource_but_not_its_name(self) -> None:
+        self.add_component()
+        mmp = "TARGET two.dll\nTARGETTYPE plugin\nSOURCEPATH ../src\nSOURCE ui.c\nSTART RESOURCE {}\nTARGET main.rsc\nHEADER\nEND\n"
+        self.write("symbian/ui/part/src/two.rss", "")
+        self.write("board/bld.inf", "PRJ_MMPFILES\nedll\n../symbian/ui/part/group/ui\n../symbian/ui/part/group/two\n")
+        self.write("symbian/ui/part/group/two.mmp", mmp.format("ui.rss"))
+        self.assertEqual(generate.ninja_text(self.plan(), TOOLS).count(": rcomp "), 1)
+        self.write("symbian/ui/part/group/two.mmp", mmp.format("two.rss"))
+        with self.assertRaisesRegex(symbuild.BuildFileError, "two resources make"):
+            generate.ninja_text(self.plan(), TOOLS)
 
     def test_options_reach_only_their_own_program(self) -> None:
         self.add_program("SOURCE start.S", "OPTION CLANG -ffunction-sections", "LINKEROPTION CLANG --gc-sections")
@@ -288,7 +329,7 @@ class SmallTreeTest(unittest.TestCase):
         self.assertIn("\nbuild all: phony out/b/x.lib out/b/eext.lib out/b/ext.dll out/b/rom/a.elf\n", text)
         self.assertEqual(json.loads(generate.programs_json(self.root, plan)), {"ext.dll": {
             "type": "kext", "libraries": ["ekern.lib"], "def": "eabi/extu.def", "uid": ["0x1000008d", "5"],
-            "capability": ["all"]}})
+            "capability": ["all"], "resources": []}})
 
     def test_programs_with_exports(self) -> None:
         """Symbian's file server: a program that other programs link to. Without a DEFFILE, the
@@ -380,7 +421,8 @@ class SmallTreeTest(unittest.TestCase):
         made = "epoc32/include/platform/"
         self.assertIn(f"build out/b/{made}exec_enum.h out/b/{made}exec_user.h out/b/{made}kernel/exec_kernel.h: "
                       "genexec kern/kernel/execs.txt | symbian/buildtools/sbsv3/genexec.py\n", text)
-        self.assertRegex(text, r"build headers: phony [^|]*exec_kernel\.h\n")
+        self.assertRegex(text, r"build exports: phony [^|]*exec_kernel\.h\n")
+        self.assertIn("build headers: phony exports", text)
         generate.write_plan(self.root, plan, TOOLS)
         self.write(f"out/b/{made}exec_enum.h", "made")
         self.write(f"out/b/{made}exec_old.h", "left over")

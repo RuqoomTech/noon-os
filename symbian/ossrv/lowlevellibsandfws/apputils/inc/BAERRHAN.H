@@ -66,7 +66,7 @@ public:
 
 inline TErrorHandlerResponse CBaErrorHandler::CallBack(TInt aErrorNumber,TDes& aErrorText,TDes& aContextText)
 	{
-	return((CBaErrorHandler*)(aErrorNumber))->HandleError(aErrorText,aContextText);
+	return((CBaErrorHandler*)(T_IntPtr)(aErrorNumber))->HandleError(aErrorText,aContextText);	// NOON: a whole address
 	}
 
 #endif

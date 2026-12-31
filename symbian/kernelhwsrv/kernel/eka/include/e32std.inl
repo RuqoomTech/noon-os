@@ -7354,6 +7354,25 @@ integers exceeds the specified count.
 inline void RArray<TUint>::ReserveL(TInt aCount)
 	{ User::LeaveIfError(RArrayBase::DoReserve(aCount)); }	// NOON:
 
+#ifdef __AARCH64__	// NOON: the names of the template, as in e32cmn.h
+inline TInt RArray<TInt>::FindInSignedKeyOrderL(TInt anEntry) const
+	{return FindInOrderL(anEntry);}	// NOON:
+inline void RArray<TInt>::FindInSignedKeyOrderL(TInt anEntry, TInt& anIndex) const
+	{FindInOrderL(anEntry, anIndex);}	// NOON:
+inline void RArray<TInt>::InsertInSignedKeyOrderL(TInt anEntry)
+	{InsertInOrderL(anEntry);}	// NOON:
+inline void RArray<TInt>::InsertInSignedKeyOrderAllowRepeatsL(TInt anEntry)
+	{InsertInOrderAllowRepeatsL(anEntry);}	// NOON:
+inline TInt RArray<TUint>::FindInUnsignedKeyOrderL(TUint anEntry) const
+	{return FindInOrderL(anEntry);}	// NOON:
+inline void RArray<TUint>::FindInUnsignedKeyOrderL(TUint anEntry, TInt& anIndex) const
+	{FindInOrderL(anEntry, anIndex);}	// NOON:
+inline void RArray<TUint>::InsertInUnsignedKeyOrderL(TUint anEntry)
+	{InsertInOrderL(anEntry);}	// NOON:
+inline void RArray<TUint>::InsertInUnsignedKeyOrderAllowRepeatsL(TUint anEntry)
+	{InsertInOrderAllowRepeatsL(anEntry);}	// NOON:
+#endif	// NOON:
+
 
 
 // class TChunkHeapCreateInfo

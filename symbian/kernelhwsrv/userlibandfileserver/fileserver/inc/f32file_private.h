@@ -312,7 +312,12 @@ The returned value is aligned to 4-byte boundary.
 */
 inline TInt EntrySize(const TEntry& anEntry, TBool aPacked = EFalse)
 	{
-	return(sizeof(TUint)+sizeof(TInt)+sizeof(TTime)+sizeof(TInt)+sizeof(TUidType)+Align4(anEntry.iName.Size()) + (aPacked ? (2*sizeof(TInt)) : 0));
+#ifdef __AARCH64__
+	const TInt nameSize=(anEntry.iName.Size()+7)&~7;	// NOON: the next entry holds a TInt64, so it starts on 8 bytes
+#else
+	const TInt nameSize=Align4(anEntry.iName.Size());
+#endif
+	return(sizeof(TUint)+sizeof(TInt)+sizeof(TTime)+sizeof(TInt)+sizeof(TUidType)+nameSize + (aPacked ? (2*sizeof(TInt)) : 0));
 	}
 
 

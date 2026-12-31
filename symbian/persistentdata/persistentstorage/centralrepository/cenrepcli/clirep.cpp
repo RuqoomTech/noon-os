@@ -135,7 +135,8 @@ TInt CClientRepository::Set(TUint32 aId, const TReal& aVal)
 
 TInt CClientRepository::Get(TUint32 aId, TDes8& aVal)
 	{
-	TPckg<TInt> p(aVal.MaxLength());
+	TInt maxLength = aVal.MaxLength();	// NOON: p points at it, so not a temporary value
+	TPckg<TInt> p(maxLength);
 	return iSubSession->SendReceive(EGetString, TIpcArgs(aId, &aVal, &p));
 	}
 
@@ -155,7 +156,8 @@ TInt CClientRepository::Get(TUint32 aId, TDes& aVal)
 	{
 	TPtr8 ptr8((TUint8*)aVal.Ptr(), 0, aVal.MaxSize());
 	
-	TPckg<TInt> p(ptr8.MaxLength());
+	TInt maxLength = ptr8.MaxLength();	// NOON: as above
+	TPckg<TInt> p(maxLength);
 	
 	TInt r = iSubSession->SendReceive(EGetString, TIpcArgs(aId, &ptr8, &p));
 

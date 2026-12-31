@@ -66,9 +66,9 @@ private:
 private:
 	enum
 		{
-		KRscFileSize = 24
+		KRscFileSize = 6 * sizeof(TAny*)	// NOON: was 24
 		};
-	TUint8 iImpl[KRscFileSize];
+	TUint8 iImpl[KRscFileSize] __attribute__((aligned(8)));
 	};
 
 /** Returns the offset value defined for this resource file. 

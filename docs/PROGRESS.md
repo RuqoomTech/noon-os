@@ -20,6 +20,7 @@ With an image on QEMU's command line, C: is a virtual disk whose files stay afte
 (`run.py disk`).
 QEMU also has a screen, a keyboard and a pointer (`run.py screen`, `run.py input`).
 **Symbian starts to its text shell**: `run.py shell` opens it in a window, and `dir` lists a folder.
+The services below the graphical system run and pass Symbian's tests: `run.py servicetest`.
 
 ## Phase 5 tasks
 
@@ -27,7 +28,11 @@ QEMU also has a screen, a keyboard and a pointer (`run.py screen`, `run.py input
 | --- | --- | --- | --- |
 | 5.1 | The resource compiler | Done | [ADR 0045](decisions/0045-host-tools-in-python.md); `rcomp.py` |
 | 5.2 | The picture compiler | Done | `mbm.py` |
-| 5.3 | The build tool takes many packages | Next | [ADR 0044](decisions/0044-components-not-packages.md) |
+| 5.3 | The build tool takes many packages | Done | [ADR 0044](decisions/0044-components-not-packages.md), [0046](decisions/0046-addresses-in-32-bits.md) |
+| 5.4 | Symbian's application library | Done | `bafl.dll`, `estor.dll`; `run.py servicetest` |
+| 5.5 | Plug-ins | Done | ECom; `t_listimplementation` |
+| 5.6 | Letters and settings | Done | `t_letters`, `t_cenrep` |
+| 5.7 | GDI | Next | |
 
 ## Phase 4 tasks
 

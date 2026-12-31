@@ -633,7 +633,7 @@ LOCAL_C void testHBufCL()
 	test(buf8==NULL);
 	buf8=testClone_HBufC8L(des8,0x200);
 	test(buf8!=NULL);
-	test(User::AllocLen(buf8)==sizeof(TBufC8<0x100>));
+	test(User::AllocLen(buf8)-TInt(sizeof(TBufC8<0x100>))<TInt(2*sizeof(TAny*)) && User::AllocLen(buf8)>=TInt(sizeof(TBufC8<0x100>)));	// NOON: was ==. Cells are multiples of 16 bytes here
 	User::Free(buf8);
 //
 	test.Next(_L("Overflowing and over-allocating HBufC16"));
@@ -642,7 +642,7 @@ LOCAL_C void testHBufCL()
 	test(buf16==NULL);
 	buf16=testClone_HBufC16L(des16,0x200);
 	test(buf16!=NULL);
-	test(User::AllocLen(buf16)==sizeof(TBufC16<0x100>));
+	test(User::AllocLen(buf16)-TInt(sizeof(TBufC16<0x100>))<TInt(2*sizeof(TAny*)) && User::AllocLen(buf16)>=TInt(sizeof(TBufC16<0x100>)));	// NOON: was ==. Cells are multiples of 16 bytes here
 	User::Free(buf16);
 }
 

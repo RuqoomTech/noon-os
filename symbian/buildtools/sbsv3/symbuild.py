@@ -101,11 +101,19 @@ class FileIndex:
     def __init__(self) -> None:
         self.exact: dict[str, str] = {}  # posix path as stored -> real relative path
         self.folded: dict[str, list[str]] = defaultdict(list)  # lower-case -> stored paths
+        self.names: dict[str, list[str]] = defaultdict(list)  # for by_name()
 
     def add(self, path: str, real: str) -> None:
         if path not in self.exact:
             self.exact[path] = real
             self.folded[path.lower()].append(path)
+
+    def by_name(self, name: str) -> list[str]:
+        """The real files with this name, in lower case, anywhere."""
+        if not self.names:
+            for real in self.exact.values():
+                self.names[PurePosixPath(real).name.lower()].append(real)
+        return self.names.get(name, [])
 
     def lookup(self, path: str) -> tuple[str, str | None]:
         """Return ('exact'|'case_only'|'missing', real path or None)."""
@@ -273,7 +281,7 @@ def parse_bld_inf(
             dest: str | None = join(here, tokens[1].strip()[1:].replace("\\", "/"))
             dest = dest + "/" if tokens[1].strip().endswith(("/", "\\")) else dest
         else:
-            dest = expand_export_dest(tokens[1].strip()) if len(tokens) == 2 else None
+            dest = expand_export_dest(tokens[1].strip()) if len(tokens) == 2 else "epoc32/include/"
         if src is None or dest is None:
             exports.skipped.append(f"{inf}: {line}")
             continue
@@ -699,6 +707,28 @@ def preprocess(
 
 
 @dataclass
+class Resource:
+    """A resource file: START RESOURCE, or RESOURCE in one line."""
+
+    source: str
+    target: str  # without .rsc
+    folder: str = ""  # TARGETPATH, without a / at either end; "" if the .mmp file names none
+    header: bool = True  # whether it makes an .rsg
+    file: bool = True  # False for HEADERONLY
+    needs: list[str] = field(default_factory=list)  # headers of others that it includes; for generate.py
+
+
+@dataclass
+class Pictures:
+    """An .mbm file: START BITMAP."""
+
+    target: str  # with .mbm
+    folder: str = ""
+    header: bool = False
+    sources: list[tuple[str, str]] = field(default_factory=list)  # depth, as in c24, and .bmp file
+
+
+@dataclass
 class ExactMmp:
     path: str
     target: str = ""  # as written, e.g. "_virt_nkern.lib"
@@ -714,6 +744,8 @@ class ExactMmp:
     linker_options: list[str] = field(default_factory=list)  # from LINKEROPTION CLANG
     first_library: str = ""  # FIRSTLIB: holds the entry point of a program in the ROM
     image: dict[str, list[str]] = field(default_factory=dict)  # what the ROM's header of a program says
+    resources: list[Resource] = field(default_factory=list)
+    pictures: list[Pictures] = field(default_factory=list)
 
 
 # Accepted, with no effect on an AArch64 build.
@@ -725,17 +757,26 @@ NO_EFFECT_KEYWORDS = {
     "STRICTDEPEND",  # how the old build worked out what to compile again
     "UNPAGED",  # keep the program in memory; there is no demand paging yet (Phase 4)
     "UNPAGEDCODE", "UNPAGEDDATA", "PAGED", "PAGEDCODE", "PAGEDDATA",
+    "COMPRESSTARGET", "NOCOMPRESSTARGET", "BYTEPAIRCOMPRESSTARGET", "INFLATECOMPRESSTARGET",  # ADR 0045
+    "SRCDBG", "DEBUGGABLE", "DEBUGGABLE_UDEBONLY",
+    "NOEXPORTLIBRARY",
+    "EPOCFIXEDPROCESS",  # data at a fixed address, for a memory model that Noon OS does not have
+    "EPOCCALLDLLENTRYPOINTS",  # the default since Symbian 9
 }
 # The same, with values: where Symbian's build put a copy of the program for its own ROMs, and
 # text files for the people who read the source.
 NO_EFFECT_WITH_VALUES = {"ROMTARGET", "RAMTARGET", "DOCUMENT",
-                         "TARGETPATH",  # the program's folder on the device, which the ROM lists say
+                         "LANG",  # one language for now; its texts are in the .loc files
+                         "BASEADDRESS", "OPTION_REPLACE", "VENDOR",
                          "ARMFPU"}  # the floating-point unit of a 32-bit ARM
 # Kept in ExactMmp.image, for the ROM builder.
 IMAGE_KEYWORDS = {"UID", "VENDORID", "SECUREID", "CAPABILITY", "EPOCSTACKSIZE", "EPOCHEAPSIZE", "EPOCPROCESSPRIORITY",
                   "DEFFILE", "LINKAS", "NOSTRICTDEF", "VERSION"}
+# What may stand in a START RESOURCE or START BITMAP block.
+BLOCK_KEYWORDS = {"RESOURCE": {"HEADER", "HEADERONLY", "TARGET", "TARGETPATH", "LANG", "UID", "DEPENDS"},
+                  "BITMAP": {"HEADER", "TARGETPATH", "SOURCEPATH", "SOURCE"}}
 # START blocks for another compiler or system, skipped whole.
-OTHER_COMPILER_BLOCKS = {"ARMCC", "WINS"}
+OTHER_COMPILER_BLOCKS = {"ARMCC", "WINS", "WINSCW", "MARM"}
 # Compilers whose OPTION lines are skipped.
 OTHER_COMPILERS = {"ARMCC", "ARMASM", "GCC", "GCCE", "CW", "MSVC"}
 
@@ -757,6 +798,9 @@ def read_mmp_exact(
     mmp = ExactMmp(rel)
     source_dir = parent_of(rel)
     skipping: Line | None = None  # the START line of a skipped block
+    block: Resource | Pictures | None = None  # the open START RESOURCE or START BITMAP
+    block_path = ""  # SOURCEPATH inside a START BITMAP
+    target_path = ""
 
     def folder(line: Line, value: str) -> str:
         value = value.strip('"').replace("\\", "/")
@@ -766,21 +810,64 @@ def read_mmp_exact(
         if value not in items:
             items.append(value)
 
+    def file(line: Line, folder_name: str, value: str) -> str:
+        """A file that must be there, in the letter case that it has."""
+        wanted = join(folder_name, value.strip('"').replace("\\", "/"))
+        real = find_real(index, wanted)
+        if real is None:
+            raise line.error(f"{wanted} not found")
+        return real
+
+    def path_on_device(value: str) -> str:
+        return re.sub(r"^[A-Za-z]:", "", value.strip('"').replace("\\", "/")).strip("/").lower()
+
     for line in preprocess(root, rel, index, macros, folders):
         word, *values = line.text.split()
         keyword = word.upper()
+        if block is not None and not skipping:
+            kind = "RESOURCE" if isinstance(block, Resource) else "BITMAP"
+            if keyword == "END":
+                block = None
+            elif keyword not in BLOCK_KEYWORDS[kind]:
+                raise line.error(f"unsupported keyword in START {kind}: {line.text}")
+            elif keyword in ("HEADER", "HEADERONLY"):
+                block.header = True
+                if isinstance(block, Resource) and keyword == "HEADERONLY":
+                    block.file = False
+            elif not values:
+                raise line.error(f"{keyword} needs a value")
+            elif keyword == "TARGETPATH":
+                block.folder = path_on_device(values[0])
+            elif keyword == "TARGET" and isinstance(block, Resource):
+                block.target = PurePosixPath(values[0].strip('"')).stem
+            elif keyword == "SOURCEPATH":
+                block_path = folder(line, values[0])
+            elif keyword == "SOURCE" and isinstance(block, Pictures):
+                depths = values[0].lower().split(",")  # the pictures, and their masks if there are two
+                block.sources += [(depths[number % len(depths)], file(line, block_path, value))
+                                  for number, value in enumerate(values[1:])]
+            continue
         if skipping:
             if keyword == "END":
                 skipping = None
             continue
         if keyword == "START":
+            if len(values) > 1 and values[0].upper() == "RESOURCE":
+                real = file(line, source_dir, values[1])
+                block = Resource(real, PurePosixPath(real).stem, target_path, header=False)
+                mmp.resources.append(block)
+                continue
+            if len(values) > 1 and values[0].upper() == "BITMAP":
+                block, block_path = Pictures(values[1], target_path), source_dir
+                mmp.pictures.append(block)
+                continue
             if not values or values[0].upper() not in OTHER_COMPILER_BLOCKS:
                 raise line.error(f"unsupported block: {line.text}")
             skipping = line
             continue
         if (keyword in NO_EFFECT_KEYWORDS and not values) or keyword in NO_EFFECT_WITH_VALUES:
             continue
-        if keyword not in ("MACRO", "TARGET", "TARGETTYPE", "SOURCEPATH", "SOURCE",
+        if keyword not in ("MACRO", "TARGET", "TARGETTYPE", "TARGETPATH", "RESOURCE", "SYSTEMRESOURCE", "DEBUGLIBRARY", "SOURCEPATH", "SOURCE",
                            "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY", "LIBRARY", "OPTION", "LINKEROPTION",
                            "FIRSTLIB", *IMAGE_KEYWORDS):
             raise line.error(f"unsupported keyword: {line.text}")
@@ -788,7 +875,15 @@ def read_mmp_exact(
             raise line.error(f"{keyword} needs a value")
         if keyword in ("TARGET", "TARGETTYPE", "SOURCEPATH", "FIRSTLIB") and len(values) > 1:
             raise line.error(f"{keyword} takes one value: {line.text}")
-        if keyword == "MACRO":
+        if keyword == "DEBUGLIBRARY":
+            continue  # for logs that only the makers of a program saw
+        if keyword == "TARGETPATH":
+            target_path = path_on_device(values[0])
+        elif keyword in ("RESOURCE", "SYSTEMRESOURCE"):
+            for value in values:
+                real = file(line, source_dir, value)
+                mmp.resources.append(Resource(real, PurePosixPath(real).stem, target_path))
+        elif keyword == "MACRO":
             for value in values:
                 add(mmp.macros, value)
         elif keyword in ("OPTION", "LINKEROPTION"):
@@ -818,7 +913,7 @@ def read_mmp_exact(
         elif keyword == "TARGETTYPE":
             if mmp.targettype:
                 raise line.error(f"a second TARGETTYPE, after {mmp.targettype}")
-            mmp.targettype = values[0].lower()
+            mmp.targettype = values[0].lower().replace("plugin3", "plugin")  # built alike; ECom tells them apart by UID
         elif keyword == "SOURCEPATH":
             source_dir = folder(line, values[0])
         elif keyword == "SOURCE":
@@ -833,8 +928,8 @@ def read_mmp_exact(
         else:
             for value in values:
                 add(mmp.user if keyword == "USERINCLUDE" else mmp.system, folder(line, value))
-    if skipping:
-        raise skipping.error("this START has no END")
+    if skipping or block is not None:
+        raise (skipping or line).error("a START has no END")
     for keyword, value in (("TARGET", mmp.target), ("TARGETTYPE", mmp.targettype)):
         if not value:
             raise BuildFileError(f"{rel}: no {keyword}")

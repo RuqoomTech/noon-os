@@ -22,7 +22,9 @@
 #include <sys/socket.h>
 #include <sys/ioctl.h>
 #include <sys/serial.h>
+#ifndef __NOON_NO_NETWORK__
 #include <c32comm.h>
+#endif
 
 
 //define this to allow the code to be built for ER5U without most of the notifications
@@ -99,7 +101,7 @@ void CSerialTimer::RunL()
 	}
 
 
-
+#ifndef __NOON_NO_NETWORK__
 /****/
 NONSHARABLE_CLASS(CNotifier) : public CActive
 	{
@@ -867,3 +869,4 @@ void CSerialDesc::CancelNotifiers(const CNotifier* aCompletedNotifier)
 		}
 	}
 
+#endif	// NOON: end

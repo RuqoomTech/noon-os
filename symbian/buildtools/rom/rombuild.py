@@ -61,7 +61,7 @@ ATT_READ_ONLY, ATT_DIR, ATT_XIP = 0x01, 0x10, 0x80
 # --- The description -----------------------------------------------------------------
 @dataclass
 class File:
-    kind: str  # a key of KINDS, or "data"
+    kind: str  # a key of KINDS, "data", or "resource" for what the build made below z/
     source: str
     target: str  # its path in the ROM, with backslashes
     hardware: int
@@ -121,6 +121,9 @@ def read_description(root: Path, rel: str) -> Description:
                 raise line.error(f"{keyword} needs a file and its path in the ROM: {text}")
             result.files.append(File(keyword, words[0].replace("\\", "/"), words[1].replace("/", "\\").strip("\\"),
                                      number(hardware) if hardware else ALL_HARDWARE, line))
+        elif keyword == "resource" and len(words) in (1, 2):  # one that no program of the ROM brings with it
+            path = words[0].replace("\\", "/").strip("/")
+            result.files.append(File(keyword, path, words[-1].replace("/", "\\").strip("\\"), ALL_HARDWARE, line))
         elif keyword in NUMBERS and len(words) == 1:
             result.values[keyword] = number(rest)
         elif keyword == "version" and (found := re.fullmatch(r"(\d+)\.(\d+)(?:\((\d+)\))?", rest)):
@@ -220,9 +223,13 @@ class Builder:
 
     def add_programs(self) -> None:
         """Link everything once, to learn the sizes and what each program exports."""
-        for file in self.description.files:
-            if file.kind != "data":
+        for file in list(self.description.files):
+            if file.kind in KINDS:
                 self.programs.append(self.program(file.source, file))
+                self.description.files += [File("resource", path, path.replace("/", "\\"), ALL_HARDWARE, file.where)
+                                           for path in self.programs[-1].facts.get("resources", [])]
+        made = {file.target.lower(): file for file in self.description.files if file.kind == "resource"}  # once each
+        self.description.files = [file for file in self.description.files if file.kind != "resource"] + list(made.values())
         targets = [file.target.lower() for file in self.description.files]
         if twice := {target for target in targets if targets.count(target) > 1}:
             raise RomError(f"twice in the ROM: {', '.join(sorted(twice))}")
@@ -351,9 +358,9 @@ class Builder:
             self.write_program(program, addresses)
             found[program.file.target.lower()] = (program.file.target, program.header, ATT_READ_ONLY | ATT_XIP)
         for file in self.description.files:
-            if file.kind == "data":
-                path = self.root / file.source
-                if file.source in self.known.facts:  # a program that the loader copies to RAM
+            if file.kind not in KINDS:
+                path = self.known.folder / "z" / file.source if file.kind == "resource" else self.root / file.source
+                if file.kind == "data" and file.source in self.known.facts:  # a program that the loader copies to RAM
                     import elf2e32
 
                     data = elf2e32.make(self.known.with_exports(file.source), self.linker,

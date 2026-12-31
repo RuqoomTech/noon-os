@@ -33,7 +33,7 @@ extern "C" {
 
 /** see MSVC 4.0 SETJMP.H & E32STD.H class TTrap
  */
-#define _JBLEN	16		
+#define _JBLEN	22	// NOON: was 16
 #define _JBTYPE	unsigned long
 
 typedef	_JBTYPE jmp_buf[_JBLEN];

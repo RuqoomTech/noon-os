@@ -99,9 +99,9 @@ private:
 private:
 	enum
 		{
-		KRsReaderSize = 12
+		KRsReaderSize = 3 * sizeof(TAny*)	// NOON: was 12
 		};
-	TUint8 iImpl[KRsReaderSize];
+	TUint8 iImpl[KRsReaderSize] __attribute__((aligned(8)));
     };
 
 #if defined(_UNICODE)

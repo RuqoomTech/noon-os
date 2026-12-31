@@ -24,8 +24,12 @@
 #include <e32std.h>
 #include <e32cons.h>
 #include <f32file.h>
+#ifdef __NOON_NO_NETWORK__
+#include "nonet.h"
+#else
 #include <es_sock.h>
 #include <c32comm.h>
+#endif	// NOON: end
 
 
 #include <stddef.h>
@@ -248,6 +252,9 @@ private:
 	TFileName iName;
 	};
 
+#ifdef __NOON_NO_NETWORK__
+class CSocketDesc : public CFileDescBase {};	// nobody makes one
+#else
 NONSHARABLE_CLASS(CSocketDesc) : public CFileDescBase
 /**
 Abstraction for a socket
@@ -315,6 +322,7 @@ public:
 	void Set(TAny* addr, TUint len);
 	void Get(TAny* addr, unsigned long* len);
 	};
+#endif	// NOON: end
 
 NONSHARABLE_CLASS(CSerialTimer) : public CTimer
 /**
@@ -343,6 +351,7 @@ private:
 
 class CNotifier;
 
+#ifndef __NOON_NO_NETWORK__
 NONSHARABLE_CLASS(CSerialDesc) : public CFileDescBase
 /**
 @internalComponent
@@ -408,6 +417,7 @@ private:
 	CNotifier* iSignalsNotifier;
 
 	};
+#endif	// NOON: end
 
 
 #endif // !_FDESC_H

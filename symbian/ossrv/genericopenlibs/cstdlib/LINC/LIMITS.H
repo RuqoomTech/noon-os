@@ -89,12 +89,12 @@ Maximum value an `unsigned int' can hold.  (Minimum is 0.)
 /**
 Minimum and maximum values a `signed long int' can hold.  
 */
-#define	LONG_MIN	INT_MIN
-#define	LONG_MAX	INT_MAX
+#define	LONG_MIN	(- LONG_MAX - 1)	// NOON: was INT_MIN
+#define	LONG_MAX	9223372036854775807L
 
 /**
 Maximum value an `unsigned long int' can hold.  (Minimum is 0.)  
 */
-#define	ULONG_MAX	UINT_MAX
+#define	ULONG_MAX	18446744073709551615UL	// NOON: was UINT_MAX
 
 #endif	/* limits.h  */

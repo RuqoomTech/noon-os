@@ -1406,7 +1406,7 @@ wchar_t * CProcessSystemInterface::getcwd (wchar_t* buf, unsigned long len, int&
 	iParams.wptr[0]=buf;
 
 	iParams.len[0]=len;
-	return (wchar_t *)Request(PMgetcwd,anErrno);
+	return (wchar_t *)(T_IntPtr)Request(PMgetcwd,anErrno);	// NOON: a whole address
 	}
 
 
@@ -1577,7 +1577,7 @@ wchar_t* CProcessSystemInterface::getenv (const wchar_t* name)
 	{
 	int dummy;
 	iParams.cwptr[0]=name;
-	return (wchar_t*)Request(PMgetenv,dummy);
+	return (wchar_t*)(T_IntPtr)Request(PMgetenv,dummy);	// NOON: a whole address
 	}
 
 void CProcessSystemInterface::unsetenv (const wchar_t* name)

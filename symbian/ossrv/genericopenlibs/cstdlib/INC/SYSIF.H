@@ -16,10 +16,16 @@
 #include <e32std.h>
 #include <e32base.h>
 #include <f32file.h>
+#ifdef __NOON_NO_NETWORK__
+#include "nonet.h"
+#else
 #include <es_sock.h>
+#endif	// NOON: end
 #include "ENVIRON.H"
 #include <stdlib.h>
+#ifndef __NOON_NO_NETWORK__
 #include <c32comm.h>
+#endif
 
 
 class MSystemInterface

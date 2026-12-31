@@ -32,8 +32,12 @@ we get an appropriate endianness choice
 */
 #if (defined(__WINS__) || defined(__MX86__) || defined(__X86GCC__)) && !defined(__i386__)
 #define __i386__
-#elif defined(__MARM__) && !defined(__arm__)
+#elif defined(__MARM__) && !defined(__arm__) && !defined(__aarch64__)	// NOON: 64-bit
 #define __arm__
+#endif
+
+#ifdef __aarch64__	// NOON: 64-bit
+#define __IEEE_LITTLE_ENDIAN
 #endif
 
 #ifdef __arm__

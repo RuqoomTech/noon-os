@@ -28,7 +28,7 @@ TResourceReaderImpl::TResourceReaderImpl() :
 	//12 is the size of TResourceReader class.
 	enum
 		{
-		KRsReaderImplSize = 12
+		KRsReaderImplSize = 3 * sizeof(TAny*)	// NOON: was 12
 		};
 	COMPILE_TIME_ASSERT(sizeof(TResourceReaderImpl) == KRsReaderImplSize);
 	}

@@ -29,6 +29,7 @@ EXPORT_C unsigned short htons(unsigned short hs)
 EXPORT_C unsigned long  htonl(unsigned long hl)
 	{ return ByteOrder::Swap32(hl); }
 
+#ifndef __NOON_NO_NETWORK__
 // Support for struct sockaddr conversion
 
 TUSockAddr::TUSockAddr (TAny* aBuf) 
@@ -335,3 +336,4 @@ void CSocketDesc::IoctlCancel()
 	{
 	iSocket.CancelIoctl();
 	}
+#endif	// NOON: end

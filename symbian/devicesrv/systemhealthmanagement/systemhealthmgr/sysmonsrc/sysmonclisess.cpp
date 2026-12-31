@@ -200,7 +200,8 @@ void RSysMonSession::DoMonitorL(const CStartupProperties& aStartupProperties, co
 			User::Leave(KErrArgument);
 			}
 		
-		TPckg<TProcessId> pidPckg(aProcess->Id());
+		TProcessId processId(aProcess->Id());	// NOON: the package points at it, so not a temporary value
+		TPckg<TProcessId> pidPckg(processId);
 		TIpcArgs ipcArgs(&propsPtr, &pidPckg, aExecuteRecoveryMethodOnFailure);
 		User::LeaveIfError(SendReceive(EMonitor, ipcArgs));
 		}

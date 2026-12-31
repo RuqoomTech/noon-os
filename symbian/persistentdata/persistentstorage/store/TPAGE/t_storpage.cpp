@@ -505,12 +505,14 @@ LOCAL_C void testconstructionL(CPBEncryptSet* aKey)
 	poolstreamtoken.Set(*pcache);
 	test1L(poolstreamtoken);	
 	poolstreamtoken.Close();
+#ifndef __NOON_NO_CRYPTO__
 	RSecureStorePagePool securepoolcached( *pcache, *aKey );
 	securepoolcached.Create(*TheStore);
 	test1L(securepoolcached);
 	securepoolcached.Discard();
 	securepoolcached.ReclaimAllL();
 	securepoolcached.Close();
+#endif	// NOON: end
 	
 	
 	CleanupStack::PopAndDestroy();
@@ -526,6 +528,9 @@ LOCAL_C void doMainL()
 	TheStore->SetTypeL(TheStore->Layout());
 	RStorePagePool pool1;
 	testallL(pool1);
+#ifdef __NOON_NO_CRYPTO__
+	testconstructionL(NULL);
+#else
 	TheTest.Next(_L("Secure PagePool"));
 
 	CPBEncryptSet* key = CPBEncryptSet::NewLC(_L("the password"));
@@ -536,6 +541,7 @@ LOCAL_C void doMainL()
 	testconstructionL(key);
 	
 	CleanupStack::PopAndDestroy(key);
+#endif	// NOON: end
 	TheStore->CommitL();
 	CleanupStack::PopAndDestroy();	// store
 	}

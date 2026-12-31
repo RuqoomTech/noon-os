@@ -2073,8 +2073,13 @@ length includes private members.
 
 TInt BaflDir::MinEntrySize(const TEntry & aEntry)
 	{
+#ifdef __AARCH64__
+	const TInt nameSize=(aEntry.iName.Size()+7)&~7;	// NOON: as EntrySize() in f32file_private.h
+#else
+	const TInt nameSize=Align4(aEntry.iName.Size());
+#endif
 	return(sizeof(TUint)+sizeof(TInt)+sizeof(TTime)+sizeof(TInt)+sizeof(TUidType)+
-         Align4(aEntry.iName.Size()) + 2*sizeof(TInt));
+         nameSize + 2*sizeof(TInt));	// NOON: was Align4(aEntry.iName.Size())
 	}
 
 TInt BaflDir::SortByTable(CBaflFileSortTable* aTable)
