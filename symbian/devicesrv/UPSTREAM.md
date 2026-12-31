@@ -35,3 +35,4 @@ Components, without their tests and documents:
 - `sysstatemgmt/syslangutil`
 - `sysstatemgmt/ssmmapperutility`
 - `sysstatemgmt/inc`
+- `sysstatemgmt/systemstatereferenceplugins/clayer/inc`

@@ -30,3 +30,4 @@ Components, without their tests and documents:
 - `graphicstest/graphicstestharness`
 - `openvg/openvginterface`
 - `egl/eglinterface`
+- `graphicsaccelaration/vgi/inc`
