@@ -32,3 +32,6 @@ Components, without their tests and documents:
 - `genericservices/s60compatibilityheaders/commonengine`
 - `genericservices/s60compatibilityheaders/commonengineresources`
 - `compressionlibs/ziplib`
+- `genericservices/s60compatibilityheaders/group`
+- `genericservices/s60compatibilityheaders/featmgr`
+- `genericservices/s60compatibilityheaders/hwrm`

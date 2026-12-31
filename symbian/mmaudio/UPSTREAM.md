@@ -20,3 +20,4 @@ Components, without their tests and documents:
 
 - `mmlibs/mmfw`
 - `mmlibs/mmutilitylib`
+- `mmaudio_plat/audio_policy_header_api`

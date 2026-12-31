@@ -21,3 +21,5 @@ Components, without their tests and documents:
 - `xml/xmlfw`
 - `xml/cxmllibrary`
 - `xml/xmlparser`
+- `xmlsrv_plat/cxml_library_api`
+- `xmlsrv_plat/xml_parser_api`
