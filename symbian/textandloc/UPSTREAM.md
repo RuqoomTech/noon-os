@@ -22,3 +22,4 @@ Components, without their tests and documents:
 - `fontservices/fontstore`
 - `fontservices/freetypefontrasteriser`
 - `fontservices/freetypefontrasteriser/freetype2/include/freetype/internal`
+- `fontservices/referencefonts/truetype`
