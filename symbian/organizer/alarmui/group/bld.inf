@@ -1,0 +1,81 @@
+/*
+* Copyright (c) 2006-2007 Nokia Corporation and/or its subsidiary(-ies).
+* All rights reserved.
+* This component and the accompanying materials are made available
+* under the terms of "Eclipse Public License v1.0"
+* which accompanies this distribution, and is available
+* at the URL "http://www.eclipse.org/legal/epl-v10.html".
+*
+* Initial Contributors:
+* Nokia Corporation - initial contribution.
+*
+* Contributors:
+*
+* Description:   Build information file for project AlmAlert.
+*
+*/
+
+
+#include <platform_paths.hrh>
+
+PRJ_PLATFORMS
+DEFAULT
+
+PRJ_EXPORTS
+
+// iby files export
+../rom/AlmAlert.iby CORE_APP_LAYER_IBY_EXPORT_PATH(AlmAlert.iby)
+../rom/AlmAlertResources.iby LANGUAGE_APP_LAYER_IBY_EXPORT_PATH(AlmAlertResources.iby)
+
+//loc file export
+../loc/AlmAlert.loc				APP_LAYER_LOC_EXPORT_PATH(AlmAlert.loc)
+
+../inc/alarmsourcecontextdef.h  |../../inc/alarmsourcecontextdef.h
+
+// context framework scripts
+alarmui_snooze.rul          /epoc32/release/winscw/udeb/z/private/10282bc4/rules/alarmui_snooze.rul
+alarmui_snooze.rul          /epoc32/release/winscw/urel/z/private/10282bc4/rules/alarmui_snooze.rul
+alarmui_snooze.rul          /epoc32/data/z/private/10282bc4/rules/alarmui_snooze.rul
+alarmui_activate.rul        /epoc32/release/winscw/udeb/z/private/10282bc4/rules/alarmui_activate.rul
+alarmui_activate.rul        /epoc32/release/winscw/urel/z/private/10282bc4/rules/alarmui_activate.rul
+alarmui_activate.rul        /epoc32/data/z/private/10282bc4/rules/alarmui_activate.rul
+alarmui_stop.rul            /epoc32/release/winscw/udeb/z/private/10282bc4/rules/alarmui_stop.rul
+alarmui_stop.rul            /epoc32/release/winscw/urel/z/private/10282bc4/rules/alarmui_stop.rul
+alarmui_stop.rul            /epoc32/data/z/private/10282bc4/rules/alarmui_stop.rul
+alarmui_silence.rul	    /epoc32/data/z/private/10282bc4/rules/alarmui_silence.rul	
+alarmui_silence.rul	    /epoc32/release/winscw/urel/z/private/10282bc4/rules/alarmui_silence.rul	
+alarmui_silence.rul	    /epoc32/release/winscw/udeb/z/private/10282bc4/rules/alarmui_silence.rul	
+
+
+// alarm tones
+// wins
+../DataSrc/alarm.aac        /epoc32/release/wins/udeb/z/data/sounds/digital/alarm.aac
+../DataSrc/clock.aac        /epoc32/release/wins/udeb/z/data/sounds/digital/clock.aac
+../DataSrc/alarm.aac        /epoc32/release/wins/urel/z/data/sounds/digital/alarm.aac
+../DataSrc/clock.aac        /epoc32/release/wins/urel/z/data/sounds/digital/clock.aac
+// winscw
+../DataSrc/alarm.aac        /epoc32/release/winscw/udeb/z/data/sounds/digital/alarm.aac
+../DataSrc/clock.aac        /epoc32/release/winscw/udeb/z/data/sounds/digital/clock.aac
+../DataSrc/alarm.aac        /epoc32/release/winscw/urel/z/data/sounds/digital/alarm.aac
+../DataSrc/clock.aac        /epoc32/release/winscw/urel/z/data/sounds/digital/clock.aac
+// thumb
+../DataSrc/alarm.aac        /epoc32/release/thumb/udeb/z/data/sounds/digital/alarm.aac
+../DataSrc/clock.aac        /epoc32/release/thumb/udeb/z/data/sounds/digital/clock.aac
+../DataSrc/alarm.aac        /epoc32/release/thumb/urel/z/data/sounds/digital/alarm.aac
+../DataSrc/clock.aac        /epoc32/release/thumb/urel/z/data/sounds/digital/clock.aac
+// armv5
+../DataSrc/alarm.aac        /epoc32/data/z/data/sounds/digital/alarm.aac
+../DataSrc/clock.aac        /epoc32/data/z/data/sounds/digital/clock.aac
+
+//stubsis is added to provide IAD
+../stubsis/alarmui_stub.sis   										/epoc32/data/z/system/install/alarmui_stub.sis
+
+PRJ_MMPFILES
+AlmAlert.mmp
+AknAlarmService.mmp
+
+PRJ_TESTMMPFILES
+// none
+
+
+//  End of File
