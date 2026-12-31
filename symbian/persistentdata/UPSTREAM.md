@@ -22,3 +22,4 @@ Components, without their tests and documents:
 - `persistentstorage/centralrepository`
 - `persistentstorage/centralrepository/test`
 - `loggingservices/filelogger`
+- `featuremgmt/featuremgr`

@@ -20,3 +20,5 @@ Components, without their tests and documents:
 
 - `sysstatemgmt/systemstatemgr/dompolicy`
 - `systemhealthmanagement/systemhealthmgr`
+- `commonservices/sysutil`
+- `sysstatemgmt/systemstatemgr/cmn`

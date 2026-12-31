@@ -24,3 +24,6 @@ Components, without their tests and documents:
 - `fontservices/freetypefontrasteriser/freetype2/include/freetype/internal`
 - `fontservices/referencefonts/truetype`
 - `fontservices/referencefonts/bitmap`
+- `textrendering/texthandling`
+- `textrendering/textformatting`
+- `textrendering/numberformatting`
