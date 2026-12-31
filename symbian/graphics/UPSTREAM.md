@@ -28,3 +28,4 @@ Components, without their tests and documents:
 - `graphicsutils/commongraphicsheaders`
 - `graphicsresourceservices/graphicsresource`
 - `graphicstest/graphicstestharness`
+- `openvg/openvginterface`
