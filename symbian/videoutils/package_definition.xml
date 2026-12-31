@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SystemDefinition schema="3.0.0">
+ <package id="videoutils" name="Video Utils" levels="eng util">
+  <collection id="videoconnutility" name="videoconnutility" level="engine">
+    <component id="connutility" filter="s60" name="connutility" introduced="^3">
+      <unit bldFile="videoconnutility/connutility/group"/>
+    </component> 
+    <component id="connutilpsworker" filter="s60" name="connutilpsworker" introduced="^3">    
+      <unit bldFile="videoconnutility/connutilpsworker/group"/>    
+      </component>  
+  </collection>
+  <collection id="videoscheduler" name="videoscheduler" level="engine">
+    <component id="SchedulerClient" filter="s60" name="SchedulerClient" introduced="^3">
+      <unit bldFile="videoscheduler/SchedulerClient/group"/>
+    </component> 
+    <component id="SchedulerServer" filter="s60" name="SchedulerServer" introduced="^3">    
+      <unit bldFile="videoscheduler/SchedulerServer/group"/>    
+      </component>  
+  </collection>
+  <collection id="videoutils_plat" name="Video Utils Platform Interfaces" level="if">
+   <component id="videoconnutility_api" name="Videoplayer connutility API" class="api" filter="s60">
+    <unit bldFile="videoutils_plat/videoconnutility_api/group"/>
+   </component>
+   <component id="videoplayer_constants_api" name="Videoplayer Constants API" class="api" filter="s60">
+    <!--<meta rel="Api" href="videoutils_plat/videoplayer_constants_api/videoplayer_constants_api.metaxml"/>-->
+    <unit bldFile="videoutils_plat/videoplayer_constants_api/group"/>
+   </component>
+   <component id="videoscheduler_api" name="Videoplayer videoscheduler API" class="api" filter="s60">
+    <unit bldFile="videoutils_plat/videoscheduler_api/group"/>
+   </component>   
+  </collection>
+ </package>
+</SystemDefinition>
