@@ -21,6 +21,10 @@ class HelperTest(unittest.TestCase):
 
     def test_expand_export_dest(self) -> None:
         self.assertEqual(
+            symbuild.expand_export_dest("MW_LAYER_LOC_EXPORT_PATH(errorres.loc)"),
+            "epoc32/include/platform/mw/loc/sc/errorres.loc",
+        )
+        self.assertEqual(
             symbuild.expand_export_dest("SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(kernel/)"),
             "epoc32/include/platform/kernel/",
         )
@@ -111,6 +115,10 @@ class ExactTest(unittest.TestCase):
         self.assertEqual((mmp.libraries, mmp.imports), (["b.lib", "a.lib"], []))
         mmp = self.read("TARGET x.dll\nTARGETTYPE kext\nLIBRARY b.lib a.lib\nlibrary b.lib\nEPOCALLOWDLLDATA\n")
         self.assertEqual((mmp.libraries, mmp.imports), ([], ["b.lib", "a.lib"]))
+
+    def test_types_that_are_built_alike(self) -> None:
+        for kind, built_as in (("plugin3", "plugin"), ("ANI", "dll"), ("fsy", "fsy")):
+            self.assertEqual(self.read(f"TARGET x.dll\nTARGETTYPE {kind}\n").targettype, built_as)
 
     def test_facts_for_the_rom(self) -> None:
         mmp = self.read(self.HEAD + "ROMTARGET + \\a\\\nEPOCHEAPSIZE 0x1000 0x2000\nEPOCPROCESSPRIORITY fileserver\nSECUREID 5\n")

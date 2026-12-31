@@ -102,7 +102,8 @@ class NanokernelTest(unittest.TestCase):
                                                              "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe",
                                                              "t_files.exe", "t_letters.exe", "t_disk.exe", "t_screen.exe", "t_input.exe", "_virt_runner.exe",
                                                              *tests,
-                                                             "sgresource.dll", "t_window.exe", "rfileloggerclient.dll"])
+                                                             "sgresource.dll", "t_window.exe", "t_app.exe", "hello.exe",
+                                                             "mediaclientaudio.dll", "rfileloggerclient.dll"])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|cc|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [f"out/test/{s}" if s.startswith("epoc32/") else s for lib in plan.libs for s in lib.sources])
@@ -360,6 +361,21 @@ class SmallTreeTest(unittest.TestCase):
         self.write("eabi/s{00010002}u.def", "")
         programs = json.loads(generate.programs_json(self.root, self.plan()))
         self.assertEqual(programs["s{00010002}.dll"]["def"], "eabi/s{00010002}u.def")
+        # A package can export the file.
+        self.write("kern/bld.inf", "PRJ_EXPORTS\ninc/a.h SYMBIAN_OS_LAYER_PLATFORM_EXPORT_PATH(sub/)\ninc/tu.def /epoc32/include/def/tu.def\n")
+        self.write("kern/inc/tu.def", "")
+        self.write("board/s.mmp", "TARGET s.dll\nTARGETTYPE dll\nSOURCE main.cpp\nDEFFILE /epoc32/include/def/t.def\n")
+        programs = json.loads(generate.programs_json(self.root, self.plan()))
+        self.assertEqual(programs["s.dll"]["def"], "kern/inc/tu.def")
+
+    def test_libraries_of_the_debug_build(self) -> None:
+        self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/eexe\np\n")
+        self.write("kern/eexe.mmp", "TARGET eexe.lib\nTARGETTYPE lib\nSOURCE a.cpp\n")
+        self.write("board/p.mmp", "TARGET p.exe\nTARGETTYPE exe\nSOURCE main.cpp\nLIBRARY a.lib\nDEBUGLIBRARY b.lib a.lib\n")
+        self.write("board/main.cpp", "")
+        for variant, libraries in (("release", ["a.lib"]), ("debug", ["a.lib", "b.lib"])):
+            plan = generate.make_plan(self.root, "board", "out/b", [], kernel="kern", variant=variant)
+            self.assertEqual(json.loads(generate.programs_json(self.root, plan))["p.exe"]["libraries"], libraries)
 
     def test_link_errors(self) -> None:
         self.add_program("STATICLIBRARY y.lib")
@@ -383,8 +399,8 @@ class SmallTreeTest(unittest.TestCase):
         self.assertIn("\nbuild ready: phony out/b/obj/x/kern/a.cpp.o\n", generate.ninja_text(plan, TOOLS))
 
     def test_errors(self) -> None:
-        self.write("kern/x.mmp", "TARGET x.dll\nTARGETTYPE ani\nSOURCE a.cpp\n")
-        self.fails("unsupported TARGETTYPE ani")
+        self.write("kern/x.mmp", "TARGET x.dll\nTARGETTYPE pdl\nSOURCE a.cpp\n")
+        self.fails("unsupported TARGETTYPE pdl")
         self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\nSOURCE a.cia\n")
         self.fails("no rule to compile kern/a.cia")
         self.write("kern/x.mmp", "TARGET x.lib\nTARGETTYPE klib\n")

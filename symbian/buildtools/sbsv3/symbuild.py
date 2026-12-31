@@ -42,6 +42,12 @@ EXPORT_MACROS = {  # lines 204-274, 726-727 and the MW/APP lines after them
     "LANGUAGE_OS_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/language/os/",
     "LANGUAGE_MW_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/language/mw/",
     "LANGUAGE_APP_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/language/app/",
+    "CUSTOMER_OS_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/customer/os/",
+    "CUSTOMER_MW_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/customer/mw/",
+    "CUSTOMER_APP_LAYER_IBY_EXPORT_PATH": "epoc32/rom/include/customer/app/",
+    "OS_LAYER_LOC_EXPORT_PATH": f"{_INC}/platform/loc/sc/",
+    "MW_LAYER_LOC_EXPORT_PATH": f"{_INC}/platform/mw/loc/sc/",
+    "APP_LAYER_LOC_EXPORT_PATH": f"{_INC}/platform/app/loc/sc/",
 }
 
 
@@ -571,6 +577,8 @@ def platform_macros() -> dict[str, Macro]:
         macros[name] = Macro(None, " ".join(["SYSTEMINCLUDE", *(f"/{f}" for f in folders)]))
     for name, root in SYSTEMINCLUDE_FUNC_MACROS.items():
         macros[name] = Macro(("x",), f"SYSTEMINCLUDE /{root}##x")
+    # bldpublic.hrh there says "LANG sc 01"; 01 is English, and sc already is.
+    macros["LANGUAGE_IDS"] = Macro(None, "LANG sc")
     return macros
 
 
@@ -740,6 +748,7 @@ class ExactMmp:
     macros: list[str] = field(default_factory=list)  # passed to the compiler
     libraries: list[str] = field(default_factory=list)  # STATICLIBRARY, as written
     imports: list[str] = field(default_factory=list)  # LIBRARY, as written: DLLs it uses
+    debug_imports: list[str] = field(default_factory=list)  # DEBUGLIBRARY
     options: list[str] = field(default_factory=list)  # for the C++ compiler, from OPTION CLANG
     linker_options: list[str] = field(default_factory=list)  # from LINKEROPTION CLANG
     first_library: str = ""  # FIRSTLIB: holds the entry point of a program in the ROM
@@ -875,8 +884,6 @@ def read_mmp_exact(
             raise line.error(f"{keyword} needs a value")
         if keyword in ("TARGET", "TARGETTYPE", "SOURCEPATH", "FIRSTLIB") and len(values) > 1:
             raise line.error(f"{keyword} takes one value: {line.text}")
-        if keyword == "DEBUGLIBRARY":
-            continue  # for logs that only the makers of a program saw
         if keyword == "TARGETPATH":
             target_path = path_on_device(values[0])
         elif keyword in ("RESOURCE", "SYSTEMRESOURCE"):
@@ -895,9 +902,9 @@ def read_mmp_exact(
         elif keyword == "STATICLIBRARY":
             for value in values:
                 add(mmp.libraries, value)
-        elif keyword == "LIBRARY":
+        elif keyword in ("LIBRARY", "DEBUGLIBRARY"):  # the second only for the debug build
             for value in values:
-                add(mmp.imports, re.sub(r"\{(\d+\.\d+)\}", lambda m: f"{{{version_number(line, m[1]):08x}}}", value))
+                add(mmp.imports if keyword == "LIBRARY" else mmp.debug_imports, re.sub(r"\{(\d+\.\d+)\}", lambda m: f"{{{version_number(line, m[1]):08x}}}", value))
         elif keyword in IMAGE_KEYWORDS:
             if keyword in mmp.image:
                 raise line.error(f"a second {keyword}: {line.text}")
@@ -913,7 +920,10 @@ def read_mmp_exact(
         elif keyword == "TARGETTYPE":
             if mmp.targettype:
                 raise line.error(f"a second TARGETTYPE, after {mmp.targettype}")
-            mmp.targettype = values[0].lower().replace("plugin3", "plugin")  # built alike; ECom tells them apart by UID
+            kind = values[0].lower()
+            # Built alike: ECom tells its two by their UID. ani, an animation for the window server, is a DLL whose
+            # .mmp file gives the UID of that type.
+            mmp.targettype = {"plugin3": "plugin", "ani": "dll"}.get(kind, kind)
         elif keyword == "SOURCEPATH":
             source_dir = folder(line, values[0])
         elif keyword == "SOURCE":

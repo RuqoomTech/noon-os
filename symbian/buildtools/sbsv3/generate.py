@@ -49,13 +49,13 @@ REPO = Path(__file__).resolve().parents[3]
 KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's headers
 COMPONENTS = "symbian/components.txt"  # the other packages, each with its bld.inf (ADR 0044)
 # Other folders whose files a board's bld.inf may name.
-MORE_FOLDERS = ("symbian/qemu/graphics", "symbian/qemu/ostesttools", "symbian/kernelhwsrv/halservices/hal",
-                "symbian/kernelhwsrv/userlibandfileserver",
+MORE_FOLDERS = ("symbian/qemu/graphics", "symbian/qemu/ostesttools", "symbian/qemu/headers", "symbian/qemu/mmaudio",
+                "symbian/qemu/apps", "symbian/kernelhwsrv/halservices/hal", "symbian/kernelhwsrv/userlibandfileserver",
                 "symbian/kernelhwsrv/kerneltest/e32test", "symbian/kernelhwsrv/kerneltest/e32utils/group",
                 "symbian/kernelhwsrv/kerneltest/e32utils/setcap", "symbian/kernelhwsrv/kerneltest/f32test",
                 "symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/specific")
 # The bld.inf files in them whose headers are exported too.
-MORE_EXPORTS = ("symbian/qemu/ostesttools/bld.inf",
+MORE_EXPORTS = ("symbian/qemu/ostesttools/bld.inf", "symbian/qemu/headers/bld.inf",
                 "symbian/kernelhwsrv/halservices/hal/bld.inf",
                 "symbian/kernelhwsrv/userlibandfileserver/domainmgr/group/bld.inf",
                 "symbian/kernelhwsrv/userlibandfileserver/fileserver/group/bld.inf",
@@ -81,6 +81,7 @@ PORTED_FEATURES = [
     "SYMBIAN_REMOVE_UI_FRAMEWORKS_V1", "SYMBIAN_HIDE_UI_FRAMEWORKS_V1", "SYMBIAN_UIKON_UNIFICATION",
     "SYMBIAN_ALARM_REPEAT_EXTENSIONS", "SYMBIAN_SKIPPED_CALENDAR_ALARMS", "SYMBIAN_SSM_FLEXIBLE_MERGE",
     "SYMBIAN_SSM_GRACEFUL_SHUTDOWN", "SYMBIAN_REMOVE_TRIVIAL_ENCRYPTION", "SYMBIAN_ROM_STATIC_PLUGIN_INFORMATION", "SYMBIAN_PKCS12",
+    "SYMBIAN_CAF_V2",  # content that may be protected; the sound headers ask for it
 ]
 
 KNOWN_WARNINGS = "symbian/buildtools/sbsv3/known-warnings.txt"
@@ -139,7 +140,8 @@ OWN_CODE = ("symbian/qemu/",)
 # Symbian has no operator delete that takes a size, which C++14 and later would call.
 # The features of the other packages change some of their headers, so our programs know them too.
 OWN_CXX_FLAGS = ["-std=gnu++17", "-fno-sized-deallocation", *(f"-D{name}" for name in PORTED_FEATURES if name != "EKA2"),
-                 "-Wextra", "-Werror", "-Wno-overloaded-virtual", "-Wno-comment"]  # both: Symbian's headers
+                 "-Wextra", "-Werror", "-Wno-overloaded-virtual", "-Wno-comment",  # these: Symbian's headers
+                 "-Wno-deprecated-copy-with-user-provided-copy"]
 # Symbian's packages outside the kernel's have thousands of harmless warnings, and keep addresses in
 # TInt. The memory map makes that safe if the way back to a pointer widens the number with its sign
 # (ADR 0046): so only that way back is an error.
@@ -302,6 +304,8 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     for mmp in plan.libs:
         if mmp.targettype == "exexp" and not mmp.first_library:
             mmp.targettype = "exe"  # a program with exports. The kernel names its own first library
+        if variant == "debug":
+            mmp.imports += [name for name in mmp.debug_imports if name not in mmp.imports]
         mmp.first_library = mmp.first_library or ROM_TYPES.get(mmp.targettype, "")
         if mmp.first_library and mmp.first_library not in made:
             raise BuildFileError(f"{mmp.path}: no .mmp makes {mmp.first_library}")
@@ -338,18 +342,20 @@ def made_headers_in(root: Path, source: str, index: symbuild.FileIndex) -> list[
     return list(found)
 
 
-def def_file(root: Path, mmp: symbuild.ExactMmp) -> str:
+def def_file(root: Path, mmp: symbuild.ExactMmp, exports: dict[str, str]) -> str:
     """The file that numbers a DLL's functions, or "" if it has none. For the compilers with
     the common ABI, Symbian adds a u to the name, unless the .mmp says NOSTRICTDEF, and puts
-    EABI in the place of ~. A DLL whose name has its version has it in this name too."""
+    EABI in the place of ~. A DLL whose name has its version has it in this name too. The file
+    can be one that a package exports."""
     values = mmp.image.get("DEFFILE") or [f"{PurePosixPath(mmp.target).stem}.def"]
     path = PurePosixPath(values[0].replace("\\", "/"))
     folder = "../eabi" if str(path.parent) == "." else str(path.parent).replace("~", "eabi")
     version = re.search(r"\{\w+}(?=\.\w+$)", mmp.target)
     stem = path.stem if version is None or version[0] in path.stem else path.stem + version[0]
     for letter in ("", "u") if "NOSTRICTDEF" in mmp.image else ("u",):
-        found = symbuild.join(str(PurePosixPath(mmp.path).parent), f"{folder}/{stem}{letter}{path.suffix}")
-        if (root / found).is_file():
+        name = f"{folder}/{stem}{letter}{path.suffix}"
+        found = exports.get(name[1:], "") if name.startswith("/") else symbuild.join(str(PurePosixPath(mmp.path).parent), name)
+        if found and (root / found).is_file():
             return found
     return ""
 
@@ -362,7 +368,7 @@ def programs_json(root: Path, plan: Plan) -> str:
             facts = {key.lower(): values for key, values in mmp.image.items()
                      if key not in ("DEFFILE", "NOSTRICTDEF")}
             programs[mmp.target] = {"type": mmp.targettype, "libraries": mmp.imports,
-                                    "def": def_file(root, mmp), "resources": made_files([mmp]), **facts}
+                                    "def": def_file(root, mmp, plan.exports), "resources": made_files([mmp]), **facts}
     return json.dumps(programs, indent=1) + "\n"
 
 
