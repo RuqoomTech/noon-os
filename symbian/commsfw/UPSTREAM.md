@@ -25,3 +25,4 @@ Components, without their tests and documents:
 - `commsfwsupport/commselements/factories`
 - `datacommsserver/esockserver/compatibility_headers`
 - `commsfwsupport/commselements/group`
+- `commsfwsupport/commselements/Helpers`
