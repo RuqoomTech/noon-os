@@ -24,6 +24,8 @@ The services below the graphical system run and pass Symbian's tests: `run.py se
 **Symbian starts to its window server**: `run.py window` shows two programs' windows, with text in
 English and Arabic, and they get keys and touches. Symbian's own drawing tests pass
 (`run.py drawtest`).
+**An app starts by its name**: `run.py app` lists the apps and starts one, which draws a text and
+takes a touch. Symbian's own tests of its text layout pass (`run.py texttest`).
 
 ## Phase 5 tasks
 
@@ -41,7 +43,12 @@ English and Arabic, and they get keys and touches. Symbian's own drawing tests p
 | 5.10 | Drawing on the screen | Done | BITGDI and Symbian's screen driver |
 | 5.11 | The window server | Done | [ADR 0047](decisions/0047-windows-drawn-by-software.md); `run.py window` |
 | 5.12 | The start-up with windows | Done | The window server starts the first program |
-| 5.13 | The control environment | Next | `cone.dll`, FORM, ETEXT, TAGMA |
+| 5.13 | The control environment | Done | `cone.dll`, FORM, ETEXT, TAGMA; `run.py texttest`: 38 scripts |
+| 5.14 | The app architecture | Done | `apparc`, the view server; `run.py app` |
+| 5.15 | Uikon | Part | `eikcore` and `eiksrvc` compile; the rest needs Avkon ([ADR 0048](decisions/0048-apps-without-avkon-first.md)), so 5.21 |
+| 5.16 | Icons | Moved | Avkon's icon server draws them: with 5.20 |
+| 5.17 | An app | Done | `symbian/qemu/apps/hello`; `run.py app` |
+| 5.18 | The stubs of ADR 0007 | Next | |
 
 ## Phase 4 tasks
 

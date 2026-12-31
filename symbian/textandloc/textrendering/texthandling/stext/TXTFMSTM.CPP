@@ -234,7 +234,9 @@ TBool RFormatStream::DoInvariantCheck() const
 				if (!(attributeRegister[data]!=(TInt8)EPresent)) return EFalse;
 				}
 			attributeRegister[data]=(TInt8)EPresent;
-			tempStreamLoc=streamLoc+Length(streamLoc,(TTextFormatAttribute)data);
+			// NOON: Length() moves streamLoc past a length byte, so it must be called first.
+			const TInt length=Length(streamLoc,(TTextFormatAttribute)data);
+			tempStreamLoc=streamLoc+length;
 			if (!(tempStreamLoc>=streamLoc)) return EFalse;
 			streamLoc=tempStreamLoc;
 			}

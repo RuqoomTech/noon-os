@@ -2,6 +2,27 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Tasks 5.13 to 5.17, the app framework
+  ([ADR 0048](../decisions/0048-apps-without-avkon-first.md)).
+  - The control environment, the text layout (ETEXT, FORM, TAGMA), the app architecture with its
+    server, the view server, input methods, the backup server and content access.
+  - Check: `run.py app`: the app server lists the apps, starts one by its name, and it draws a line
+    in English and one in Arabic; a picture is compared; a touch reaches it; the escape key ends it.
+  - Check: `run.py texttest`: 38 scripts of Symbian's own tests of ETEXT and FORM.
+  - Found on the way, old faults of Symbian that its compiler hid: the check of a text's format
+    depended on which side of a plus is worked out first; the app server cancelled a request that
+    was not active, when no installer runs; the view server asked for a state before it looked
+    whether the connection had failed.
+  - The build tool: `DEBUGLIBRARY` counts now in the debug build (without it `servicetest --debug`
+    did not link); a `.def` file can be one that a package exports; the types `ani` and `plugin3`.
+  - `t_storoom` and Symbian's test of number formatting need a console: they run with `shelltest`.
+  - Expectations that changed: `TTIMES1.script` gives its test a heap of 4 MB in place of 1 MB, for
+    900 documents with 64-bit addresses. In the build tool's tests, `ani` is no longer an error.
+  - Tests left out: `form_formbenchmark` only measures time, and writes it to a drive E:;
+    `form_formhindi` needs a font that was never released; Symbian's own tests of `apparc` and
+    `cone` are apps that need Avkon.
+  - Not done: Uikon's controls and dialogs, and icons; both need Avkon and moved to stage D.
+  - Next: task 5.18, the stubs of ADR 0007.
 - 2026-12-31 — Tasks 5.7 to 5.12, pictures, letters and windows
   ([ADR 0047](../decisions/0047-windows-drawn-by-software.md)).
   - GDI, BITGDI, the font store with FreeType, the bitmap server, the screen driver and the older

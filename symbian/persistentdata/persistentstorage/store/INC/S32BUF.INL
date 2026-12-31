@@ -558,7 +558,7 @@ buffer.
 @param (The enumerator is not used).
 @return The number of bytes available.
 @see MStreamBuf::TRead */
-	{return iREnd-iRPtr;}
+	{return (TInt)(iREnd-iRPtr);}	// NOON: a pointer difference is 64-bit
 inline TInt TStreamBuf::Avail(TWrite) const
 /** Gets the number of bytes available in the write area within the intermediate 
 buffer.
@@ -566,7 +566,7 @@ buffer.
 @param (The enumerator is not used).
 @return The number of bytes available.
 @see MStreamBuf::TWrite */
-	{return iWEnd-iWPtr;}
+	{return (TInt)(iWEnd-iWPtr);}	// NOON: a pointer difference is 64-bit
 
 // Class TStreamFilter
 inline void TStreamFilter::Set(MStreamBuf* aHost,TInt aMode)

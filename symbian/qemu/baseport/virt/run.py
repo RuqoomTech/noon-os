@@ -14,8 +14,10 @@ Usage, from anywhere:
     py -3 symbian/qemu/baseport/virt/run.py f32test --disk   # the same on QEMU's virtual disk
     py -3 symbian/qemu/baseport/virt/run.py servicetest      # Symbian's own tests of its resource, storage... services
     py -3 symbian/qemu/baseport/virt/run.py drawtest         # Symbian's own tests of its drawing
+    py -3 symbian/qemu/baseport/virt/run.py texttest         # Symbian's own tests of its text layout
     py -3 symbian/qemu/baseport/virt/run.py window           # two programs with windows, keys and touches
     py -3 symbian/qemu/baseport/virt/run.py window --picture # saves the picture that it compares with
+    py -3 symbian/qemu/baseport/virt/run.py app              # an app starts by its name, draws and takes a touch
     py -3 symbian/qemu/baseport/virt/run.py disk             # files on the virtual disk stay after a restart
     py -3 symbian/qemu/baseport/virt/run.py screen           # a program draws, and QEMU's picture is compared
     py -3 symbian/qemu/baseport/virt/run.py input            # keys and touches arrive
@@ -72,7 +74,8 @@ SLOW_TESTS = ("t_tbma", "t_memcpy", "gditest_linebreak", "bitgditest_font", "bit
               "bitgditest_alphablending", "bitgditest_clip", "bitgditest_defect")
 # Seconds; every other program gets 10.
 TIMEOUTS = {"nktest": 120.0, "e32test": 120.0, "e32ram": 120.0, "f32test": 120.0, "servicetest": 120.0,
-            "drawtest": 1500.0, "shelltest": 300.0, "platsec": 60.0, "window": 30.0}
+            "drawtest": 1500.0, "shelltest": 300.0, "platsec": 60.0, "window": 30.0,
+            "app": 60.0, "texttest": 300.0}
 
 
 # The deliberate crashes: name, what the report must say, and whether pc lies in the function
@@ -113,9 +116,10 @@ KERNEL_CASES = [
 ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest", "e32test": "e32test",
         "e32ram": "e32ram", "f32test": "f32test", "servicetest": "servicetest", "disk": "f32test",
         "screen": "f32test", "input": "f32test", "shell": "shell", "shelltest": "shell", "platsec": "platsec",
-        "drawtest": "drawtest", "window": "window"}
+        "drawtest": "drawtest", "window": "window", "app": "app", "texttest": "texttest"}
 TEST_LISTS = {"e32test": "e32test.iby", "e32ram": "e32test.iby", "f32test": "f32test.oby",
-              "servicetest": "servicetest.oby", "drawtest": "drawtest.oby"}  # the tests in a ROM
+              "servicetest": "servicetest.oby", "drawtest": "drawtest.oby",
+              "texttest": "texttest.oby"}  # the tests in a ROM
 IDLE = "Null calling Idle()"  # the kernel's last step, in the debug build
 HELLO = "Hello from user mode"  # from user/hello.cpp, the first process
 
@@ -460,30 +464,39 @@ Front: key 27
 """
 
 
+def touch(machine: Machine, x: int, y: int) -> None:
+    """Touches the screen and lets go. The driver makes x of 32767 into x * 719 / 32767."""
+    machine.send(*at(-(-x * 32767 // 719), -(-y * 32767 // 1599)), button(True))
+    machine.send(button(False))
+
+
+def compare_picture(machine: Machine, right: Path, save: bool) -> str | None:
+    """Compares the screen with the right picture, or saves it as the right one."""
+    image = machine.elf.with_name(f"{right.stem}.ppm")
+    got = machine.picture(image)
+    image.unlink()
+    if save:
+        write_png(right, *got)
+    if right.is_file() and got == read_png(right):
+        return None
+    write_png(image.with_suffix(".png"), *got)
+    return f"{image.with_suffix('.png').relative_to(REPO).as_posix()} differs from {right.name}"
+
+
 def run_window(elf: Path, timeout: float, save: bool) -> str | None:
     """Two programs with a window each: the picture, and where keys and touches go."""
-    def touch(x: int, y: int) -> None:      # the driver makes x of 32767 into x * 719 / 32767
-        machine.send(*at(-(-x * 32767 // 719), -(-y * 32767 // 1599)), button(True))
-        machine.send(button(False))
-
-    image = elf.with_name("window.ppm")
     with Machine(elf, [], "window") as machine:
         if not machine.wait_for("Ready", timeout):
             return "the program did not start"
-        got = machine.picture(image)
-        image.unlink()
-        if save:
-            write_png(WINDOW_PICTURE, *got)
-        if got != read_png(WINDOW_PICTURE):
-            write_png(image.with_suffix(".png"), *got)
-            return f"{image.with_suffix('.png').relative_to(REPO).as_posix()} differs from {WINDOW_PICTURE.name}"
+        if problem := compare_picture(machine, WINDOW_PICTURE, save):
+            return problem
         machine.key("a")
-        touch(150, 500)
+        touch(machine, 150, 500)
         machine.wait_for("Front: up", timeout)  # the two programs may print in any order
-        touch(50, 1500)
+        touch(machine, 50, 1500)
         machine.wait_for("Back: up", timeout)
         machine.key("b")
-        touch(150, 500)                         # the same place again
+        touch(machine, 150, 500)                         # the same place again
         machine.key("esc")
         if not machine.wait_for("Back: gone", timeout):
             return "the escape key did not close the window that came to the front"
@@ -497,6 +510,41 @@ def run_window(elf: Path, timeout: float, save: bool) -> str | None:
     if [line for line in lines if line.startswith(("Front", "Back"))] != expected:
         return f"it printed {lines}, not {expected}"
     return None if again else "the window server did not start the program again"
+
+
+# What user/t_app.cpp and apps/hello/hello.cpp print.
+APP_PICTURE = HERE / "app.png"
+APP_LINES = """
+System state normal
+View server started
+App server started
+App e0000101 "Hello": Z:\\sys\\bin\\hello.exe
+App 101f7ae7 "eshell": Z:\\sys\\bin\\eshell.exe
+Hello: on the screen
+Hello: touch at 360, 1000
+App ended: 0 Kill 0
+"""
+
+
+def run_app(elf: Path, timeout: float, save: bool) -> str | None:
+    """Starts an app by its name: which apps there are, the picture, a touch, and its end."""
+    disk = elf.with_name("app.img")
+    mkdisk.make(disk, 40, [])              # the settings server keeps its files on drive C:
+    with Machine(elf, disk_args(disk), "app") as machine:
+        if not machine.wait_for("Hello: on the screen", timeout):
+            return "the app did not start"
+        if problem := compare_picture(machine, APP_PICTURE, save):
+            return problem
+        touch(machine, 360, 1000)
+        if not machine.wait_for("Hello: touch", timeout):
+            return "the touch did not reach the app"
+        machine.key("esc")
+        if not machine.wait_for("App ended", timeout):
+            return "the escape key did not end the app"
+        lines = [line.strip() for line in machine.printed().splitlines()]
+    expected = APP_LINES.split("\n")[1:-1]
+    got = [line for line in lines if line.startswith(("System", "View", "App", "Hello", "t_app", "Thread"))][:len(expected)]
+    return None if got == expected else f"it printed {got}, not {expected}"
 
 
 def run_input(elf: Path, timeout: float) -> str | None:
@@ -605,14 +653,14 @@ def run_tests(elf: Path, timeout: float, only: list[str], disk: bool = False) ->
     """Symbian's own tests, each on its own machine and four at once."""
     listing = (HERE / "rom" / TEST_LISTS[elf.stem]).read_text(encoding="utf-8")
     unfit = "helper|waits for|needs a disk" + ("" if elf.stem == "e32ram" else "|from a file")
-    scripts = elf.stem == "drawtest"                            # its tests are scripts of testexecute.exe
+    scripts = elf.stem in ("drawtest", "texttest")             # their tests are scripts of testexecute.exe
     pattern = r"^data=.*\\(\w+)\.script\s+// test$" if scripts else (
         rf"^(?:##TEST##|file|data)=\s+([bt]_\w+)\.exe\s+sys\\bin(?!.*// (?:{unfit}))")
     names = list(only) or re.findall(pattern, listing, re.M)
     names.sort(key=lambda name: name not in SLOW_TESTS)         # they decide how long it all takes
 
     def run(name: str) -> tuple[str, str, str | None]:
-        command = rf"testexecute z:\drawtest\{name}.script" if scripts else name
+        command = rf"testexecute z:\{elf.stem}\{name}.script" if scripts else name
         more = [*([] if scripts or name in SLOW_TESTS else NKTEST_ARGS), "-fw_cfg", f"name=opt/noon/test,string={command}"]
         if scripts:
             more += [*([] if disk else MODERN), *DESK]
@@ -756,7 +804,7 @@ def main() -> int:
     parser.add_argument("test", nargs="*", help="with e32test, e32ram, f32test and shelltest: run only these")
     parser.add_argument("--debug", action="store_true", help="the debug build")
     parser.add_argument("--disk", action="store_true", help="with f32test: drive C: is QEMU's virtual disk")
-    parser.add_argument("--picture", action="store_true", help="with window: save the picture as the right one")
+    parser.add_argument("--picture", action="store_true", help="with window and app: save the picture as the right one")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
     parser.add_argument("--check-map", action="store_true", help="compare the stubs with the map")
     parser.add_argument("--show", action="store_true", help="print everything")
@@ -787,7 +835,8 @@ def main() -> int:
             return run_shell(elf)
         if args.program in ("shelltest", "platsec"):
             return run_shell_tests(elf, timeout, args.test or (["t_platsecconfig"] if args.program == "platsec" else []))
-        checks = {"screen": run_screen, "input": run_input, "window": functools.partial(run_window, save=args.picture)}
+        checks = {"screen": run_screen, "input": run_input, "window": functools.partial(run_window, save=args.picture),
+                  "app": functools.partial(run_app, save=args.picture)}
         if args.program in checks:
             problem = checks[args.program](elf, timeout)
             print(f"FAIL: {problem}" if problem else "PASS")

@@ -235,7 +235,7 @@ CVwsStartupAware::~CVwsStartupAware()
 TInt CVwsStartupAware::Start()
 	{
 	TInt err = iStateAwareSession.Connect(KSM2UiServicesDomain3);
-	if(iStateAwareSession.State().MainState() != ESsmNormal && err == KErrNone)
+	if(err == KErrNone && iStateAwareSession.State().MainState() != ESsmNormal)	// NOON: in this order: State() panics without a connection
 		{
 		iStateAwareSession.RequestStateNotification(iStatus);
 		SetActive();

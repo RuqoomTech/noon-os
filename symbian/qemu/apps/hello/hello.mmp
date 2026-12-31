@@ -1,0 +1,26 @@
+// The first app of ours: a text that answers a touch (task 5.17). run.py app starts it by its name.
+
+target			hello.exe
+targettype		exe
+
+sourcepath		.
+source			hello.cpp
+
+START RESOURCE	hello.rss
+HEADER
+TARGETPATH		/resource/apps
+END
+
+START RESOURCE	hello_reg.rss
+TARGETPATH		/private/10003a3f/apps
+END
+
+library			euser.lib gdi.lib fbscli.lib bitgdi.lib ws32.lib cone.lib bafl.lib
+library			etext.lib form.lib apgrfx.lib apparc.lib estor.lib
+
+userinclude		.
+MW_LAYER_SYSTEMINCLUDE_SYMBIAN
+
+uid				0x100039ce 0xE0000101
+vendorid		0x70000001
+capability		none

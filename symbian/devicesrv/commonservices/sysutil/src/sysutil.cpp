@@ -863,7 +863,7 @@ static void ReadDeviceAttribFilesAsArraysL(
 		// This keys and values are stored in key order from low to high. Only the 
 		// most recent version of each value is stored i.e. the value in the INI 
 		// file which is stored in the newest ROFS section.	
-		TLinearOrder<TInt32> orderer( CompareUids );
+		// NOON: TLinearOrder<TInt32> orderer( CompareUids );
 		for( TInt iniNumber = iniFileList->Count() - 1; iniNumber >= 0; iniNumber-- )
 			{
 			// Get next INI file
@@ -908,12 +908,12 @@ static void ReadDeviceAttribFilesAsArraysL(
 							}
 						User::LeaveIfError( lex.Val( tempUid, EHex ) );	
 						
-						TInt err = aKeys.InsertInOrder( static_cast<TInt32>(tempUid), orderer );
+						TInt err = ((RArray<TUint>&)aKeys).InsertInOrder( static_cast<TInt32>(tempUid) );	// NOON: no orderer: a TInt32 is a TInt here, and RArray<TUint> has CompareUids' order
 						if( KErrAlreadyExists != err )
 							{
 							User::LeaveIfError( err );
 							
-							TInt index = aKeys.FindInOrder( static_cast<TInt32>(tempUid), orderer );
+							TInt index = ((RArray<TUint>&)aKeys).FindInOrder( static_cast<TInt32>(tempUid) );	// NOON: no orderer: a TInt32 is a TInt here, and RArray<TUint> has CompareUids' order
 							aValues.InsertL( index, value );
 							}
 						}
@@ -977,16 +977,16 @@ static void GetDeviceAttributesL( RArray<TInt32>& aKeys, CDesC16ArraySeg& aValue
 	
 	// Merge results with the INI taking lowest priority i.e. if the value already
 	// exists in aKeys/aValues then ignore the one in iniKeys/iniValues.
-	TLinearOrder<TInt32> orderer( CompareUids );
+	// NOON: TLinearOrder<TInt32> orderer( CompareUids );
 	TInt numIniAttribs = iniKeys.Count();
 	for( TInt keyNum = 0; keyNum < numIniAttribs; keyNum++ )
 		{
-		TInt err = aKeys.InsertInOrder( iniKeys[keyNum], orderer );
+		TInt err = ((RArray<TUint>&)aKeys).InsertInOrder( iniKeys[keyNum] );	// NOON: no orderer: a TInt32 is a TInt here, and RArray<TUint> has CompareUids' order
 		if( KErrAlreadyExists != err )
 			{
 			User::LeaveIfError( err );
 			
-			TInt index = aKeys.FindInOrder( iniKeys[keyNum], orderer );
+			TInt index = ((RArray<TUint>&)aKeys).FindInOrder( iniKeys[keyNum] );	// NOON: no orderer: a TInt32 is a TInt here, and RArray<TUint> has CompareUids' order
 			aValues.InsertL( index, (*iniValues)[keyNum] );
 			}
 		}	
@@ -1017,8 +1017,8 @@ invalid their values will be replaced by KNullDesC16.
 */
 static void ValidateVersionNumbersL( RArray<TInt32>& aKeys, CDesC16ArraySeg& aValues, const TUid& aMajorVersionUid, const TUid& aMinorVersionUid)
 	{
-	TLinearOrder<TInt32> orderer( CompareUids );
-	TInt pos = aKeys.FindInOrder( aMajorVersionUid.iUid, orderer );
+	// NOON: TLinearOrder<TInt32> orderer( CompareUids );
+	TInt pos = ((RArray<TUint>&)aKeys).FindInOrder( aMajorVersionUid.iUid );	// NOON: no orderer: a TInt32 is a TInt here, and RArray<TUint> has CompareUids' order
 	if( KErrNotFound != pos )
 		{
 		if( aKeys[pos + 1] == aMinorVersionUid.iUid )
@@ -1045,7 +1045,7 @@ static void ValidateVersionNumbersL( RArray<TInt32>& aKeys, CDesC16ArraySeg& aVa
 		return;
 		}
 
-	pos = aKeys.FindInOrder( aMinorVersionUid.iUid, orderer );
+	pos = ((RArray<TUint>&)aKeys).FindInOrder( aMinorVersionUid.iUid );	// NOON: no orderer: a TInt32 is a TInt here, and RArray<TUint> has CompareUids' order
 	if( KErrNotFound != pos )
 		{
 		aValues.Delete( pos );

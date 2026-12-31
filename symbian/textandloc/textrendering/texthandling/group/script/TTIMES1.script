@@ -17,4 +17,5 @@
 PRINT Run TTIMES1 tests
 //
 LOAD_SUITE TETextServer
-RUN_TEST_STEP 200 TETextServer TTIMES1
+// NOON: 900 documents do not fit in the usual heap of 1 MB with addresses of 64 bits.
+RUN_TEST_STEP !Heap=0x400000 200 TETextServer TTIMES1

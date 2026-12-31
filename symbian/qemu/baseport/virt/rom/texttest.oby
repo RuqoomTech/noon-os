@@ -1,0 +1,88 @@
+// Symbian's own tests of its text layout: run.py texttest. Each script marked "test" runs on a
+// machine of its own.
+
+#include "header.iby"
+#include "testsystem.iby"
+#include "domain.iby"
+#include "apps.iby"
+#include "tef.iby"
+
+text=       symbian/qemu/baseport/virt/rom/wsini.ini system\data\wsini.ini
+file=       form_and_etext_editor.dll sys\bin\form_and_etext_editor.dll
+file=       TETextServer.exe        sys\bin\TETextServer.exe
+file=       tformserver.exe         sys\bin\tformserver.exe
+
+data=       symbian/textandloc/textrendering/texthandling/testdata/AGGREGAT.PML test\app-framework\etext\AGGREGAT.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/CHARTEST.PML test\app-framework\etext\CHARTEST.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/CLIMB.txt test\app-framework\etext\CLIMB.txt
+data=       symbian/textandloc/textrendering/texthandling/testdata/COMPLEX.PML test\app-framework\etext\COMPLEX.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/COMPONNT.PML test\app-framework\etext\COMPONNT.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/DUNK.PML test\app-framework\etext\DUNK.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/IMPORT1.txt test\app-framework\etext\IMPORT1.txt
+data=       symbian/textandloc/textrendering/texthandling/testdata/POLYGLOT.txt test\app-framework\etext\POLYGLOT.txt
+data=       symbian/textandloc/textrendering/texthandling/testdata/RICHOOM1.PML test\app-framework\etext\RICHOOM1.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/RICHOOM2.PML test\app-framework\etext\RICHOOM2.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/RT1.PML test\app-framework\etext\RT1.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/RTCLIPB.PML test\app-framework\etext\RTCLIPB.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/RTCLIPB2.PML test\app-framework\etext\RTCLIPB2.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/RTCLIPB3.PML test\app-framework\etext\RTCLIPB3.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/SHARED.PML test\app-framework\etext\SHARED.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/T_CONVRT.PML test\app-framework\etext\T_CONVRT.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/T_INDTER.PML test\app-framework\etext\T_INDTER.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/T_PARA.PML test\app-framework\etext\T_PARA.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/T_PARA2.PML test\app-framework\etext\T_PARA2.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/T_PICRES.PML test\app-framework\etext\T_PICRES.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/T_RICH1A.PML test\app-framework\etext\T_RICH1A.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/T_RICHTX.PML test\app-framework\etext\T_RICHTX.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/TEST1.PML test\app-framework\etext\TEST1.PML
+data=       symbian/textandloc/textrendering/texthandling/testdata/TTIMES1.PML test\app-framework\etext\TTIMES1.PML
+
+data=       symbian/textandloc/textrendering/textformatting/test/data/dilbert.mbm system\data\ttreddilbert.mbm
+data=       symbian/textandloc/textrendering/textformatting/test/data/data.mbm system\data\ttreddata.mbm
+data=       symbian/textandloc/textrendering/textformatting/tdata/LIST1.TXT test\app-framework\form\input\list1.txt
+data=       symbian/textandloc/textrendering/textformatting/tdata/LIST2.TXT test\app-framework\form\input\list2.txt
+data=       symbian/textandloc/textrendering/textformatting/tdata/LIST3.TXT test\app-framework\form\input\list3.txt
+data=       symbian/textandloc/textrendering/textformatting/tdata/CURSORS.MBM test\app-framework\form\input\cursors.mbm
+// Page.txt from SCRIPT2.ZIP in the same folder; bld.inf unpacks it
+data=       symbian/qemu/testdata/page.txt test\app-framework\form\input\page.txt
+
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_CONVRT.script texttest\etext_convrt.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_CONVS.script texttest\etext_convs.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_CONVS1.script texttest\etext_convs1.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_CPLAIN.script texttest\etext_cplain.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_CUTPST.script texttest\etext_cutpst.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_FIELD1.script texttest\etext_field1.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_FMT.script texttest\etext_fmt.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_FMT1.script texttest\etext_fmt1.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_IMPORT.script texttest\etext_import.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_INDTER.script texttest\etext_indter.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_LAYDOC.script texttest\etext_laydoc.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_PARSE.script texttest\etext_parse.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_PICRES.script texttest\etext_picres.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_RICH1A.script texttest\etext_rich1a.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_RICHOOM.script texttest\etext_richoom.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_ROMAN.script texttest\etext_roman.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_RTCLIP.script texttest\etext_rtclip.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_SCANDC.script texttest\etext_scandc.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_STREAM.script texttest\etext_stream.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_STYLE.script texttest\etext_style.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_TIMES.script texttest\etext_times.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/T_TRAN.script texttest\etext_tran.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/TEtextDefect.script texttest\etext_tetextdefect.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/TRTCOPY.script texttest\etext_trtcopy.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/TRTCUSTM.script texttest\etext_trtcustm.script // test
+data=       symbian/textandloc/textrendering/texthandling/group/script/TTIMES1.script texttest\etext_ttimes1.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_bidicursorpos.script texttest\form_bidicursorpos.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_customcharmapping.script texttest\form_customcharmapping.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_format.script texttest\form_format.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_formbenchmark.script texttest\form_formbenchmark.script // only measures time, and writes it to a drive E:
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_formhindi.script texttest\form_formhindi.script // needs the font Devanagari OT Eval, which was never released
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_graphemeiterator.script texttest\form_graphemeiterator.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_inlinetext.script texttest\form_inlinetext.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_interpreter.script texttest\form_interpreter.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_linepag.script texttest\form_linepag.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_tagmaimp.script texttest\form_tagmaimp.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_tmcode.script texttest\form_tmcode.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_tmsouce.script texttest\form_tmsouce.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_undo.script texttest\form_undo.script // test
+data=       symbian/textandloc/textrendering/textformatting/test/scripts/form_t_unique.script texttest\form_unique.script // test

@@ -91,6 +91,13 @@ void CApaAppInstallationMonitor::DoStart()
 	{
 	iSwisProperty.Subscribe(iStatus);
 	TInt err = iSwisProperty.Get(KUidSystemCategory, Swi::KUidSoftwareInstallKey, iSwisState);
+	// NOON: without an installer nobody has defined the property yet. The Cancel() below would complete
+	// a request that is not active, a stray event; so wait until there is one.
+	if(err == KErrNotFound)
+		{
+		iSwisState = 0;
+		err = KErrNone;
+		}
 	if(err == KErrNone)
 		{
 		SetActive();

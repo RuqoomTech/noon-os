@@ -93,17 +93,17 @@ Check: `run.py window`.
 
 **5.13 The control environment.** `cone.dll`, and the layout of texts: FORM, ETEXT, TAGMA.
 **5.14 The app architecture.** `apparc`: which apps there are, and how one starts.
-**5.15 Uikon.** `eikcore`, `eikcoctl` and `eikdlg`, with the services they ask for.
-**5.16 Icons.** `.mif` files and SVG pictures.
-**5.17 An app.** Symbian's own small example, on the screen.
-Check: it draws a text, and a touch reaches it.
+**5.15 Uikon.** `eikcore`, with the services it asks for. `eikcoctl` and `eikdlg` need Avkon: 5.21.
+**5.16 Icons.** Moved to 5.20: Avkon's icon server draws them (ADR 0048).
+**5.17 An app.** A small one of ours, on the screen.
+Check: it draws a text, and a touch reaches it: `run.py app`.
 
 ## Stage D — Avkon
 
 **5.18 The stubs of ADR 0007.** `lockclient`, the instrumentation header, and the dropped libraries.
 **5.19 Layouts.** Symbian's layout tables, with 360x640 first and 360x800 after it.
-**5.20 Skins.** The skin server and the default theme.
-**5.21 `avkon.dll` compiles and links.**
+**5.20 Skins and icons.** The skin server and the default theme; `.mif` files and SVG pictures.
+**5.21 `avkon.dll` compiles and links**, with Uikon's controls and dialogs.
 **5.22 The servers it asks for at start.**
 **5.23 An Avkon app.** Title, softkeys, a list and a note.
 Check: a picture of each.
