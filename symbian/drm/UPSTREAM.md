@@ -20,3 +20,4 @@ Components, without their tests and documents:
 
 - `drm_pub/drm_helper_api`
 - `drm_plat/drm_rights_api`
+- `drm_pub/oma_drm_caf_agent_api`

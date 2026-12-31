@@ -34,3 +34,4 @@ Components, without their tests and documents:
 - `resourcemgmt/hwresourcesmgr`
 - `sysstatemgmt/syslangutil`
 - `sysstatemgmt/ssmmapperutility`
+- `sysstatemgmt/inc`

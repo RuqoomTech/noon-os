@@ -25,3 +25,4 @@ Components, without their tests and documents:
 - `tactilefeedback/tactilefeedbackresolver`
 - `tactilefeedback/inc`
 - `tactilefeedback/tactilearearegistry`
+- `tacticonserver/inc`

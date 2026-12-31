@@ -19,3 +19,4 @@ Parts of a Symbian^3 package, copied byte for byte by `symbian/buildtools/import
 Components, without their tests and documents:
 
 - `secsrv_plat/keyguard_access_api`
+- `secsrv_plat/devicelock_access_api`

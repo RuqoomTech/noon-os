@@ -29,3 +29,4 @@ Components, without their tests and documents:
 - `graphicsresourceservices/graphicsresource`
 - `graphicstest/graphicstestharness`
 - `openvg/openvginterface`
+- `egl/eglinterface`
