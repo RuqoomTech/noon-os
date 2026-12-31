@@ -29,3 +29,4 @@ Components, without their tests and documents:
 - `textrendering/numberformatting`
 - `textrendering/textformatting/test`
 - `textrendering/texthandling/testdata`
+- `textrendering/numberformatting/tsrc`
