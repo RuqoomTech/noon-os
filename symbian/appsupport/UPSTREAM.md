@@ -23,3 +23,4 @@ Components, without their tests and documents:
 - `commonappservices/alarmserver`
 - `appsupport_pub`
 - `appsupport_plat`
+- `printingsupport/printinguisupport/inc`
