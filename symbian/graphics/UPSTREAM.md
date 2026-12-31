@@ -27,3 +27,4 @@ Components, without their tests and documents:
 - `windowing/windowserver`
 - `graphicsutils/commongraphicsheaders`
 - `graphicsresourceservices/graphicsresource`
+- `graphicstest/graphicstestharness`
