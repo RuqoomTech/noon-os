@@ -154,9 +154,9 @@ Do not edit this section by hand; rerun the tool.
 
 | Type | Count |
 | --- | --- |
-| `.cpp` | 1998 |
+| `.cpp` | 1999 |
 | `.mmp` | 1290 |
-| `.h` | 1118 |
+| `.h` | 1119 |
 | `.def` | 503 |
 | `.cia` | 159 |
 | `.bat` | 155 |
@@ -170,7 +170,7 @@ Do not edit this section by hand; rerun the tool.
 | `.pl` | 37 |
 | `.mmh` | 33 |
 | `.iby` | 31 |
-| total | 6029 |
+| total | 6031 |
 
 ### Includes
 
@@ -178,7 +178,7 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9935 | resolves with matching letter case |
+| exact | 9942 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3062 | 2456 | 6501 | 39 | 765 | 3715 |
+| generic | 3064 | 2456 | 6501 | 39 | 765 | 3759 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 119 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -315,7 +315,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
-| `TLinAddr` / `TPhysAddr` uses | 5342 | 442 |
+| `TLinAddr` / `TPhysAddr` uses | 5386 | 443 |
 | pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 871 | 160 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
@@ -341,7 +341,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kerneltest/e32test/nkernsa` | 119 | 7 | 37 |
 | `kerneltest/e32test/hcr` | 0 | 167 | 8 |
 | `bsptemplate/asspandvariant/template_assp` | 70 | 1 | 28 |
-| `kernel/eka/compsupp` | 59 | 0 | 1 |
+| `kernel/eka/compsupp` | 59 | 0 | 45 |
 
 ### Top 20 problem files (generic, arm and emulator code)
 
@@ -372,7 +372,7 @@ Score = 3 x RVCT constructs + 2 x pointer casts + case-only/backslash includes.
 
 ### License headers
 
-EPL v1.0 header (first 40 lines): 5060 files. Source files with another copyright: 62. Source files with no header: 0.
+EPL v1.0 header (first 40 lines): 5062 files. Source files with another copyright: 62. Source files with no header: 0.
 
 Other copyright:
 

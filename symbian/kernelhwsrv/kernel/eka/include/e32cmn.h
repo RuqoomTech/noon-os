@@ -5755,22 +5755,13 @@ class TTrap
 	{
 public:
 #ifndef __KERNEL_MODE__
-#ifdef __AARCH64__	// NOON: it returns a second time after a leave
-	__attribute__((returns_twice))	// NOON:
-#endif	// NOON:
 	IMPORT_C TInt Trap(TInt& aResult);
 	IMPORT_C static void UnTrap();
 #endif
 public:
-#ifdef __AARCH64__	// NOON: 21 registers of 64 bits
-	enum {EMaxState=0x16};	// NOON:
-public:	// NOON:
-	TUint64 iState[EMaxState];	// NOON:
-#else	// NOON:
 	enum {EMaxState=0x10};
 public:
 	TInt iState[EMaxState];
-#endif	// NOON:
 	TTrap* iNext;
 	TInt* iResult;
 	TTrapHandler* iHandler;

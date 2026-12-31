@@ -257,6 +257,9 @@ class SmallTreeTest(unittest.TestCase):
         self.assertNotIn("-mgeneral-regs-only", user)
         self.assertEqual(text.count("-mgeneral-regs-only"), 1)  # not in the rules, which serve both
         self.assertIn("build out/b/u.lib: ar out/b/obj/u/board/u.cpp.o\n", text)
+        # Only user code has exceptions, and only its C++ files get the options for them.
+        self.assertEqual(re.findall(r"^  flags = (.*-fexceptions.*)$", text, re.M),
+                         ["$u_flags -fexceptions -fdata-sections"])
 
     def test_programs_for_a_rom(self) -> None:
         self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\n../kern/eext\next\n")

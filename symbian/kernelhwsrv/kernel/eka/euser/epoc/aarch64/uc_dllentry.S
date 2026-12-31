@@ -24,4 +24,16 @@ _E32Dll:							// _E32Dll(TInt aReason)
 									// Dll::Tls() reads it, in ..\up_dll_tls.cpp
 	.size	_E32Dll, . - _E32Dll
 
+// Where the tables of this program are that say how an exception goes through its functions. The
+// loader and the ROM builder know it by its name, as on ARM. The linker supplies the addresses.
+	.section .rodata.exception_descriptor, "a", %progbits
+	.balign	8
+	.globl	"Symbian$$CPP$$Exception$$Descriptor"
+	.hidden	"Symbian$$CPP$$Exception$$Descriptor"
+"Symbian$$CPP$$Exception$$Descriptor":	// TExceptionDescriptor of e32def_private.h
+	.quad	__exception_index_start
+	.quad	__exception_index_end
+	.quad	__code_start
+	.quad	__code_end
+
 	.section .note.GNU-stack, "", %progbits

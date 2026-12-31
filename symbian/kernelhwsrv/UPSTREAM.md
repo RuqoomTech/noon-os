@@ -103,7 +103,8 @@ section.
 | `memmodel/epoc/flexible/mmu/`: `maddrcont`, `maddressspace`, `mcodepaging`, `mdatapaging`, `mm`, `mmapping`, `mmu`, `mpagearray`, `mpager`, `mpdalloc`, `mptalloc`, `mrom`, `mslaballoc` and `mvalloc.cpp`, `mm.h`, `mmu.h` | 3.15 | The same; page table entries have flags above the address; level 1 tables; 64-byte page information (ADR 0034) |
 | `include/u32std.h`, `include/e32btrace.h` | 3.30 | Two structures padded, so that a system call can copy them as 64-bit words (ADR 0036) |
 | `common/`: `gcchelp`, `heap_hybrid` and `mem.cpp`; `include/`: `slab.h`, `e32hashtab.h`, `e32wins.h` | 3.35, 3.7b | The user library in 64-bit: whole addresses; `new` takes `T_Size`; small blocks of 16, 32 and 48 bytes; `RHeap::Reset` measures from the first block; a small alignment becomes 16 |
-| `euser/`: `euser.mmh`, `eexe.mmp`, `edll.mmp`; `include/e32cmn.h` | 3.35, 3.37, 3.39 | AArch64 branches: file lists; `TTrap` has room for the registers (ADR 0037) |
+| `euser/`: `euser.mmh`, `eexe.mmp`, `edll.mmp` | 3.35, 3.37, 3.39, 4.5b | AArch64 branches: file lists |
+| `include/gcc.h` | 4.5b | A leave is a C++ exception (ADR 0040) |
 | `euser/`: `us_decode`, `us_exec`, `us_func`, `us_htab`, `us_ksvr`, `us_regn`, `cbase/ub_act`, `ub_array`, `ub_circ`, `ub_cln`, `ub_cons`, `ub_obj`, `epoc/up_utl`, `maths/um_dtor` and `unicode/collate.cpp` | 3.35, 3.36 | Whole addresses; distances are cut to 32 bits on purpose |
 | `euser/us_test.cpp`, `include/e32test.h` | 3.35, 3.41, 4.3 | Whole addresses; `RTest` prints to the debug port without a console, looks for it once, and goes on without a loader |
 | `kernel/scodeseg.cpp` | 4.3 | The search by address uses an aligned stand-in object, because the compiler removes a check for an odd address |
@@ -172,6 +173,7 @@ New files, by Noon OS:
 | `nkern/aarch64/ncsched.cpp`, `ncsched.S` | 1.5a, 2.1, 2.4, 2.6, 2.7, 3.38 | Interrupts off and on, kernel lock, start and end of an interrupt, thread switch (ADR 0021), floating-point registers |
 | `nkern/aarch64/vectors.S`, `vectors.cpp` | 2.2, 2.4, 2.7, 3.22, 3.30, 3.38, 3.41 | Exception vectors (ADR 0017), interrupt entry (ADR 0019), exceptions of threads, system calls (ADR 0036) |
 | `kernel/aarch64/entry.inl`, `v_entry.cpp`, `x_entry.cpp`, `d_entry.cpp`, `l_entry.cpp` | 3.16, 3.18 | Entry points of the variant, extensions, drivers and kernel libraries |
-| `euser/epoc/aarch64/`: `uc_exe`, `uc_dll`, `uc_trp`, `uc_i64`, `uc_realx`, `uc_exec`, `uc_utl.cpp`, `uc_start.S`, `uc_dllentry.S`, `uc_trap.S`, `statics.inl` | 3.35 to 3.39, 4.4 | The user library's processor files: entry points, leaves, 64-bit and software numbers, system calls (ADR 0037) |
+| `compsupp/aarch64/`: `cppabi.h`, `cxxabi.cpp`, `unwind.cpp`, `unwind_regs.S` | 4.5b | C++ exceptions, which leaves are made of (ADR 0040) |
+| `euser/epoc/aarch64/`: `uc_exe`, `uc_dll`, `uc_i64`, `uc_realx`, `uc_exec`, `uc_utl.cpp`, `uc_start.S`, `uc_dllentry.S`, `statics.inl` | 3.35 to 3.39, 4.4, 4.5b | The user library's processor files: entry points, 64-bit and software numbers, system calls (ADR 0037) |
 | `common/aarch64/atomics.cpp` | 1.5a, 2.1, 3.2, 3.4, 3.4b, 3.35 | Atomic and bit functions |
 | `../../kerneltest/e32test/nkernsa/aarch64/aarch64utils.cpp` | 3.4b to 3.4d | What the nanokernel tests need from the processor |

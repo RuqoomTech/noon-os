@@ -2,6 +2,20 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Task 4.5b, a leave is a C++ exception (ADR 0040).
+  - `TRAP` and `User::Leave` are now Symbian's own version for ARM. The runtime for AArch64 is new,
+    in `compsupp/aarch64/`. The saved registers of ADR 0037 are gone: `uc_trp.cpp`, `uc_trap.S`.
+  - The ROM builder keeps the compiler's tables of user programs and writes Symbian's list of them.
+    The kernel does not know the DLLs of the first process by address, so the list is needed.
+  - `t_svr5` passes, but for one check: a program that calls itself the window server must be stopped,
+    and there is no window server yet. It is marked for task 4.15.
+  - `t_leave` also tests: changed variables, destroyed objects, exceptions of eight types, throwing
+    again, a leave out of an exception handler, and what nobody catches.
+  - Changed expectations: none in Symbian's tests. The unit tests cover the new list and tables.
+  - Check: 79 of 79 tests in release and in debug.
+  - Not covered: exceptions through a program from a file (4.7); `dynamic_cast` and `typeid`.
+  - Next: task 4.6, E32Image64.
+
 - 2026-12-31 — Tasks 4.4 and 4.5, messages between processes, and programs from the ROM.
   - 28 more of Symbian's tests pass, 79 in all: sessions, message queues, properties, condition
     variables, copying another program's memory, chunks, and programs that start other programs.
@@ -19,8 +33,8 @@ Newest first. One entry per finished task: date, task, what changed, what's next
   - Changed expectations in Symbian's tests, all for 64-bit sizes: `t_stacksize` (stacks are
     doubled), `t_ipccpy` and `t_svr` (a `TPtr8` has 16 bytes), `t_securerng` (a heap of 8 KB, not
     2.25 KB). In ours: the ROM's order of names; 114 programs of `e32test`, 49 before.
-  - Found and not fixed yet: `t_svr5` stops, because after a leave a variable has its old value.
-    That is task 4.5b.
+  - Found and not fixed yet: `t_svr5` stops, because after a leave a variable has its old value
+    (4.5b).
   - Waiting, marked in `rom/e32test.oby`: `t_tls` and `t_platsecconfig` load files from outside the
     ROM (4.7); `t_sobject` wants a physical device (4.9); `t_sserver`, `t_polsvr`, `t_sprocess`,
     `t_sthread`, `t_capsup` and `t_env` want a drive C: (4.10); `t_msgtxt`, `t_tparse` and

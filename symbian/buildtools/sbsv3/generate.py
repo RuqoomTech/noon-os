@@ -81,6 +81,9 @@ COMMON_FLAGS = [
 ]
 # Kernel code leaves the floating-point registers alone: they belong to the thread that runs.
 KERNEL_FLAGS = ["-mgeneral-regs-only"]
+# A leave is a C++ exception, but only in user mode (ADR 0040). The compiler puts addresses that a
+# handler needs in .data; -fdata-sections keeps the program's own variables apart from them.
+USER_CXX_FLAGS = ["-fexceptions", "-fdata-sections"]
 # The debug build adds Symbian's assertions and trace records. The code is optimised the
 # same way in both, so that a fault shows up in both.
 VARIANT_FLAGS = {"release": ["-DNDEBUG"], "debug": ["-D_DEBUG"]}
@@ -374,6 +377,8 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
             rule = RULES[PurePosixPath(source).suffix.lower()]
             needs = f" | {KNOWN_WARNINGS}" if rule == "cxx" else ""
             extra = [*(OWN_CXX_FLAGS if source.startswith(OWN_CODE) else []), *lib.options] if rule == "cxx" else []
+            if rule == "cxx" and lib.targettype in USER_TYPES:
+                extra = [*USER_CXX_FLAGS, *extra]
             own = f" {command(*extra)}" if extra else ""
             lines += [f"build {esc(obj)}: {rule} {esc(built(source))}{needs} || headers", f"  flags = ${name}_flags" + own]
         target = esc(f"{out}/{lib.target}")

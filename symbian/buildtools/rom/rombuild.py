@@ -50,6 +50,7 @@ KINDS = {"primary": FLAG_PRIMARY, "variant": FLAG_VARIANT, "extension": FLAG_EXT
          "secondary": FLAG_SECONDARY, "file": 0}
 KERNEL_KINDS = ("primary", "variant", "extension", "device")
 ALL_HARDWARE = 0x01000000  # for every variant (THardwareVariant)
+EXCEPTION_DESCRIPTOR = "Symbian$$CPP$$Exception$$Descriptor"  # in Symbian's entry points
 ENTRY_POINTS = ("_E32Startup_Body", "_E32Startup", "_E32Dll", "_start")
 
 # Attributes of a file, from f32file.h
@@ -271,6 +272,17 @@ def link_script(program: Program, imports: dict[str, int]) -> str:
     """Code, then constants, at one address; data, then .bss, at another."""
     lines = [f'"{name}" = {address:#x};' for name, address in sorted(imports.items())]
     kept = "\n    ".join(f"{name} 0 : {{ *({name}) }}" for name in KEPT)
+    # What an exception needs, only in user programs: the compiler's tables, and addresses that it
+    # put in .data because it cannot know that they never change.
+    tables = "" if program.kernel else """    .gcc_except_table : ALIGN(8) { *(.data .data.DW.ref.*) *(.gcc_except_table .gcc_except_table.*) }
+    .eh_frame : { *(.eh_frame) }
+    .eh_frame_hdr : { *(.eh_frame_hdr) }
+    __code_start = ADDR(.text);
+    __exception_index_start = ADDR(.eh_frame_hdr);
+    __exception_index_end = ADDR(.eh_frame_hdr) + SIZEOF(.eh_frame_hdr);
+    __code_end = .;
+"""
+    unwanted = "*(.comment) *(.note*) *(.ARM.*) *(.llvm_addrsig)" + (" *(.eh_frame*)" if program.kernel else "")
     return "\n".join(lines) + f"""
 SECTIONS {{
     . = {program.code:#x};
@@ -282,11 +294,11 @@ SECTIONS {{
         KEEP(*(.init_array))
         __init_array_end = .;
     }}
-    . = {program.data:#x};
-    .data : {{ *(.data .data.*) }}
+{tables}    . = {program.data:#x};
+    .data : {{ {"*(.data)" if program.kernel else ""} *(.data.*) }}
     .bss : ALIGN(16) {{ *(.bss .bss.*) *(COMMON) }}
     {kept}
-    /DISCARD/ : {{ *(.comment) *(.note*) *(.eh_frame*) *(.ARM.*) *(.llvm_addrsig) }}
+    /DISCARD/ : {{ {unwanted} }}
 }}
 """
 
@@ -294,12 +306,17 @@ SECTIONS {{
 def link(linker: str, program: Program, imports: dict[str, int], out: Path) -> Elf:
     script = out.with_suffix(".ld")
     script.write_text(link_script(program, imports), encoding="utf-8", newline="\n")
-    defined = {s.name for s in Elf(program.object.read_bytes()).symbols if s.section and s.bind}
+    elf = Elf(program.object.read_bytes())
+    defined = {s.name for s in elf.symbols if s.section and s.bind}
+    if not program.kernel:  # .data goes into the ROM's code there, see link_script
+        for symbol in elf.symbols:
+            if symbol.kind == 1 and 0 < symbol.section < len(elf.sections) and elf.sections[symbol.section].name == ".data":
+                raise RomError(f"{program.name}: {symbol.name} is in .data: compile with -fdata-sections")
     entry = next((name for name in ENTRY_POINTS if name in defined), None)
     if entry is None:
         raise RomError(f"{program.name}: no entry point: none of {', '.join(ENTRY_POINTS)}")
     run = subprocess.run([linker, "--fatal-warnings", "--orphan-handling=error", "-z", "max-page-size=4096",
-                          "-e", entry, "-T", str(script), "-o", str(out), str(program.object)],
+                          "--eh-frame-hdr", "-e", entry, "-T", str(script), "-o", str(out), str(program.object)],
                          capture_output=True, text=True, encoding="utf-8", errors="replace")
     if run.returncode:
         raise RomError(f"{program.name}: {run.stderr.strip()}")
@@ -354,9 +371,10 @@ def number_exports(symbols: list[Symbol], numbers: dict[int, str]) -> list[str |
 
 
 def undefined(symbols: list[Symbol]) -> list[str]:
-    """What a program needs from others. The linker and its script supply three symbols."""
+    """What a program needs from others. The linker and its script supply seven symbols."""
     return [s.name for s in symbols if s.name and not s.section and s.bind == 1
-            and s.name not in ("__dso_handle", "__init_array_start", "__init_array_end")]
+            and s.name not in ("__dso_handle", "__init_array_start", "__init_array_end",
+                               "__exception_index_start", "__exception_index_end", "__code_start", "__code_end")]
 
 
 def capability_words(values: list[str]) -> list[int]:
@@ -501,8 +519,9 @@ class Builder:
                 end = program.data = (end - data_size(program.elf)) // PAGE_SIZE * PAGE_SIZE
         self.user_data = USER_DATA_END - end
         for program in self.programs:
-            program.header = align(at, self.step)
-            program.code = align(program.header + rom.ROM_IMAGE_HEADER.size, code_align(program.elf))
+            # The code comes right after the header: what looks for exception tables counts on it
+            program.code = align(align(at, self.step) + rom.ROM_IMAGE_HEADER.size, code_align(program.elf))
+            program.header = program.code - rom.ROM_IMAGE_HEADER.size
             at = program.code + code_size(program.elf)
             at = align(at, 16) + len(program.elf.section(".data").data)
             at = align(at, 8) + 8 * len(program.exports)
@@ -550,7 +569,8 @@ class Builder:
             flags |= FLAG_DATA_PRESENT | FLAG_DATA_INIT  # the kernel gives them their data
         if not program.kernel and not exe and data_size(elf):
             flags |= FLAG_DATA_INIT
-        header = self.put(bytes(rom.ROM_IMAGE_HEADER.size), self.step)
+        self.image += bytes(program.header - self.base - len(self.image))
+        header = self.put(bytes(rom.ROM_IMAGE_HEADER.size))
         code = self.put(code_of(elf), code_align(elf))
         data = self.put(elf.section(".data").data, 16)
         table = self.put(b"".join(struct.pack("<Q", at.get(name, entry)) for name in program.exports))
@@ -575,6 +595,7 @@ class Builder:
             iExportDirCount=len(program.exports), iExportDir=table if program.exports else 0,
             iS=[secure, int(facts.get("vendorid", ["0"])[0], 0), *capability_words(facts.get("capability", []))],
             iToolsVersion=[3, 0], iFlags=flags, iPriority=priority(facts), iDataBssLinearBase=program.data if data_size(elf) else 0,
+            iExceptionDescriptor=0 if program.kernel else at.get(EXCEPTION_DESCRIPTOR, 0),
             iHardwareVariant=file.hardware, iTotalDataSize=data_size(elf), iModuleVersion=0x000A0000)
         self.sizes[file.target.lower()] = self.base + len(self.image) - header
 
@@ -642,6 +663,11 @@ class Builder:
         for kind in ("variant", "extension"):
             for program, following in zip(kinds[kind], kinds[kind][1:]):
                 rom.ROM_IMAGE_HEADER.put(self.image, program.header - self.base, "iNextExtension", entry(following))
+        # The programs that an exception can go through, by address, and the end of the last one
+        tables = sorted((program for program in self.programs if rom.ROM_IMAGE_HEADER.get(
+            self.image, program.header - self.base, "iExceptionDescriptor")), key=lambda program: program.code)
+        search = self.put(struct.pack(f"<iI{len(tables) + 1}Q", len(tables), 0, *(program.code for program in tables),
+                                      tables[-1].code + code_size(tables[-1].elf))) if tables else 0
         roots = self.put(struct.pack("<iI", 1, 0) + rom.ROOT_DIR_INFO.pack(iHardwareVariant=ALL_HARDWARE,
                                                                           iAddressLin=self.root_dir))
         self.put(b"", 16)
@@ -656,7 +682,7 @@ class Builder:
         clock = self.description.time.hour * 3600 + self.description.time.minute * 60 + self.description.time.second
         for name, value in {
             "iTime": (days * 86400 + clock) * 1_000_000, "iRomBase": self.base, "iRomSize": size or len(self.image),
-            "iRomRootDirectoryList": roots, "iKernDataAddress": values["kerneldataaddress"],
+            "iRomRootDirectoryList": roots, "iRomExceptionSearchTable": search, "iKernDataAddress": values["kerneldataaddress"],
             "iPrimaryFile": entry(kinds["primary"][0]),
             "iSecondaryFile": entry(kinds["secondary"][0]) if kinds["secondary"] else 0,
             "iHardware": 0, "iLanguage": 1 << 1, "iKernelConfigFlags": self.description.config,
@@ -685,11 +711,14 @@ USER_DATA_START, USER_DATA_END = 0x00400000, 0x7F000000
 PAGE_SIZE = 4096
 
 
+CODE_SECTIONS = (".text", ".rodata", ".init_array", ".gcc_except_table", ".eh_frame", ".eh_frame_hdr")
+
+
 def code_of(elf: Elf) -> bytes:
     """Code and constants, with the gaps between them."""
     start = elf.section(".text").address
     out = bytearray(code_size(elf))
-    for name in (".text", ".rodata", ".init_array"):
+    for name in CODE_SECTIONS:
         section = elf.section(name)
         if section.size:
             out[section.address - start:section.address - start + section.size] = section.data
@@ -698,7 +727,7 @@ def code_of(elf: Elf) -> bytes:
 
 def code_align(elf: Elf) -> int:
     """The largest step that a part of the code needs. The kernel's vector table needs 2 KB."""
-    return max(16, *(elf.section(name).align for name in (".text", ".rodata", ".init_array")))
+    return max(16, *(elf.section(name).align for name in CODE_SECTIONS))
 
 
 def data_align(elf: Elf) -> int:
@@ -707,7 +736,7 @@ def data_align(elf: Elf) -> int:
 
 def code_size(elf: Elf) -> int:
     start = elf.section(".text").address
-    ends = [s.address + s.size for name in (".text", ".rodata", ".init_array") if (s := elf.section(name)).size]
+    ends = [s.address + s.size for name in CODE_SECTIONS if (s := elf.section(name)).size]
     return max(ends, default=start) - start
 
 

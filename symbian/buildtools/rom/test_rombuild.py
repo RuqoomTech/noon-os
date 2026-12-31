@@ -43,6 +43,34 @@ alignas(256) int big[64] = {9};
 __attribute__((visibility("default"))) int Service() { return 3; }
 """
 
+# What the compiler needs for "catch", and a program that catches something.
+RUNTIME = r"""
+#define EXPORT extern "C" __attribute__((visibility("default")))
+EXPORT void __gxx_personality_v0() {}
+EXPORT void* __cxa_begin_catch(void*) { return 0; }
+EXPORT void __cxa_end_catch() {}
+extern "C" int _E32Dll(int) { return 0; }
+void operator delete(void*, unsigned long) noexcept {}
+namespace __cxxabiv1 { struct __class_type_info { virtual ~__class_type_info(); }; }
+__cxxabiv1::__class_type_info::~__class_type_info() {}
+"""
+CATCHES = r"""
+struct X { int a; };
+__attribute__((weak)) void Call() { asm(""); }
+extern "C" int ENTRY(int) {
+    try { Call(); } catch (X& x) { return x.a; }
+    return 0;
+}
+asm(R"(
+    .section .rodata.descriptor, "a"
+    .balign 8
+    .globl "Symbian$$CPP$$Exception$$Descriptor"
+"Symbian$$CPP$$Exception$$Descriptor":
+    .quad __exception_index_start, __exception_index_end, __code_start, __code_end
+    .text
+)");
+"""
+
 
 class SmallRomTest(unittest.TestCase):
     @classmethod
@@ -59,7 +87,8 @@ class SmallRomTest(unittest.TestCase):
     def add(self, name: str, code: str, kind: str = "ldd", **facts: object) -> None:
         source = self.root / f"{name}.cpp"
         source.write_text(code, encoding="utf-8")
-        subprocess.run([self.clang, "--target=aarch64-none-elf", "-ffreestanding", "-fno-exceptions", "-fno-rtti",
+        user = ["-fexceptions", "-fdata-sections"] if kind in ("exe", "dll") else ["-fno-exceptions"]
+        subprocess.run([self.clang, "--target=aarch64-none-elf", "-ffreestanding", *user, "-fno-rtti",
                         "-O1", "-g", "-fvisibility=hidden", "-mcmodel=small", "-c", str(source), "-o", str(self.root / name)],
                        check=True)
         self.programs[name] = {"type": kind, "libraries": [], "def": "", **facts}
@@ -249,6 +278,30 @@ class SmallRomTest(unittest.TestCase):
         self.fails("primary=k.exe ekern.exe\nfile=p.exe p.exe\nfile=b.dll b.dll\nfile=a.dll a.dll\n",
                    "no process priority is called urgent")
         self.assertEqual(rom.ROM_HEADER.get(image, 0, "iTotalUserDataSize"), 0x3000)
+        self.assertEqual(rom.ROM_HEADER.get(image, 0, "iRomExceptionSearchTable"), 0)
+
+    def test_exceptions_find_their_tables(self) -> None:
+        """The compiler's tables are in the ROM's code, and a list leads to them by address."""
+        self.add_kernel()
+        self.add("r.dll", RUNTIME, "dll")
+        self.add("p.exe", CATCHES.replace("ENTRY", "_E32Startup"), "exe", libraries=["r.dll"])
+        self.add("q.dll", CATCHES.replace("ENTRY", "_E32Dll"), "dll", libraries=["r.dll"])
+        image = self.build("primary=k.exe ekern.exe\nfile=q.dll q.dll\nfile=r.dll r.dll\nfile=p.exe p.exe\n")
+        at = rom.ROM_HEADER.get(image, 0, "iRomExceptionSearchTable") - BASE
+        count, _, first, second, end = struct.unpack_from("<iI3Q", image, at)
+        heads = [self.head(image, name) for name in ("q.dll", "p.exe")]     # r.dll has no descriptor
+        self.assertEqual((count, first, second), (2, *(head["iCodeAddress"] for head in heads)))
+        self.assertEqual(end, second + heads[1]["iCodeSize"])
+        for head in heads:
+            self.assertEqual(head["at"] + rom.ROM_IMAGE_HEADER.size, head["iCodeAddress"])
+            index, index_end, code, code_end = struct.unpack_from("<4Q", image, head["iExceptionDescriptor"] - BASE)
+            self.assertEqual((code, code_end), (head["iCodeAddress"], head["iCodeAddress"] + head["iCodeSize"]))
+            self.assertEqual(image[index - BASE:index - BASE + 4], bytes([1, 0x1B, 3, 0x3B]))  # see unwind.cpp
+            functions, = struct.unpack_from("<I", image, index - BASE + 8)
+            self.assertEqual(index_end - index, 12 + 8 * functions)
+            self.assertEqual((head["iDataSize"], head["iDataBssLinearBase"]), (0, 0))  # no variables
+        self.add("bad.exe", "asm(\".data\\n.type v, %object\\nv: .word 1\\n.text\"); extern \"C\" void _E32Startup() {}", "exe")
+        self.fails("primary=k.exe ekern.exe\nfile=bad.exe bad.exe\n", "bad.exe: v is in .data")
 
     def test_defines_and_included_files(self) -> None:
         self.add_kernel()

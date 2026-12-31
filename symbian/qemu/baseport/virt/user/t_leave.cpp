@@ -1,7 +1,8 @@
-// What Symbian's own tests do not ask of a leave (ADR 0037): that TRAP puts back every register
-// that a function must keep, and that traps nest. The runner is ../kerneltest/programs.cpp.
+// What Symbian's own tests do not ask of a leave (ADR 0040): that TRAP puts back every register
+// that a function must keep, that traps nest, and what C++ exceptions of any type do.
 
 #include <e32math.h>
+#include <e32panic.h>
 #include <e32test.h>
 
 namespace {
@@ -66,6 +67,167 @@ void NestL(TInt depth) {
     User::Leave(-depth - 1);
 }
 
+// --- C++ exceptions, which leaves are made of (ADR 0040) ---
+
+TInt Destroyed = 0;
+
+struct Local {
+    ~Local() { ++Destroyed; }
+};
+
+__attribute__((noinline)) void ChangeAndLeaveL(TInt*& pointer, TInt* value) {
+    Local local;
+    pointer = value;
+    User::Leave(KErrGeneral);
+}
+
+// What was changed before a leave stays changed, and local objects are destroyed.
+TBool KeepsChanges() {
+    TInt value = 5;
+    TInt* pointer = nullptr;
+    Destroyed = 0;
+    TRAPD(r, ChangeAndLeaveL(pointer, &value));
+    return r == KErrGeneral && pointer == &value && Destroyed == 1;
+}
+
+struct Left { virtual ~Left() {} TInt left = 1; };
+struct Right { virtual ~Right() {} TInt right = 2; };
+struct Both : Left, Right { TInt both[40] = {3}; };     // too large for the room on the stack
+struct Virtual : virtual Right { TInt own = 4; };
+struct Counted {
+    static TInt Alive;
+    Counted() { ++Alive; }
+    Counted(const Counted&) { ++Alive; }
+    ~Counted() { --Alive; }
+};
+TInt Counted::Alive = 0;
+
+__attribute__((noinline)) void Throw(TInt kind) {
+    static Both both;
+    static const TInt number = 6;
+    switch (kind) {
+        case 0: throw 42;
+        case 1: throw Both();
+        case 2: throw Virtual();
+        case 3: throw &both;
+        case 4: throw &number;
+        case 5: throw Counted();
+        case 6: User::Leave(-6);
+        default: throw 'x';
+    }
+}
+
+// Which handler takes it, and what the handler gets.
+TInt Catch(TInt kind) {
+    try {
+        Throw(kind);
+    } catch (int& number) {
+        return number;
+    } catch (const Right& right) {
+        return 100 + right.right;
+    } catch (Right* right) {
+        return 200 + right->right;
+    } catch (TInt*) {
+        return -1;                                      // it would lose the "const"
+    } catch (const void* address) {
+        return 300 + *static_cast<const TInt*>(address);
+    } catch (Counted counted) {
+        return 400 + Counted::Alive;                    // the one thrown and this copy
+    } catch (XLeaveException& leave) {
+        return 500 - leave.GetReason();
+    } catch (...) {
+        return 600;
+    }
+    return -2;
+}
+
+struct TrapsInside {
+    // A leave inside the clean-up for another exception
+    ~TrapsInside() {
+        TRAPD(r, User::Leave(-8));
+        Destroyed += std::uncaught_exception() ? -r : 0;
+    }
+};
+
+// Each level catches, throws again, and has an object to destroy.
+void Rethrow(TInt depth) {
+    TrapsInside inside;
+    try {
+        if (depth == 0) {
+            throw Both();
+        }
+        Rethrow(depth - 1);
+    } catch (Left&) {
+        throw;
+    }
+}
+
+TBool Rethrown() {
+    Destroyed = 0;
+    try {
+        Rethrow(9);
+    } catch (Both& both) {
+        return both.both[0] == 3 && Destroyed == 80 && !std::uncaught_exception();
+    }
+    return EFalse;
+}
+
+// A leave out of code that the processor stopped. The handler runs on the same stack.
+void LeaveFromHandler(TExcType) { User::Leave(-11); }
+
+__attribute__((noinline)) TInt ReadFrom(const TInt* address) {
+    Local local;
+    return *const_cast<const volatile TInt*>(address) + 1;
+}
+
+TInt LeaveFromException() {
+    Destroyed = 0;
+    User::SetExceptionHandler(LeaveFromHandler, KExceptionFault | KExceptionAbort);
+    TInt value = 1;
+    TRAPD(r, value = ReadFrom(reinterpret_cast<const TInt*>(16)));
+    User::SetExceptionHandler(nullptr, 0);
+    return value == 1 ? r : KErrGeneral;
+}
+
+TInt LeavesWithoutTrap(TAny*) {
+    User::Leave(-1);
+    return KErrNone;
+}
+
+TInt ThrowsWithoutHandler(TAny*) {
+    Throw(0);
+    return KErrNone;
+}
+
+void MustNotThrow() noexcept { Throw(0); }
+
+TInt ThrowsFromNoexcept(TAny*) {
+    try {
+        MustNotThrow();
+    } catch (...) {
+    }
+    return KErrNone;
+}
+
+// Runs a function in a thread of its own and says how it ended.
+TBool Ends(TThreadFunction function, TExitType type, TInt reason) {
+    RThread thread;
+    test(thread.Create(KNullDesC, function, KDefaultStackSize, nullptr, nullptr) == KErrNone);
+    TRequestStatus status;
+    thread.Logon(status);
+    const TBool justInTime = User::JustInTime();
+    User::SetJustInTime(EFalse);
+    thread.Resume();
+    User::WaitForRequest(status);
+    User::SetJustInTime(justInTime);
+    const TBool ok = thread.ExitType() == type && thread.ExitReason() == reason;
+    if (!ok) {
+        test.Printf(_L("ended with %d %d\n"), thread.ExitType(), thread.ExitReason());
+    }
+    thread.Close();
+    return ok;
+}
+
 // The software numbers against the processor's, for the four operations.
 TInt CompareNumbers(TInt count) {
     TInt64 seed = 42;
@@ -111,6 +273,31 @@ TInt E32Main() {
     test(r == -21);
     __UHEAP_MARKEND;
     delete cleanup;
+
+    test.Next(_L("What a leave keeps"));
+    test(KeepsChanges());
+
+    test.Next(_L("Other exceptions"));
+    __UHEAP_MARK;
+    const TInt expected[] = {42, 102, 102, 202, 306, 402, 506, 600};
+    for (TInt i = 0; i < 8; ++i) {
+        const TInt got = Catch(i);
+        if (got != expected[i]) {
+            test.Printf(_L("exception %d: %d\n"), i, got);
+        }
+        test(got == expected[i]);
+    }
+    test(Counted::Alive == 0);
+    test(Rethrown());
+    __UHEAP_MARKEND;
+
+    test.Next(_L("A leave from an exception handler"));
+    test(LeaveFromException() == -11);
+
+    test.Next(_L("What nobody catches"));
+    test(Ends(LeavesWithoutTrap, EExitPanic, EUserLeaveWithoutTrap));
+    test(Ends(ThrowsWithoutHandler, EExitKill, KErrAbort));
+    test(Ends(ThrowsFromNoexcept, EExitKill, KErrAbort));
 
     test.Next(_L("Software numbers"));
     test(CompareNumbers(20000) == 0);

@@ -143,7 +143,6 @@ in QEMU's own window.
 | --- | --- | --- |
 | Demand paging | When a small phone needs it | QEMU has enough memory |
 | Paging files, compressed programs | When the disk is full | The loader can read them plain |
-| Leaves by C++ exceptions | Before Phase 5 | ADR 0037 |
 | Language DLLs | Phase 5 | Default texts are enough |
 | USB, MMC, sound | Phase 5 to 7 | Nothing needs them yet |
 | More than one core | Phase 7 | ADR 0011 |

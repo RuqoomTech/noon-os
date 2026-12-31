@@ -14,12 +14,40 @@
 #include "statics.inl"
 #include <u32exec.h>
 #include <e32svr.h>
+#include <e32panic.h>
+#include "../../../compsupp/aarch64/cppabi.h"
+
+_LIT(KLitUser,"USER");
 
 GLREF_C TInt E32Main();
 
 static void globalDestructorFunc()
 	{
 	destroyStatics();
+	}
+
+/** Runs the thread's function, as CallThrdProcEntry in ..\..\..\compsupp\symaehabi\callfirstprocessfn.cpp.
+A leave that no TRAP takes ends here. */
+static TInt CallThrdProcEntry(TBool aNotFirst, SStdEpocThreadCreateInfo& aInfo)
+	{
+	TCppRTExceptionsGlobals globals;
+	TInt r = KErrNone;
+	if (!aNotFirst)
+		{
+		// Init statics for implicitly linked DLLs
+		User::InitProcess();
+
+		// Init statics for EXE
+		constructStatics();
+		}
+	try	{
+		r = aNotFirst ? (*aInfo.iFunction)(aInfo.iPtr) : E32Main();
+		}
+	catch (XLeaveException&)
+		{
+		User::Panic(KLitUser, EUserLeaveWithoutTrap);
+		}
+	return r;
 	}
 
 extern "C" void RunThread(TBool aNotFirst, SThreadCreateInfo& aInfo)
@@ -37,19 +65,7 @@ extern "C" void RunThread(TBool aNotFirst, SThreadCreateInfo& aInfo)
 		r = UserSvr::DllSetTls(KGlobalDestructorTlsKey, KDllUid_Special, (TAny*)globalDestructorFunc);
 
 	if (r==KErrNone)
-		{
-		if (aNotFirst)
-			r = (*cinfo.iFunction)(cinfo.iPtr);
-		else
-			{
-			// Init statics for implicitly linked DLLs
-			User::InitProcess();
-
-			// Init statics for EXE
-			constructStatics();
-			r = E32Main();
-			}
-		}
+		r = CallThrdProcEntry(aNotFirst, cinfo);
 	User::Exit(r);
 	}
 

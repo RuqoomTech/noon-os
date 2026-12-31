@@ -29,6 +29,26 @@ _E32Startup:
 	mov		x30, #0
 	b		RunThread					// RunThread(TBool aNotFirst, SThreadCreateInfo& aInfo)
 
+// From here on, sp is the address of the frame. The caller, for an exception that the handler
+// throws, is the code that was interrupted: all its registers are in the frame.
+	.cfi_startproc
+	.cfi_signal_frame
+	.cfi_return_column 32				// the program counter, not x30
+	.cfi_def_cfa sp, 0
+	.cfi_offset 19, FRAME_X+152
+	.cfi_offset 20, FRAME_X+160
+	.cfi_offset 21, FRAME_X+168
+	.cfi_offset 22, FRAME_X+176
+	.cfi_offset 23, FRAME_X+184
+	.cfi_offset 24, FRAME_X+192
+	.cfi_offset 25, FRAME_X+200
+	.cfi_offset 26, FRAME_X+208
+	.cfi_offset 27, FRAME_X+216
+	.cfi_offset 28, FRAME_X+224
+	.cfi_offset 29, FRAME_X+232
+	.cfi_offset 30, FRAME_X+240
+	.cfi_offset 31, FRAME_SP
+	.cfi_offset 32, FRAME_PC
 1:	cmp		w0, #4
 	b.ne	CallUserInvariant			// not a reason we know
 	mov		x0, sp
@@ -62,6 +82,19 @@ _E32Startup:
 	mov		sp, x16
 	ldp		x16, x17, [sp], #16
 	br		x17
+	.cfi_endproc
 	.size	_E32Startup, . - _E32Startup
+
+// Where the tables of this program are that say how an exception goes through its functions. The
+// loader and the ROM builder know it by its name, as on ARM. The linker supplies the addresses.
+	.section .rodata.exception_descriptor, "a", %progbits
+	.balign	8
+	.globl	"Symbian$$CPP$$Exception$$Descriptor"
+	.hidden	"Symbian$$CPP$$Exception$$Descriptor"
+"Symbian$$CPP$$Exception$$Descriptor":	// TExceptionDescriptor of e32def_private.h
+	.quad	__exception_index_start
+	.quad	__exception_index_end
+	.quad	__code_start
+	.quad	__code_end
 
 	.section .note.GNU-stack, "", %progbits

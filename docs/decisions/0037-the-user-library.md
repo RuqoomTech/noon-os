@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # ADR 0037 — The user library
 
-Date: 2026-12-31. Status: Accepted. Tasks 3.35 to 3.37 and 3.39 to 3.41.
+Date: 2026-12-31. Status: Accepted; ADR 0040 replaces the part on leaves. Tasks 3.35 to 3.37 and 3.39 to 3.41.
 
 ## Context
 

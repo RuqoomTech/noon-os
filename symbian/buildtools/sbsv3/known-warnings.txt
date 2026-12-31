@@ -13,6 +13,15 @@ src:*e32cmn.inl
 src:*e32des8.h
 src:*e32des16.h
 
+# std::set_terminate() is declared again without its "throw()". Only our own files (-Wextra) see it.
+[implicit-exception-spec-mismatch]
+src:*e32cmn.h
+
+# Symbian's operator new and delete do not say what C++98 wants them to say about exceptions.
+[missing-exception-spec]
+src:*e32cmn.h
+src:*gcchelp.cpp
+
 # The kernel keeps hooks of different types in one table and casts each back before it calls it.
 # Only our own files (-Wextra) see this warning.
 [cast-function-type-mismatch]

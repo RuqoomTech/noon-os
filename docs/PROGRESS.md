@@ -12,7 +12,8 @@ All code is under `symbian/`, and originals are updated in place
 **The full kernel runs a normal Symbian program in QEMU**: `run.py kernel`. Symbian's own tests of
 the user library pass: `run.py e32test`.
 Symbian's file server starts, and its loader runs those tests, 79 of them.
-Next: task 4.5b, leaves as C++ exceptions, and then straight on.
+A leave is a C++ exception, as in Symbian on ARM.
+Next: task 4.6, E32Image64, and then straight on.
 
 ## Phase 4 tasks
 
@@ -23,7 +24,7 @@ Next: task 4.5b, leaves as C++ exceptions, and then straight on.
 | 4.3 | The file server starts | Done | `run.py e32test t_files` |
 | 4.4 | Messages between processes | Done | `t_svr`, `t_mqueue`, `t_property`, `t_ipccpy` and more; [ADR 0039](decisions/0039-stacks-twice-as-large.md) |
 | 4.5 | Programs from the ROM | Done | Programs, DLLs and drivers; 79 of Symbian's tests pass |
-| 4.5b | Leaves as C++ exceptions | Next | `t_svr5` needs it |
+| 4.5b | Leaves as C++ exceptions | Done | [ADR 0040](decisions/0040-leaves-as-exceptions.md); `run.py e32test t_leave` |
 
 ## Phase 3 gate review
 
@@ -152,7 +153,7 @@ Phase 3 is 39 to 75, both guesses.
 ## Open questions
 
 **Before Phase 5**
-- None. Leaves become C++ exceptions, in task 4.5b: Symbian's own server code needs it.
+- Is there code that needs `dynamic_cast` or `typeid`? User code is compiled without them (ADR 0040).
 
 **Later phases**
 - What does SymOS (an EKA2-based system for the Raspberry Pi) really contain, and can its
