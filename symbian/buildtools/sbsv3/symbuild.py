@@ -729,6 +729,7 @@ NO_EFFECT_KEYWORDS = {
 # The same, with values: where Symbian's build put a copy of the program for its own ROMs, and
 # text files for the people who read the source.
 NO_EFFECT_WITH_VALUES = {"ROMTARGET", "RAMTARGET", "DOCUMENT",
+                         "TARGETPATH",  # the program's folder on the device, which the ROM lists say
                          "ARMFPU"}  # the floating-point unit of a 32-bit ARM
 # Kept in ExactMmp.image, for the ROM builder.
 IMAGE_KEYWORDS = {"UID", "VENDORID", "SECUREID", "CAPABILITY", "EPOCSTACKSIZE", "EPOCHEAPSIZE", "EPOCPROCESSPRIORITY",

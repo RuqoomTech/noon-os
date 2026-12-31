@@ -617,8 +617,8 @@ void CShell::DoBanner()
 				TExcInfo exceptInfo;
 				UserHal::ExceptionInfo(exceptInfo);
 				TUint32 decode[3];
-				decode[0]=TUint32(exceptInfo.iCodeAddress);
-				decode[1]=TUint32(exceptInfo.iDataAddress);
+				decode[0]=TUint32((T_UintPtr)exceptInfo.iCodeAddress);	// NOON: 64-bit
+				decode[1]=TUint32((T_UintPtr)exceptInfo.iDataAddress);	// NOON: 64-bit
 				decode[2]=0;
 			
 			//	interpret decode as null-terminated string

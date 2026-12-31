@@ -82,7 +82,7 @@ class NanokernelTest(unittest.TestCase):
         plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
         tests = [lib.target for lib in plan.libs if lib.path.startswith("symbian/kernelhwsrv/kerneltest/")
                  and "/group/" in lib.path]
-        self.assertEqual(len(tests), 263)
+        self.assertEqual(len(tests), 264)
         self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
                                                              "_virt_text.lib", "_virt_selftest.elf", "_virt_crash.elf",
                                                              "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf",
@@ -93,7 +93,10 @@ class NanokernelTest(unittest.TestCase):
                                                              "eexe.lib", "edll.lib", "edllstub.lib", "euser.dll",
                                                              "_virt_hal.dll", "efsrv.dll", "efile.exe", "elocd.ldd",
                                                              "_virt_medint.pdd", "_virt_medvirtio.pdd", "_virt_lcd.dll",
-                                                             "_virt_keyb.dll", "_virt_xyin.dll", "ekdata.dll", "efat32.fsy", "_virt_ustart.lib",
+                                                             "_virt_keyb.dll", "_virt_xyin.dll", "ekdata.dll",
+                                                             "ektran.dll", "econs.dll", "edisp.dll", "domaincli.dll",
+                                                             "domainpolicy.dll", "domainsrv.exe", "ewsrv.exe", "e32strt.exe",
+                                                             "eshell.exe", "efat32.fsy", "_virt_ustart.lib",
                                                              "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe",
                                                              "t_files.exe", "t_disk.exe", "t_screen.exe", "t_input.exe", "_virt_runner.exe", *tests])
         text = generate.ninja_text(plan, TOOLS)
@@ -281,7 +284,7 @@ class SmallTreeTest(unittest.TestCase):
         self.assertIn("build out/b/ext.dll: join out/b/obj/ext/board/main.cpp.o | out/b/eext.lib out/b/x.lib\n"
                       "  first = out/b/eext.lib\n  libs = out/b/x.lib\n", text)
         self.assertRegex(text, r"\nbuild out/b/rom/a\.elf: rom board/rom/a\.oby \| out/b/programs\.json "
-                               r"(?:\S+\.py \$\n +){4}board/rom/b\.iby \$\n +out/b/ext\.dll\n")
+                               r"(?:\S+\.py \$\n +){4}board/rom/b\.iby \$\n +board/rom/notes\.txt \$\n +out/b/ext\.dll\n")
         self.assertIn("\nbuild all: phony out/b/x.lib out/b/eext.lib out/b/ext.dll out/b/rom/a.elf\n", text)
         self.assertEqual(json.loads(generate.programs_json(self.root, plan)), {"ext.dll": {
             "type": "kext", "libraries": ["ekern.lib"], "def": "eabi/extu.def", "uid": ["0x1000008d", "5"],

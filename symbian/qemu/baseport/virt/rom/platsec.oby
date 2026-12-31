@@ -1,0 +1,16 @@
+// Symbian's test of what a ROM can say about security (run.py platsec), as its own
+// kernel/eka/rombuild/t_platsecconfig.oby. The settings are those of
+// kerneltest/e32test/secure/platsecconfig.settings.
+
+#include "header.iby"
+#include "shell.iby"
+
+PlatSecEnforcement=ON
+PlatSecDiagnostics=ON
+PlatSecDisabledCaps=-TCB+CommDD-PowerMgmt+MultimediaDD-ReadDeviceData+WriteDeviceData-DRM+TrustedUI-ProtServ+DiskAdmin-NetworkControl+AllFiles-SwEvent+NetworkServices-LocalServices+ReadUserData-WriteUserData+Location
+
+file=       t_platsecconfig2.exe    sys\bin\t_platsecconfig2.exe
+data=       t_platsecconfig.exe     sys\bin\t_platsecconfig.exe     // test
+data=       t_psc_static.exe        sys\bin\t_psc_static.exe
+data=       t_psc_dynamic.exe       sys\bin\t_psc_dynamic.exe
+data=       t_psc_dll.dll           sys\bin\t_psc_dll.dll

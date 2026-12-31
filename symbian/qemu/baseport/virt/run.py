@@ -15,6 +15,9 @@ Usage, from anywhere:
     py -3 symbian/qemu/baseport/virt/run.py disk             # files on the virtual disk stay after a restart
     py -3 symbian/qemu/baseport/virt/run.py screen           # a program draws, and QEMU's picture is compared
     py -3 symbian/qemu/baseport/virt/run.py input            # keys and touches arrive
+    py -3 symbian/qemu/baseport/virt/run.py shell            # Symbian's text shell in a window, for you to use
+    py -3 symbian/qemu/baseport/virt/run.py shelltest        # types commands there and reads the screen
+    py -3 symbian/qemu/baseport/virt/run.py platsec          # Symbian's test of the ROM's security settings
 The nanokernel alone:
     py -3 symbian/qemu/baseport/virt/run.py                  # the demo: two threads take turns
     py -3 symbian/qemu/baseport/virt/run.py --debug          # its debug build
@@ -31,6 +34,7 @@ Without QEMU, on an image that is already built:
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import re
 import subprocess
@@ -52,12 +56,13 @@ import rombuild  # noqa: E402
 QEMU_ARGS = ["-machine", "virt-11.1", "-cpu", "cortex-a55", "-smp", "1", "-m", "128M"]
 # The devices on the virt board's bus must have the form of the specification, not the older one.
 MODERN = ["-global", "virtio-mmio.force-legacy=false"]
+DESK = ["-device", "ramfb", "-device", "virtio-keyboard-device", "-device", "virtio-tablet-device"]
 # Symbian's tests measure time. With the PC's clock, a busy PC makes them fail. Here QEMU counts
 # instructions instead, 2^4 ns for each, and skips the time when the core sleeps (ADR 0028).
 NKTEST_ARGS = ["-icount", "shift=4,sleep=off"]
 # Of e32test: they only calculate, and that is faster with the PC's clock.
 SLOW_TESTS = ("t_tbma", "t_memcpy")
-TIMEOUTS = {"nktest": 120.0, "e32test": 120.0, "e32ram": 120.0, "f32test": 120.0}  # seconds; every other program gets 10
+TIMEOUTS = {"nktest": 120.0, "e32test": 120.0, "e32ram": 120.0, "f32test": 120.0, "shelltest": 300.0, "platsec": 60.0}  # seconds; every other program gets 10
 
 
 # The deliberate crashes: name, what the report must say, and whether pc lies in the function
@@ -97,7 +102,7 @@ KERNEL_CASES = [
 # Programs that are a ROM, which rom/<name>.oby describes.
 ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest", "e32test": "e32test",
         "e32ram": "e32ram", "f32test": "f32test", "disk": "f32test",
-        "screen": "f32test", "input": "f32test"}
+        "screen": "f32test", "input": "f32test", "shell": "shell", "shelltest": "shell", "platsec": "platsec"}
 TEST_LISTS = {"e32test": "e32test.iby", "e32ram": "e32test.iby", "f32test": "f32test.oby"}  # the tests in a ROM
 IDLE = "Null calling Idle()"  # the kernel's last step, in the debug build
 HELLO = "Hello from user mode"  # from user/hello.cpp, the first process
@@ -156,6 +161,27 @@ def run_qemu(elf: Path, timeout: float, case: int | None = None, more: list[str]
     return printed(), problem
 
 
+KEYS = {" ": ("spc", False), "\n": ("ret", False), ".": ("dot", False), "\\": ("backslash", False), "/": ("slash", False),
+        "-": ("minus", False), "_": ("minus", True), ":": ("semicolon", True), "*": ("8", True)}
+SCREEN_DRIVER = REPO / "symbian/kernelhwsrv/kernel/eka/drivers/edisp/epoc/generic/wd_generic.cpp"
+
+
+@functools.cache
+def font() -> dict[bytes, str]:
+    """The letters of Symbian's text screen: 8 x 10 pixels, 255 where the letter is."""
+    source = SCREEN_DRIVER.read_text(encoding="latin-1").partition("::Font[256][10]")[2]
+    shapes = re.findall(r"\{((?:0x\w\w,){9}0x\w\w)\}", source)
+    if len(shapes) != 256:
+        raise RuntimeError(f"{SCREEN_DRIVER.name}: {len(shapes)} letters, not 256")
+    result = {}
+    for code, shape in enumerate(shapes):
+        lines = [int(value, 16) for value in shape.split(",")]
+        cell = bytes(255 if line >> 7 - x & 1 else 0 for line in lines for x in range(8))
+        if 32 <= code < 127 or cell not in result:
+            result[cell] = chr(code) if 32 <= code < 127 else "#"
+    return result
+
+
 class Machine:
     """A machine that this script types on and looks at, over QEMU's QMP. Use it in a "with"."""
 
@@ -164,8 +190,8 @@ class Machine:
         self.log = elf.with_suffix(f".{name}.log")
         self.log.unlink(missing_ok=True)
         self.command = [
-            str(generate.find_tools(["qemu-system-aarch64"])["qemu-system-aarch64"]), *QEMU_ARGS, *MODERN,
-            "-device", "ramfb", "-device", "virtio-keyboard-device", "-device", "virtio-tablet-device", *more,
+            str(generate.find_tools(["qemu-system-aarch64"])["qemu-system-aarch64"]), *QEMU_ARGS,
+            *([] if MODERN[1] in more else MODERN), *DESK, *more,
             "-display", "none", "-qmp", "stdio", "-nic", "none", "-no-reboot",
             "-serial", f"file:{self.log.name}", "-kernel", elf.name,
         ]  # fmt: skip
@@ -211,6 +237,34 @@ class Machine:
         """Presses a key and lets it go. The names are those of QEMU's QKeyCode."""
         for down in (True, False):
             self.send({"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": name}}})
+
+    def type(self, text: str) -> None:
+        """Types on a keyboard of the United States."""
+        for character in text:
+            name, shift = KEYS.get(character, (character.lower(), character.isupper()))
+            if shift:
+                self.send({"type": "key", "data": {"down": True, "key": {"type": "qcode", "data": "shift"}}})
+            self.key(name)
+            if shift:
+                self.send({"type": "key", "data": {"down": False, "key": {"type": "qcode", "data": "shift"}}})
+
+    def read(self) -> str:
+        """The text on the screen, by the shapes of Symbian's letters."""
+        width, height, pixels = self.picture(self.elf.with_name(f"{self.log.stem}.ppm"))
+        red = pixels[::3]                       # white letters on blue
+        lines = []
+        for y in range(0, height - 9, 10):
+            cells = (b"".join(red[(y + i) * width + x:(y + i) * width + x + 8] for i in range(10)) for x in range(0, width - 7, 8))
+            lines.append("".join(font().get(cell, "?") for cell in cells).rstrip())
+        return "\n".join(lines)
+
+    def wait_to_read(self, pattern: str, timeout: float) -> bool:
+        end = time.monotonic() + timeout
+        while not re.search(pattern, self.read(), re.M):
+            if time.monotonic() > end or self.process.poll() is not None:
+                return False
+            time.sleep(0.2)
+        return True
 
     def picture(self, image: Path) -> tuple[int, int, bytes]:
         """The screen: width, height, and red, green and blue of each pixel."""
@@ -379,6 +433,73 @@ def run_input(elf: Path, timeout: float) -> str | None:
     return None if re.search(r"^Program t_input: it ended well", "\n".join(lines), re.M) else "it did not end well"
 
 
+def run_shell(elf: Path) -> int:
+    """Symbian's text shell in a window. Its drive C: is kept from one time to the next."""
+    disk = elf.with_name("shell.img")
+    if not disk.is_file():
+        mkdisk.make(disk, 64, [mkdisk.Node("Hello.txt", b"Welcome to Noon OS.\r\n")])
+    lines = ["-fw_cfg", "name=opt/noon/lines,string=960"]  # as many as a PC's screen has room for
+    print(f"Drive C: is {disk.relative_to(REPO).as_posix()}. Close the window to end.")
+    command = [str(generate.find_tools(["qemu-system-aarch64"])["qemu-system-aarch64"]), *QEMU_ARGS, *disk_args(disk), *DESK, *lines,
+               "-display", "gtk", "-serial", "stdio", "-monitor", "none", "-nic", "none", "-no-reboot",
+               "-kernel", str(elf)]  # fmt: skip
+    return subprocess.run(command, cwd=elf.parent).returncode
+
+
+def test_in_shell(elf: Path, name: str, timeout: float) -> str | None:
+    """Type the name of one of Symbian's tests, and see what it says at its end."""
+    disk = elf.with_name(f"{name}.img")
+    mkdisk.make(disk, 40, [])
+    with Machine(elf, disk_args(disk), name) as machine:
+        problem = None if machine.wait_to_read(r"^#?C:\\>", timeout) else "the shell does not start"
+        if not problem:
+            machine.type(f"{name}\n")
+            end = time.monotonic() + timeout
+            # A program that ends without its last line is dead: the shell says so
+            while not (found := re.search(r"RTEST: (SUCCESS|FAILURE)|RTEST: Checkpoint-fail", machine.printed())):
+                if time.monotonic() > end or machine.process.poll() is not None or "Exit type" in machine.read():
+                    break
+                time.sleep(0.5)
+            if not found or found[1] != "SUCCESS":
+                problem = machine.printed().strip()[-1500:] or "it says nothing"
+        if problem:
+            problem += "\n" + re.sub(r"\n(?:#? *#?\n)+", "\n", machine.read())
+    disk.unlink()
+    return problem
+
+
+def run_shell_tests(elf: Path, timeout: float, only: list[str]) -> int:
+    listing = (Path(__file__).parent / "rom/shell.oby").read_text(encoding="utf-8")
+    names = only or ["commands", *re.findall(r"^\w+=\s+(\w+)\.exe.*// test$", listing, re.M)]
+    failed = 0
+    with ThreadPoolExecutor(3) as pool:
+        for name, problem in zip(names, pool.map(
+                lambda name: try_shell(elf, timeout) if name == "commands" else test_in_shell(elf, name, timeout), names)):
+            print(f"{'FAIL' if problem else 'PASS'}  {name}" + (f": {problem}" if problem else ""), flush=True)
+            failed += bool(problem)
+    return 1 if failed else 0
+
+
+def try_shell(elf: Path, timeout: float) -> str | None:
+    """Commands in Symbian's shell, and what the screen and the disk say."""
+    disk = elf.with_name("shelltest.img")
+    mkdisk.make(disk, 40, [mkdisk.Node("Hello.txt", b"This is from the PC.\r\n")])
+    with Machine(elf, disk_args(disk), "commands") as machine:
+        for command, answer in ((None, r"^#?C:\\>"), ("dir", r"Directory of C:\\[\s\S]*Hello\.txt"),
+                                ("type hello.txt", "This is from the PC"), ("copy hello.txt copied.txt", "copied"),
+                                ("dir z:\\sys\\bin", "euser.dll")):
+            if command:
+                machine.type(command + "\n")
+            if not machine.wait_to_read(answer, timeout):
+                print(re.sub(r"\n\n+", "\n", machine.read()))
+                return f"{command or 'the start'}: the screen does not say {answer!r}"
+        machine.do("quit")
+        machine.process.wait(10)
+    files = mkdisk.Disk(disk).files()
+    disk.unlink()
+    return None if files.get("copied.txt") == b"This is from the PC.\r\n" else "the PC does not find the copied file"
+
+
 def run_tests(elf: Path, timeout: float, only: list[str], disk: bool = False) -> int:
     """Symbian's own tests, each on its own machine and four at once."""
     listing = (HERE / "rom" / TEST_LISTS[elf.stem]).read_text(encoding="utf-8")
@@ -523,7 +644,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("program", nargs="?", default="nanokernel",
                         choices=["nanokernel", "selftest", "nktest", "crash", "hello", *ROMS])
-    parser.add_argument("test", nargs="*", help="with e32test, e32ram and f32test: run only these")
+    parser.add_argument("test", nargs="*", help="with e32test, e32ram, f32test and shelltest: run only these")
     parser.add_argument("--debug", action="store_true", help="the debug build")
     parser.add_argument("--disk", action="store_true", help="with f32test: drive C: is QEMU's virtual disk")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
@@ -552,8 +673,13 @@ def main() -> int:
             return 1 if run_crashes(elf, timeout, args.show) else 0
         if args.program in TEST_LISTS:
             return 1 if run_tests(elf, timeout, args.test, args.disk) else 0
-        if args.program in ("screen", "input"):
-            problem = (run_screen if args.program == "screen" else run_input)(elf, timeout)
+        if args.program == "shell":
+            return run_shell(elf)
+        if args.program in ("shelltest", "platsec"):
+            return run_shell_tests(elf, timeout, args.test or (["t_platsecconfig"] if args.program == "platsec" else []))
+        checks = {"screen": run_screen, "input": run_input}
+        if args.program in checks:
+            problem = checks[args.program](elf, timeout)
             print(f"FAIL: {problem}" if problem else "PASS")
             if problem or args.show:
                 show(elf, elf.with_suffix(f".{args.program}.log").read_text(encoding="utf-8", errors="replace"))

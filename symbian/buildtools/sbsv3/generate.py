@@ -134,10 +134,10 @@ LIBRARY_TYPES = ("klib", "lib")
 # Programs that run in the ROM, with the library that holds the entry point. Symbian's build
 # added it by itself too, except for the kernel, whose .mmp file names one with FIRSTLIB.
 ROM_TYPES = {"exexp": "", "var": "evar.lib", "kext": "eext.lib", "ldd": "edev.lib", "pdd": "edev.lib",
-             "kdll": "ekll.lib", "exe": "eexe.lib", "dll": "edll.lib", "fsy": "edll.lib",
+             "kdll": "ekll.lib", "exe": "eexe.lib", "dll": "edll.lib", "fsy": "edll.lib", "textnotifier2": "edll.lib",
              "boot": ""}  # ours: the bootstrap, which Symbian built with a makefile
 DLL_STUBS = "edllstub.lib"  # Dll::Tls() and the like. Symbian's build linked it to every DLL too
-USER_TYPES = ("lib", "exe", "dll", "fsy")  # code that runs in user mode, as does the file server (below)
+USER_TYPES = ("lib", "exe", "dll", "fsy", "textnotifier2")  # code that runs in user mode, as does the file server (below)
 ROM_BUILDER = tuple(f"symbian/buildtools/rom/{name}.py" for name in ("rombuild", "programs", "elf2e32", "romformat"))
 STANDALONE = "standalone"  # ours: a program that runs without the full kernel and a ROM
 TARGET_TYPES = (*LIBRARY_TYPES, STANDALONE, *ROM_TYPES)
@@ -156,7 +156,7 @@ class Plan:
     execs: str = ""  # the list of system calls, if the kernel has one
     hal: dict[str, tuple[str, str]] = field(default_factory=dict)  # settings -> epoc32 path, option
     roms: list[str] = field(default_factory=list)  # .oby files
-    rom_parts: list[str] = field(default_factory=list)  # the .iby files beside them
+    rom_parts: list[str] = field(default_factory=list)  # the other files beside them
     missing_sources: list[str] = field(default_factory=list)
     missing_folders: list[str] = field(default_factory=list)
 
@@ -240,7 +240,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
             if not exists and folder not in plan.missing_folders:
                 plan.missing_folders.append(folder)
 
-    for name in sorted(path.name for path in (root / board / "rom").glob("*.[io]by")):
+    for name in sorted(path.name for path in (root / board / "rom").glob("*") if path.is_file()):
         (plan.roms if name.endswith(".oby") else plan.rom_parts).append(f"{board}/rom/{name}")
     made = {lib.target for lib in plan.libs if lib.targettype in LIBRARY_TYPES}
     for mmp in plan.libs:

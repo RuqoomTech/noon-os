@@ -197,7 +197,7 @@ static void Test5()
 		r=f.Open(TheFs,KTFileCpp,EFileRead);
 		test_KErrNone(r);
 		r=f.Seek(ESeekAddress,pos);
-		TText8* ptrPos=*(TText8**)&pos;
+		TText8* ptrPos=(TText8*)(T_IntPtr)pos;	// NOON: 64-bit
 		test_KErrNone(r);
 		TBuf8<1024> readBuf;
 		r=f.Read(readBuf);
@@ -223,7 +223,7 @@ static void Test5()
 
 		test_KErrNone(r);
 		r=f2.Seek(ESeekAddress,pos);
-		ptrPos=*(TText8**)&pos;
+		ptrPos=(TText8*)(T_IntPtr)pos;	// NOON: 64-bit
 		test_KErrNone(r);
 		readBuf.SetLength(0);
 		pos=10;
@@ -248,7 +248,7 @@ static void Test5()
 
 		pos=0;
 		r=f.Seek(ESeekAddress,pos);
-		ptrPos=*(TText8**)&pos;
+		ptrPos=(TText8*)(T_IntPtr)pos;	// NOON: 64-bit
 		test_KErrNone(r);
 		readBuf.SetLength(0);
 		pos=0;

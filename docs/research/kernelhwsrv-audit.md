@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3064 | 2456 | 6502 | 39 | 764 | 3770 |
+| generic | 3064 | 2456 | 6502 | 39 | 763 | 3770 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 119 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -316,7 +316,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
 | `TLinAddr` / `TPhysAddr` uses | 5397 | 443 |
-| pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 870 | 160 |
+| pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 869 | 159 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
 

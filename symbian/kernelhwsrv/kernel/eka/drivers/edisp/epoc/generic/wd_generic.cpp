@@ -734,7 +734,7 @@ TUint8* CScreenDriverTemplate::CharPosToScreenAddress(const TPoint& aCharPos)
 // Returns the screen address for the given character position 
 //
 	{
-	return (TUint8*)iScreenAddress +
+	return (TUint8*)(T_IntPtr)iScreenAddress +	// NOON: kernel memory is in the last 2 GB, so the sign gives the rest
 		aCharPos.iY * iScreenOffsetBetweenLines * KLinesPerChar +
 		((aCharPos.iX * KPixelsPerChar * iPixelSize) >> 3);
 	}

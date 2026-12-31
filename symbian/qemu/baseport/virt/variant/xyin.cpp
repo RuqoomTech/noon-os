@@ -29,6 +29,7 @@ private:
 
     virt::VirtioInput input_;
     TBool on_ = ETrue;
+    TInt height_ = virt::ScreenHeight();
     TPoint largest_{};
     TPoint position_{};                           // on the screen
     TPoint said_{};                               // what Symbian knows
@@ -57,7 +58,7 @@ void Pointer::Handle(const virt::InputEvent& event) {
         if (event.code == kAxisX) {
             position_.iX = static_cast<TInt>(value * (virt::kScreenWidth - 1) / largest_.iX);
         } else if (event.code == kAxisY) {
-            position_.iY = static_cast<TInt>(value * (virt::kScreenHeight - 1) / largest_.iY);
+            position_.iY = static_cast<TInt>(value * (height_ - 1) / largest_.iY);
         }
     } else if (event.type == virt::kEventKey && (event.code == kButtonLeft || event.code == kButtonTouch)) {
         pressed_ = event.value != 0;
@@ -86,7 +87,7 @@ TInt Pointer::HalFunction(TAny* self, TInt function, TAny* a1, TAny* a2) {
     case EDigitiserHalXYInfo: {
         TPckgBuf<TDigitiserInfoV01> info;
         info().iOffsetToDisplay = TPoint{0, 0};
-        info().iDigitiserSize = TSize{virt::kScreenWidth, virt::kScreenHeight};
+        info().iDigitiserSize = TSize{virt::kScreenWidth, pointer.height_};
         Kern::InfoCopy(*static_cast<TDes8*>(a1), info);
         return KErrNone;
     }

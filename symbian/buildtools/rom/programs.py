@@ -16,7 +16,7 @@ KDLL_UID, KEXE_UID = 0x10000079, 0x1000007A  # KDynamicLibraryUidValue, KExecuta
 # The second UID, if the .mmp file does not say it or says 0: KLogicalDeviceDriverUidValue and
 # KPhysicalDeviceDriverUidValue of e32uid.h, KFileSystemUidValue of f32fsys.h. The loader and the
 # file server refuse a driver or a file system without it.
-SECOND_UIDS = {"ldd": 0x100000AF, "pdd": 0x100039D0, "fsy": 0x100039DF}
+SECOND_UIDS = {"ldd": 0x100000AF, "pdd": 0x100039D0, "fsy": 0x100039DF, "textnotifier2": 0x101FE38B}
 CAPABILITIES = """TCB CommDD PowerMgmt MultimediaDD ReadDeviceData WriteDeviceData DRM TrustedUI ProtServ DiskAdmin
     NetworkControl AllFiles SwEvent NetworkServices LocalServices ReadUserData WriteUserData Location SurroundingsDD
     UserEnvironment""".split()  # TCapability, in this order
@@ -223,7 +223,8 @@ def number_exports(symbols: list[Symbol], numbers: dict[int, str]) -> list[str |
 
     Those are the ones marked EXPORT_C, the ones its .def file names, and the tables of its
     classes, which a class derived from one of them needs. What the .def file does not have
-    comes after its last number, in the order of the names."""
+    comes after its last number, in the order of the names. The entry points in eexe.lib and
+    edll.lib (_E32Startup, _E32Dll) are no exports: the ROM and the loader know them."""
     defined = {s.name: s for s in symbols if s.section and s.bind}
     by_loose: dict[str, list[str]] = {}
     for name in defined:
@@ -235,7 +236,8 @@ def number_exports(symbols: list[Symbol], numbers: dict[int, str]) -> list[str |
             result[number - 1] = candidates[0]
     taken = set(result)
     return result + sorted(name for name, s in defined.items()
-                           if name not in taken and (s.visible or name.startswith("_ZTV")))
+                           if name not in taken and not name.startswith("_E32")
+                           and (s.visible or name.startswith("_ZTV")))
 
 
 def undefined(symbols: list[Symbol]) -> list[str]:

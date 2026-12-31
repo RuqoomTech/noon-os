@@ -111,6 +111,8 @@ TStringToDateTime::TStringToDateTime(const TDesC& aDes,TInt aCenturyOffset)
 	iDateSepChars[4]=locale.DateSeparator(1);
 	iDateSepChars[5]=locale.DateSeparator(2);
 	iDecSepChar = locale.DecimalSeparator();
+	for (TInt ii=0;ii<EMaxTokens;++ii)
+		iFormula[ii]=ENullToken;	// NOON: Parse() also looks at tokens past the end, which had no value
 	}
 
 TBool TStringToDateTime::IsTimeSeparator(TChar aChar) const

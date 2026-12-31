@@ -983,7 +983,7 @@ CSession2* CNotifierServer::NewSessionL(const TVersion &aVersion,const RMessage2
 CNotifierSession::CNotifierSession(const CNotifierServer& aServer)
 	{
 	iServer=&aServer;
-	iClientId=(TInt)this;
+	iClientId=(TInt)(T_IntPtr)this;	// NOON: only a name; a program's memory is in the first 2 GB
 	}
 
 CNotifierSession::~CNotifierSession()

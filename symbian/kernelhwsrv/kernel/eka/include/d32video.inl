@@ -33,7 +33,7 @@ inline void RDeviceVideo::Mode(TVideoMode *aMode)
 inline TInt RDeviceVideo::SetMode(TVideoMode aMode)
 	{return(DoControl(EControlSetMode,(TAny*)aMode));}
 inline void RDeviceVideo::SetPaletteEntry(TInt aIndex,TUint aEntry)
-	{DoControl(EControlSetPaletteEntry,(TAny*)aIndex,(TAny*)aEntry);}
+	{DoControl(EControlSetPaletteEntry,(TAny*)(T_IntPtr)aIndex,(TAny*)(T_UintPtr)aEntry);}	// NOON: 64-bit
 inline void RDeviceVideo::ScrollUp(const TRect& aRect)
 	{DoControl(EControlScrollUp,(TRect*)&aRect);}
 inline void RDeviceVideo::Clear(const TRect& aRect)

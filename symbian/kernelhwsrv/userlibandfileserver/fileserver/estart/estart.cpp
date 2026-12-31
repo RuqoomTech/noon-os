@@ -1164,7 +1164,7 @@ TInt TFSStartup::ProcessLocalDriveMappingFile()
 				{
 				if(size > 0)
 					{
-					TPtrC8 ptr((TUint8*)romAddress, size);
+					TPtrC8 ptr((TUint8*)(T_IntPtr)romAddress, size);	// NOON: the ROM is in the last 2 GB, so the sign gives the rest
 					iFs.InitialisePropertiesFile(ptr);
 					}
 				else
@@ -1420,7 +1420,7 @@ TInt TFSStartup::MountFileSystem(SLocalDriveMappingInfo& anInfo)
 
 		if (flags & FS_NOT_RUGGED)
 			{
-			r = iFs.SetStartupConfiguration(ESetRugged, (TAny*)drive, (TAny*)EFalse);
+			r = iFs.SetStartupConfiguration(ESetRugged, (TAny*)(T_IntPtr)drive, (TAny*)EFalse);	// NOON: 64-bit
 			iRuggedFileSystem = 0;
 			}
 

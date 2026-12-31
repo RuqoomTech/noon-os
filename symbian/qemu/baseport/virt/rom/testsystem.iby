@@ -1,21 +1,5 @@
-// The system that the tests run on.
+// The system that the tests run on: no windows, and our runner in place of Symbian's start-up program.
 
-bootbinary= _virt_boot.bin
-primary=    _virt_ekern.exe         sys\bin\ekern.exe
-kerneltrace 0x80000000              // KPANIC: say how a thread ended
-variant=    _virt_ecust.dll         sys\bin\ecust.dll
-extension=  _virt_power.dll         sys\bin\power.dll
-extension=  _virt_options.dll       sys\bin\options.dll      // which test to run
-extension=  exstart.dll             sys\bin\exstart.dll
-extension=  elocd.ldd               sys\bin\elocd.ldd
-extension=  _virt_lcd.dll            sys\bin\elcd.dll          // QEMU's screen, keyboard and pointer, if there are any
-extension=  _virt_keyb.dll           sys\bin\ekeyb.dll
-extension=  _virt_xyin.dll           sys\bin\exyin.dll
-extension=  _virt_medvirtio.pdd     sys\bin\medvirtio.pdd    // QEMU's virtual disk, if there is one
-extension=  _virt_medint.pdd        sys\bin\medint.pdd       // the disk in memory
-secondary=  efile.exe               sys\bin\efile.exe
+#include "base.iby"
+
 file=       _virt_runner.exe        sys\bin\estart.exe       // the first program that the file server runs
-file=       euser.dll               sys\bin\euser.dll
-file=       efsrv.dll               sys\bin\efsrv.dll
-file=       _virt_hal.dll           sys\bin\hal.dll
-file=       efat32.fsy              sys\bin\efat32.fsy

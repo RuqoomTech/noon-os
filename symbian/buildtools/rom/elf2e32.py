@@ -237,7 +237,7 @@ def adrp_target(word: int, place: int) -> int:
 
 def make(program: Program, linker: str, out: Path) -> bytes:
     """Link a program for a file, and convert it. `out` is the .elf file, for its symbols."""
-    if program.facts["type"] not in ("exe", "dll", "fsy"):
+    if program.facts["type"] not in ("exe", "dll", "fsy", "textnotifier2"):
         raise RomError(f"{program.name}: only a user program can be a file, not {program.facts['type']}")
     elf = programs.link(linker, program, link_script(), out, "-shared", "-Bsymbolic", "-z", "notext",
                         "--hash-style=sysv", "--emit-relocs")

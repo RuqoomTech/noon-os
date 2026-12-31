@@ -16,7 +16,6 @@
 namespace {
 
 constexpr TInt kWidth = virt::kScreenWidth;
-constexpr TInt kHeight = virt::kScreenHeight;
 constexpr TInt kLineBytes = kWidth * 4;
 // 270 pixels an inch, and 1440 twips an inch.
 constexpr TInt kTwipsPerInch = 1440;
@@ -36,6 +35,7 @@ struct __attribute__((packed)) Settings {           // every number has its high
     TUint32 lineBytes;
 };
 
+TInt theHeight;
 virt::DeviceMemory thePicture;
 TBool theScreenIsOn = ETrue;                        // only remembered: ramfb cannot switch off
 
@@ -57,8 +57,8 @@ TInt GiveInfo(TAny* to, const T& info) {
 
 TVideoInfoV01 VideoInfo() {
     TVideoInfoV01 info;
-    info.iSizeInPixels = TSize{kWidth, kHeight};
-    info.iSizeInTwips = TSize{kWidth * kTwipsPerInch / kPixelsPerInch, kHeight * kTwipsPerInch / kPixelsPerInch};
+    info.iSizeInPixels = TSize{kWidth, theHeight};
+    info.iSizeInTwips = TSize{kWidth * kTwipsPerInch / kPixelsPerInch, theHeight * kTwipsPerInch / kPixelsPerInch};
     info.iIsMono = EFalse;
     info.iIsPalettized = EFalse;
     info.iBitsPerPixel = 32;
@@ -84,7 +84,7 @@ TInt HalFunction(TAny*, TInt function, TAny* a1, TAny* a2) {
         info.iWindowHandle = nullptr;
         info.iScreenAddressValid = ETrue;
         info.iScreenAddress = thePicture.Address();
-        info.iScreenSize = TSize{kWidth, kHeight};
+        info.iScreenSize = TSize{kWidth, theHeight};
         return GiveInfo(a1, info);
     }
     case EDisplayHalWsRegisterSwitchOnScreenHandling:
@@ -137,7 +137,7 @@ TInt Show() {
     settings.format = __builtin_bswap32(kFormatXrgb8888);
     settings.flags = 0;
     settings.width = __builtin_bswap32(kWidth);
-    settings.height = __builtin_bswap32(kHeight);
+    settings.height = __builtin_bswap32(theHeight);
     settings.lineBytes = __builtin_bswap32(kLineBytes);
     const bool done = virt::FwCfgWrite(kSettingsFile, memory.Address(), memory.Physical(), sizeof(settings));
     memory.Close();
@@ -148,8 +148,9 @@ TInt StartScreen() {
     if (virt::FwCfgRead(kSettingsFile, nullptr, 0) != static_cast<TInt>(sizeof(Settings))) {
         return KErrNone;                            // QEMU has no ramfb
     }
+    theHeight = virt::ScreenHeight();
     // Programs draw in the picture themselves, as on Symbian's boards.
-    TInt r = thePicture.Create(kLineBytes * kHeight, EMapAttrUserRw | EMapAttrCachedMax);
+    TInt r = thePicture.Create(kLineBytes * theHeight, EMapAttrUserRw | EMapAttrCachedMax);
     if (r == KErrNone) {
         r = Show();
     }

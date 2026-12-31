@@ -133,15 +133,15 @@ class SmallRomTest(unittest.TestCase):
     def test_one_program(self) -> None:
         self.add_kernel()
         image = self.build("version=1.02(3)\ntime=02/03/2026 04:05:06\nkernelheapmin=0x5000\n"
-                           "kerneltrace 0x80000000 1\nPlatSecEnforcement ON\nprimary=k.exe sys\\bin\\ekern.exe\n")
+                           "kerneltrace 0x80000000 1\nPlatSecEnforcement ON\nPlatSecDisabledCaps -TCB+CommDD+DRM\nprimary=k.exe sys\\bin\\ekern.exe\n")
         head = self.head(image, "sys\\bin\\ekern.exe")
         get = lambda name: rom.ROM_HEADER.get(image, 0, name)  # noqa: E731
         self.assertEqual((get("iRomBase"), get("iRomSize"), get("iUncompressedSize"), len(image) % 4096),
                          (BASE, len(image), len(image), 0))
         self.assertEqual((get("iPrimaryFile"), get("iVariantFile"), get("iExtensionFile")), (self.entry, 0, 0))
         self.assertEqual((get("iVersion"), get("iTraceMask")), ([0x201, 3], [1, 0x80000000, 0, 0, 0, 0, 0, 0]))
-        self.assertEqual(get("iKernelConfigFlags"), 2)
-        since = datetime.timedelta(microseconds=get("iTime")) - datetime.timedelta(days=366)
+        self.assertEqual((get("iKernelConfigFlags"), get("iDisabledCapabilities")), (2, [1 << 1 | 1 << 6, 0]))
+        since = datetime.timedelta(microseconds=get("iTime")) - datetime.timedelta(days=366 + 12)
         self.assertEqual(datetime.datetime(1, 1, 1) + since, datetime.datetime(2026, 3, 2, 4, 5, 6))
 
         self.assertEqual((head["iUid1"], head["iUid2"], head["iUid3"]), (0x1000007A, 0x1000008B, 0x100041AF))
@@ -336,8 +336,9 @@ class PartsTest(unittest.TestCase):
         def symbol(name: str, visible: bool = True) -> programs.Symbol:
             return programs.Symbol(name, 0, 4, 1, 2, 1, visible)
         found = programs.number_exports([symbol("_Z1bjm"), symbol("_Z1av", False), symbol("_Z4mlilj"), symbol("other"),
-                                         symbol("hidden", False)], numbers)
+                                         symbol("hidden", False), symbol("_E32Dll")], numbers)
         # 1 and 4 are gaps. What the file does not name comes last, and hidden ones stay out.
+        # So does the entry point.
         self.assertEqual(found, [None, "_Z1av", "_Z1bjm", None, "_Z4mlilj", "other"])
 
     def test_capabilities(self) -> None:

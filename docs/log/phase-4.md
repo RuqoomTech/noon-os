@@ -2,6 +2,19 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Tasks 4.15 and 4.17 to 4.19, the text window server, the start-up and the shell
+  ([ADR 0043](../decisions/0043-the-shell.md)). **You type `dir` in Symbian's shell.**
+  - Symbian's own `estart`, domain manager, `ewsrv` and `eshell` start in that order. They needed
+    seven whole addresses.
+  - `run.py shell` opens a window for you. `run.py shelltest` types commands and reads the screen,
+    by the shapes of the letters.
+  - The nine tests that waited for a window or a shell pass, and `t_platsecconfig` in a ROM with its
+    own settings (`run.py platsec`).
+  - Three mistakes found: dates in the ROM were 12 days early, a DLL without a `.def` file exported
+    its entry point, and Symbian's reader of dates used values that nothing had set.
+  - Changed: these ten tests moved out of the lists of `e32test` and `f32test`, where they waited.
+    `test_rombuild.py` now expects the 12 days. No check of Symbian's was made easier; `t_misc` has
+    three whole addresses.
 - 2026-12-31 — Tasks 4.13, 4.14 and 4.16, a screen, a keyboard and a pointer
   ([ADR 0042](../decisions/0042-screen-and-input.md)).
   - `_virt_lcd.dll`: 720 x 1600 with 32 bits for each pixel, shown by QEMU's `ramfb`.

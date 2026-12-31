@@ -19,7 +19,8 @@ A leave is a C++ exception, as in Symbian on ARM.
 With an image on QEMU's command line, C: is a virtual disk whose files stay after a restart
 (`run.py disk`).
 QEMU also has a screen, a keyboard and a pointer (`run.py screen`, `run.py input`).
-Next: task 4.15, the text window server, and then straight on.
+**Symbian starts to its text shell**: `run.py shell` opens it in a window, and `dir` lists a folder.
+Next: Phase 5, the graphical system, straight on to its first screen.
 
 ## Phase 4 tasks
 
@@ -40,7 +41,29 @@ Next: task 4.15, the text window server, and then straight on.
 | 4.12 | The disk of the build | Done | `mkdisk.py`, FAT32 with long names |
 | 4.13 | A screen | Done | [ADR 0042](decisions/0042-screen-and-input.md); `run.py screen` |
 | 4.14 | A keyboard | Done | `run.py input` |
+| 4.15 | The text window server | Done | `run.py shelltest` |
 | 4.16 | The pointer | Done | `run.py input` |
+| 4.17 | The start-up | Done | [ADR 0043](decisions/0043-the-shell.md) |
+| 4.18 | The shell | Done | `run.py shell` |
+| 4.19 | You type a command | Done | `run.py shelltest` |
+| 4.20 | Gate review | Done | Below |
+
+## Phase 4 gate review
+
+2026-12-31. **Passed.** Gate: you type a command in the shell and list a folder.
+
+| Condition | Result | Evidence |
+| --- | --- | --- |
+| You type a command and see the answer | Yes, in QEMU's window | `py -3 symbian/qemu/baseport/virt/run.py shell` |
+| `dir` lists a folder | Yes, of C: and of Z: | `run.py shelltest`, which reads the screen |
+| It is Symbian's own start-up and shell | Yes, nothing replaced | [ADR 0043](decisions/0043-the-shell.md) |
+| Files stay, and the PC can read them | Yes | `run.py disk`, `shelltest` |
+| The kernel, the user library, the loader and the file server work | 98 + 63 + 9 of Symbian's tests, in both builds | `run.py e32test`, `f32test`, `shelltest`, `platsec` |
+
+Not proven yet:
+- Several programs with windows at once; Phase 5 has another window server.
+- Compressed programs, demand paging, more than one core.
+- Real hardware.
 
 ## Phase 3 gate review
 

@@ -123,6 +123,8 @@ section.
 | `include/memmodel/epoc/flexible/mmtypes.h` | 3.1 | Page table entries are 64-bit on AArch64 (ADR 0023) |
 | `include/nkern/nk_cpu.h` | 3.4c | `__chill` for AArch64: a short pause in a waiting loop |
 | `include/nkern/nk_priv.h` | 3.4b | A thread's spare field `iSpare8` can hold an address: the tests keep the thread's name there |
+| `euser/us_parse.cpp` | 4.15 | The list of a date's parts starts empty: later code reads past what was filled |
+| `ewsrv/ws_main.cpp`, `drivers/edisp/epoc/generic/wd_generic.cpp`, `include/d32video.inl` | 4.15 | Whole addresses |
 
 | File in `kerneltest/e32test/nkernsa/` | Task | Change |
 | --- | --- | --- |
@@ -153,6 +155,7 @@ section.
 | `fs_utils/bit_vector.h`, `sfat32/`: `common_constants.h`, `inc/sl_std.h`, `fat_table32.cpp`, `ram_fat_table32.cpp`, `sl_fatcache.cpp`, `sl_mnt.cpp` | 4.10 | Whole addresses; `operator new` takes `T_Size` |
 | `sfile/sf_utl.cpp`, `sfsrv/cl_notification.cpp` | 4.2 | No reading of more bytes at once than the address allows (ADR 0024) |
 | `srom/sr_rom.cpp`, `sfile/sf_lepoc.cpp` | 4.3 | Entries of a ROM folder end at a multiple of 8 (ADR 0033) |
+| `estart/estart.cpp`, `etshell/ts_edshl.cpp` | 4.17, 4.18 | Whole addresses |
 
 | File in `kerneltest/e32test/` | Task | Change |
 | --- | --- | --- |
@@ -168,6 +171,7 @@ section.
 | `../f32test/`: `ext/t_testext.cpp`, `manager/t_proc.cpp`, `server/`: `t_blockmap`, `t_corruptlog`, `t_dcallcaps`, `t_file`, `t_fman`, `t_scan`, `t_sysbin` | 4.10 | Whole addresses; what an empty disk and a read-only ROM answer |
 | `heap/t_heap.cpp`, `t_heapstress.cpp` | 3.41 | A heap starts at a multiple of 16; a tenth of the time |
 | `group/t_messge.mmp` | 3.41 | Local variables start at zero: the test compares some that nothing has set |
+| `../f32test/server/t_misc.cpp` | 4.18 | Whole addresses of files in the ROM |
 
 New files, by Noon OS:
 

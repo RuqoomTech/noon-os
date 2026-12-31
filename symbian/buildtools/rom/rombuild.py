@@ -35,8 +35,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sbsv3"))
 import romformat as rom  # noqa: E402
 import symbuild  # noqa: E402
 from programs import (EXCEPTION_DESCRIPTOR, EXCEPTION_TABLES, INIT_ARRAY, KEPT, Elf, Known, Program,  # noqa: E402
-                      RomError, align, by_library, code_align, code_of, code_size, data_align, data_size, data_start,
-                      find_library, link, memory, one_segment_elf, priority, security, uid_checksum, uids, undefined, version)
+                      RomError, align, by_library, capability_words, code_align, code_of, code_size, data_align,
+                      data_size, data_start, find_library, link, memory, one_segment_elf, priority, security, uid_checksum, uids,
+                      undefined, version)
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -77,6 +78,7 @@ class Description:
     boot: str = ""
     trace: list[int] = field(default_factory=lambda: [0] * 8)
     config: int = 0
+    disabled: list[int] = field(default_factory=lambda: [0, 0])  # capabilities
     files: list[File] = field(default_factory=list)
 
 
@@ -136,6 +138,8 @@ def read_description(root: Path, rel: str) -> Description:
         elif keyword in CONFIG_BITS and rest.lower() in ("on", "off"):
             bit = 1 << CONFIG_BITS[keyword]
             result.config = result.config | bit if rest.lower() == "on" else result.config & ~bit
+        elif keyword == "platsecdisabledcaps":  # those the kernel does not ask for
+            result.disabled = capability_words(re.findall(r"[+-]?\w+", rest))
         else:
             raise line.error(f"unsupported: {text}")
     for name in ("romlinearbase", "romloadaddress", "kerneldataaddress"):
@@ -421,9 +425,10 @@ class Builder:
         size = values.get("romsize", 0)
         if size and len(self.image) > size:
             raise RomError(f"the ROM has {len(self.image):#x} bytes and romsize is {size:#x}")
-        # Microseconds since the start of the year 0, which has 366 days
+        # Microseconds since the start of the year 0, which has 366 days. Up to 1600, Symbian has a
+        # leap year every four years (us_time.cpp), which gives 12 days more than Python counts.
         major, minor, number = self.description.version
-        days = self.description.time.toordinal() - 1 + 366
+        days = self.description.time.toordinal() - 1 + 366 + 12
         clock = self.description.time.hour * 3600 + self.description.time.minute * 60 + self.description.time.second
         for name, value in {
             "iTime": (days * 86400 + clock) * 1_000_000, "iRomBase": self.base, "iRomSize": size or len(self.image),
@@ -431,6 +436,7 @@ class Builder:
             "iPrimaryFile": entry(kinds["primary"][0]),
             "iSecondaryFile": entry(kinds["secondary"][0]) if kinds["secondary"] else 0,
             "iHardware": 0, "iLanguage": 1 << 1, "iKernelConfigFlags": self.description.config,
+            "iDisabledCapabilities": self.description.disabled,
             "iRomHeaderSize": rom.ROM_HEADER_SIZE, "iTotalSvDataSize": self.kernel_data,
             "iVariantFile": entry(kinds["variant"][0]) if kinds["variant"] else 0,
             "iExtensionFile": entry(kinds["extension"][0]) if kinds["extension"] else 0,
