@@ -40,6 +40,19 @@ class ComponentTest(unittest.TestCase):
         self.assertEqual((self.root / "to/part/src/a.cpp").read_bytes(), b"// \xa9\r\n")
         self.assertFalse((self.root / "to/part/tsrc").exists())
 
+    def test_a_folder_without_its_subfolders(self) -> None:
+        (self.source / "part/top.h").write_bytes(b"")
+        for words in (["add", "."], ["-c", "user.name=x", "-c", "user.email=x@x", "commit", "-qm", "y"]):
+            subprocess.run(["git", "-C", str(self.source), *words], check=True)
+        part, = component.read_list("pack part/* -\n")
+        self.assertEqual((part.folder, part.flat, part.name), ("part", True, "part/*"))
+        self.assertEqual([path for path, _ in component.files_of(part, self.source)], ["part/top.h"])
+        # A subfolder that is here already does not count as the folder's own files.
+        (self.root / "symbian/pack/part/src").mkdir(parents=True)
+        self.assertFalse(part.is_here(self.root))
+        (self.root / "symbian/pack/part/top.h").write_bytes(b"")
+        self.assertTrue(part.is_here(self.root))
+
     def test_mistakes(self) -> None:
         for part, message in ((component.Component("pack", "none", ""), "no such folder"),
                               (component.Component("pack", "partial", "bld.inf"), "has no bld.inf")):

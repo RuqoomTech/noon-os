@@ -3,7 +3,8 @@
 
 symbian/components.txt lists them. A component is copied byte for byte from the commit in the
 mirror, without its tests and documents, and UPSTREAM.md in its package says where it is from. A
-component that is here already is left alone, so changes to it stay.
+component that is here already is left alone, so changes to it stay. A name that ends in /* stands
+for the files of that folder without its subfolders.
 
 Usage, from anywhere:
     py -3 symbian/buildtools/import/component.py             # copy what is missing
@@ -39,10 +40,19 @@ class Component:
     package: str
     folder: str
     inf: str  # "" if it exports nothing
+    flat: bool = False  # without its subfolders
 
     @property
     def path(self) -> str:
         return f"symbian/{self.package}/{self.folder}"
+
+    @property
+    def name(self) -> str:
+        return f"{self.folder}/*" if self.flat else self.folder
+
+    def is_here(self, repo: Path) -> bool:
+        folder = repo / self.path
+        return folder.is_dir() and (not self.flat or any(path.is_file() for path in folder.iterdir()))
 
 
 def read_list(text: str) -> list[Component]:
@@ -53,14 +63,16 @@ def read_list(text: str) -> list[Component]:
             continue
         if len(words) != 3:
             raise ComponentError(f"{LIST}:{number}: needs a package, a component and a bld.inf")
-        components.append(Component(words[0], words[1].strip("/"), "" if words[2] == "-" else words[2]))
+        folder = words[1].strip("/")
+        components.append(Component(words[0], folder.removesuffix("/*"), "" if words[2] == "-" else words[2],
+                                    folder.endswith("/*")))
     return components
 
 
 def left_out(path: str, component: Component) -> bool:
     """Whether a file of a component stays in the mirror."""
     inside = PurePosixPath(path).relative_to(component.folder).parts[:-1]
-    return any(LEFT_OUT.fullmatch(part) for part in inside)
+    return component.flat and bool(inside) or any(LEFT_OUT.fullmatch(part) for part in inside)
 
 
 def mirror_of(package: str, mirror: Path) -> Path:
@@ -108,7 +120,7 @@ def copy(component: Component, source: Path, files: list[tuple[str, int]], targe
 def upstream_text(package: str, source: Path, components: list[Component]) -> str:
     commit, date = git(source, "log", "-1", "--format=%H %cI").decode().split()
     branch = git(source, "rev-parse", "--abbrev-ref", "HEAD").decode().strip()
-    rows = "\n".join(f"- `{component.folder}`" for component in components)
+    rows = "\n".join(f"- `{component.name}`" for component in components)
     return f"""<!--
 SPDX-FileCopyrightText: 2026 RuqoomTech
 SPDX-License-Identifier: Apache-2.0
@@ -140,7 +152,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         components = read_list((REPO / LIST).read_text(encoding="utf-8"))
-        new = [component for component in components if not (REPO / component.path).is_dir()]
+        new = [component for component in components if not component.is_here(REPO)]
         for component in new:
             source = mirror_of(component.package, args.mirror)
             files = files_of(component, source)
