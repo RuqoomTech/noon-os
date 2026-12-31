@@ -30,3 +30,4 @@ Components, without their tests and documents:
 - `lowlevellibsandfws/pluginfw/Framework/Example`
 - `genericservices/mimerecognitionfw`
 - `genericservices/s60compatibilityheaders/commonengine`
+- `genericservices/s60compatibilityheaders/commonengineresources`
