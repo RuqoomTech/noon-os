@@ -27,6 +27,30 @@ English and Arabic, and they get keys and touches. Symbian's own drawing tests p
 **An app starts by its name**: `run.py app` lists the apps and starts one, which draws a text and
 takes a touch. Symbian's own tests of its text layout pass (`run.py texttest`).
 
+## Where to pick up
+
+Paused on 2026-12-31, in the middle of stage D. Avkon compiles and links; none of it has run yet.
+
+1. The first ROM with Avkon: a list (`rom/avkon.iby`) with the programs that `avkon.dll` and its
+   servers need, about 106 more than `apps.iby` has. With it go their settings files (`CenRep/*.txt`
+   of Avkon, AknSkins, aknphysics and tactilefeedback).
+2. A program that starts the servers in Symbian's order, in place of `t_app`: `eiksrvs.exe` starts
+   the view server and the app server itself, then `akncapserver.exe` and `aknnfysrv.exe`.
+3. Not built yet: `aknanimdll` (`eiksrvui.dll` loads it at its start), `aknkeyrotator`, `aknhlist`,
+   `eikshtsrv`, `aknoldstylenotif`, `akndynamicsoftnote`, `avkonstartupextensionplugin`.
+4. The default skin: Symbian's skin compiler is released (`AknSkins/sdcsrc`), and so is the theme's
+   source (`AknSkinContent/srcdata/scalableseries60skin`). It needs a Python version, as `mif.py`.
+5. Then the fonts ("Series 60 Sans" as one font with Latin and Arabic), the 360x800 layout, and an
+   app with title, softkeys, a list and a note (5.23).
+
+CI fails on Linux (run 52932849819), passes on Windows: `FBSBMP.CPP` includes `OpenSystemTrace.h`,
+whose letters are written another way on disk. More such names will follow. Idea: give Clang a map
+of file names that ignores the case (`-ivfsoverlay`), made by the build tool.
+
+Not checked: the debug build of the Avkon programs. `run.py drawtest --debug` had two scripts that
+did not end (`gditest_linebreak`, `bitgditest_alphablending`) while builds ran beside it. A second
+run was stopped before its end; run it once with nothing else.
+
 ## Phase 5 tasks
 
 | # | Task | Status | Notes |
@@ -45,12 +69,11 @@ takes a touch. Symbian's own tests of its text layout pass (`run.py texttest`).
 | 5.12 | The start-up with windows | Done | The window server starts the first program |
 | 5.13 | The control environment | Done | `cone.dll`, FORM, ETEXT, TAGMA; `run.py texttest`: 38 scripts |
 | 5.14 | The app architecture | Done | `apparc`, the view server; `run.py app` |
-| 5.15 | Uikon | Part | `eikcore` and `eiksrvc` compile; the rest needs Avkon ([ADR 0048](decisions/0048-apps-without-avkon-first.md)), so 5.21 |
+| 5.15 | Uikon | Done | Its core without Avkon ([ADR 0048](decisions/0048-apps-without-avkon-first.md)); the rest with 5.21 |
 | 5.16 | Icons | Moved | Avkon's icon server draws them: with 5.20 |
 | 5.17 | An app | Done | `symbian/qemu/apps/hello`; `run.py app` |
 | 5.18 | The stand-ins of ADR 0007 | Done | `symbian/qemu/stubs`, ADR 0049 |
 | 5.21 | `avkon.dll` compiles and links | Done | With Uikon's controls and dialogs; not yet run |
-| 5.18 | The stubs of ADR 0007 | Next | |
 
 ## Phase 4 tasks
 
