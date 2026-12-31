@@ -1,0 +1,73 @@
+*{
+	speed-factor:0.0001;
+	inertia-speed-factor:0.5;
+	max-scroll-speed:5.0;
+	spring-strength:0.0013;
+	spring-damping-factor:0.33;
+	friction:0.001;
+}
+
+HbScrollArea[scrollDirections="Horizontal"]
+{
+	layout:single_scrollbar;
+}
+HbScrollArea[scrollDirections="Vertical"]
+{
+	layout:single_scrollbar;
+}
+HbScrollArea
+{
+	layout:dual_scrollbars;
+}
+
+HbScrollArea[scrollDirections="Vertical"]::scrollbar-vertical
+{
+	left:0un;
+	right:0un;
+	top:0un;
+	bottom:0un;
+}
+
+HbScrollArea::scrollbar-vertical
+{
+	left:0un;
+	right:0un;
+	top:0un;
+	bottom:var(hb-param-widget-scroll-bar-interactive-width);
+}
+
+HbScrollArea[scrollDirections="Horizontal"]::scrollbar-horizontal
+{
+	left:0un;
+	right:0un;
+	top:0un;
+	bottom:0un;
+}
+
+HbScrollArea::scrollbar-horizontal
+{
+	left:0un;
+	right:var(hb-param-widget-scroll-bar-interactive-width);
+	top:0un;
+	bottom:0un;
+}
+
+HbScrollArea::continuation-indicator-bottom
+{
+	fixed-height:2.0un;
+}
+
+HbScrollArea::continuation-indicator-top
+{
+	fixed-height:2.0un;
+}
+
+HbScrollArea::continuation-indicator-left
+{
+	fixed-width:2.0un;
+}
+
+HbScrollArea::continuation-indicator-right
+{
+	fixed-width:2.0un;
+}

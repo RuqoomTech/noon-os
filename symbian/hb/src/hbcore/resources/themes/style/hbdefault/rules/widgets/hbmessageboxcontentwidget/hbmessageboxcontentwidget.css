@@ -1,0 +1,42 @@
+
+HbMessageBoxContentWidget[hasIcon="true"]{
+    layout: default;
+}
+
+HbMessageBoxContentWidget[hasIcon="false"]{
+    layout: text_layout;
+}
+
+
+HbMessageBoxContentWidget::scrollArea {
+	
+      top: -var(hb-param-margin-gene-popup);
+      bottom: var(hb-param-margin-gene-popup);
+      left: -var(hb-param-margin-gene-popup);
+      right: 0;
+
+      min-height : expr(var(hb-param-text-height-primary) *3);
+      max-height : expr(var(hb-param-text-height-primary) *5);
+
+}
+
+HbMessageBoxContentWidget::scrollArea[hasIcon="true"]
+{
+      min-width: expr(var(hb-param-screen-short-edge)-2*var(hb-param-margin-gene-screen)-2*var(hb-param-margin-gene-popup)-var(hb-param-graphic-size-primary-large));
+
+}
+
+HbMessageBoxContentWidget::scrollArea[hasIcon="false"]
+{
+      min-width: expr(var(hb-param-screen-short-edge)-*2var(hb-param-margin-gene-screen)-var(hb-param-margin-gene-popup));
+
+
+}
+HbMessageBoxContentWidget::icon
+{
+      top: -var(hb-param-margin-gene-popup);
+      left: -var(hb-param-margin-gene-popup);
+      fixed-width: var(hb-param-graphic-size-primary-large);
+      fixed-height: var(hb-param-graphic-size-primary-large);
+}
+
