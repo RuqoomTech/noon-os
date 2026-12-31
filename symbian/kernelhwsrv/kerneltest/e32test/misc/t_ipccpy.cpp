@@ -318,8 +318,8 @@ void TestIpcCopyErrors()
 	if (HaveVirtMem())
 		{
 		// test descriptor stored stradling chunk end...
-		pdes = (TPtr8*)(Disc+0x3ffff4);
-		memcpy(pdes,&UserDes,12);
+		pdes = (TPtr8*)(Disc+0x400000-sizeof(TPtr8));	// NOON: a TPtr8 has 16 bytes in 64-bit
+		memcpy(pdes,&UserDes,sizeof(TPtr8));	// NOON: was 12
 		DoIpcTest(Buffer,*pdes,pdes->Size(),0,NULL,KErrNone,__LINE__);
 		pdes = (TPtr8*)(Disc+0x3ffff8);
 		memcpy(pdes,&UserDes,8);
@@ -329,14 +329,14 @@ void TestIpcCopyErrors()
 		DoIpcTest(Buffer,*pdes,pdes->Size(),0,NULL,KErrBadDescriptor,__LINE__);
 		r=c.Commit(0x400000,0x1000);
 		test(r==KErrNone);
-		pdes = (TPtr8*)(Disc+0x3ffff4);
-		memcpy(pdes,&UserDes,12);
+		pdes = (TPtr8*)(Disc+0x400000-sizeof(TPtr8));	// NOON: a TPtr8 has 16 bytes in 64-bit
+		memcpy(pdes,&UserDes,sizeof(TPtr8));	// NOON: was 12
 		DoIpcTest(Buffer,*pdes,pdes->Size(),0,NULL,KErrNone,__LINE__);
 		pdes = (TPtr8*)(Disc+0x3ffff8);
-		memcpy(pdes,&UserDes,12);
+		memcpy(pdes,&UserDes,sizeof(TPtr8));	// NOON: was 12
 		DoIpcTest(Buffer,*pdes,pdes->Size(),0,NULL,KErrNone,__LINE__);
-		pdes = (TPtr8*)(Disc+0x3ffffc);
-		memcpy(pdes,&UserDes,12);
+		pdes = (TPtr8*)(Disc+0x400000-sizeof(TAny*));	// NOON: was 0x3ffffc, now not a place for an address
+		memcpy(pdes,&UserDes,sizeof(TPtr8));	// NOON: was 12
 		DoIpcTest(Buffer,*pdes,pdes->Size(),0,NULL,KErrNone,__LINE__);
 		}
 
@@ -557,13 +557,13 @@ TInt IpcMultipleAliasesThread(TAny* aBuffer)
 				return r;
 			if(data.Size()!=KReadSize)
 				return 1;
-			TAny* expected = (TAny*)((TInt)aBuffer+offset);
+			TAny* expected = (TAny*)((T_IntPtr)aBuffer+offset);	// NOON: a whole address
 			if(*dataStart != expected)
 				{
 				RDebug::Printf("Offset=%x, expected %x but read %x",offset,expected,*dataStart);
 				return 2;
 				}
-			expected = (TAny*)((TInt)aBuffer+offset+KReadSize-sizeof(TAny*));
+			expected = (TAny*)((T_IntPtr)aBuffer+offset+KReadSize-sizeof(TAny*));	// NOON: a whole address
 			if(*dataEnd != expected)
 				{
 				RDebug::Printf("Offset=%x, expected %x but read %x",offset,expected,*dataEnd);
@@ -586,7 +586,7 @@ void TestIpcMultipleThreads()
 	RChunk chunk;
 	TESTEQ(chunk.CreateLocal(KTestChunkSize,KTestChunkSize),KErrNone);
 	TAny** buffer = (TAny**)chunk.Base();
-	TAny** bufferEnd = (TAny**)((TInt)buffer+KTestChunkSize);
+	TAny** bufferEnd = (TAny**)((T_IntPtr)buffer+KTestChunkSize);	// NOON: a whole address
 	for(; buffer<bufferEnd; ++buffer)
 		*buffer=buffer;
 
@@ -602,7 +602,7 @@ void TestIpcMultipleThreads()
 	m.Complete(KErrNone);	// connect
 	User::WaitForRequest(stat);	// connection message report
 	TAny* ptrMem = User::Alloc(0x2000);
-	TPtr8* pptr = (TPtr8*)(((TInt)ptrMem&~0xfff)+0x1000-sizeof(TInt));
+	TPtr8* pptr = (TPtr8*)(((T_IntPtr)ptrMem&~0xfff)+0x1000-sizeof(TAny*));	// NOON: a whole address
 	new (pptr) TPtr8(chunk.Base(),KTestChunkSize,KTestChunkSize); // create a TPtr8 which straddles a page boundary
 	sess.Test(pptr);
 	IpcServer.Receive(IpcMesage);

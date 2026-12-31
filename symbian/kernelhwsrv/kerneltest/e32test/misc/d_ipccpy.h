@@ -57,9 +57,9 @@ public:
 	inline void IpcCpy(TRequestStatus& aStatus, TDes8& aDest)
 		{ DoRequest(ERequestIpcCpy, aStatus, (TAny*)&aDest); }
 	inline void BigRead(TAny* aDest, TInt aSize)
-		{ DoControl(EControlBigRead, aDest, (TAny*)aSize); }
+		{ DoControl(EControlBigRead, aDest, (TAny*)(T_IntPtr)aSize); }	// NOON: widened
 	inline void BigWrite(const TAny* aSrc, TInt aSize)
-		{ DoControl(EControlBigWrite, (TAny*)aSrc, (TAny*)aSize); }
+		{ DoControl(EControlBigWrite, (TAny*)aSrc, (TAny*)(T_IntPtr)aSize); }	// NOON: widened
 	inline TInt HardwareChunks(TLinAddr* aAddrs,TPtr8& aUserDes)
 		{ return DoControl(EControlHardwareChunks,aAddrs,&aUserDes); }
 #endif

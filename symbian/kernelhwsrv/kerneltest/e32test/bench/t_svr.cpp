@@ -440,16 +440,16 @@ TInt RDisplay::Read(TInt aArgIndex)
 		test_KErrNone(chunk.CreateLocal(KChunkSize, KChunkSize));
 		test_Equal(KChunkSize, chunk.Size());
 
-		TDesC* ptr = (TDesC*)(chunk.Base() + KChunkSize - 8);
-		Mem::Copy(ptr, &des3, 8);
+		TDesC* ptr = (TDesC*)(chunk.Base() + KChunkSize - sizeof(des3));	// NOON: 16 bytes in 64-bit
+		Mem::Copy(ptr, &des3, sizeof(des3));	// NOON:
 		test_Equal(KErrNone, SendMessage(CMyServer::ERead, aArgIndex, ptr));
 		
 		ptr = (TDesC*)(chunk.Base() + KChunkSize - 4);
 		Mem::Copy(ptr, &des3, 4);
 		test_Equal(KErrBadDescriptor, SendMessage(CMyServer::ERead, aArgIndex, ptr));
 		
-		ptr = (TDesC*)(chunk.Base() + KChunkSize - 12);
-		Mem::Copy(ptr, &des4, 12);
+		ptr = (TDesC*)(chunk.Base() + KChunkSize - sizeof(des4));	// NOON: 16 bytes in 64-bit
+		Mem::Copy(ptr, &des4, sizeof(des4));	// NOON:
 		test_Equal(KErrNone, SendMessage(CMyServer::ERead, aArgIndex, ptr));
 		
 		ptr = (TDesC*)(chunk.Base() + KChunkSize - 8);
@@ -462,8 +462,8 @@ TInt RDisplay::Read(TInt aArgIndex)
 		
 		chunk.Close();
 		
-		((TUint32*)&des3)[1] = 0x00001000; // make descriptor point to invalid memory
-		((TUint32*)&des4)[2] = 0x00001000; // make descriptor point to invalid memory
+		((TLinAddr*)&des3)[1] = 0x00001000; // NOON: was TUint32 // make descriptor point to invalid memory
+		((TLinAddr*)&des4)[sizeof(des4)/sizeof(TLinAddr)-1] = 0x00001000; // NOON: was TUint32 // make descriptor point to invalid memory
 		test_Equal(KErrBadDescriptor, SendMessage(CMyServer::ERead, aArgIndex, &des3));
 		test_Equal(KErrBadDescriptor, SendMessage(CMyServer::ERead, aArgIndex, &des4));
 		}
@@ -499,7 +499,7 @@ TInt RDisplay::TestDesLength(TInt aArgIndex)
 	test_Equal(0x10, SendMessage(CMyServer::EGetDesMaxLength, aArgIndex, &des2));
 	test_Equal(KErrBadDescriptor, SendMessage(CMyServer::EGetDesMaxLength, aArgIndex, &des3));
 	test_Equal(0x10, SendMessage(CMyServer::EGetDesMaxLength, aArgIndex, &des4));
-	test_Equal(0x10, SendMessage(CMyServer::EGetDesMaxLength, aArgIndex, &des5));
+	test_Equal(des5.MaxLength(), SendMessage(CMyServer::EGetDesMaxLength, aArgIndex, &des5));	// NOON: was 0x10; a cell of the heap may have room for more
 
 	// test bad descriptors
 	if (HaveVirtMem())
@@ -511,16 +511,16 @@ TInt RDisplay::TestDesLength(TInt aArgIndex)
 		test_KErrNone(chunk.CreateLocal(KChunkSize, KChunkSize));
 		test_Equal(KChunkSize, chunk.Size());
 
-		TDesC* ptr = (TDesC*)(chunk.Base() + KChunkSize - 8);
-		Mem::Copy(ptr, &des3, 8);
+		TDesC* ptr = (TDesC*)(chunk.Base() + KChunkSize - sizeof(des3));	// NOON: 16 bytes in 64-bit
+		Mem::Copy(ptr, &des3, sizeof(des3));	// NOON:
 		test_Equal(9, SendMessage(CMyServer::EGetDesLength, aArgIndex, ptr));
 		
 		ptr = (TDesC*)(chunk.Base() + KChunkSize - 4);
 		Mem::Copy(ptr, &des3, 4);
 		test_Equal(KErrBadDescriptor, SendMessage(CMyServer::EGetDesLength, aArgIndex, ptr));
 		
-		ptr = (TDesC*)(chunk.Base() + KChunkSize - 12);
-		Mem::Copy(ptr, &des4, 12);
+		ptr = (TDesC*)(chunk.Base() + KChunkSize - sizeof(des4));	// NOON: 16 bytes in 64-bit
+		Mem::Copy(ptr, &des4, sizeof(des4));	// NOON:
 		test_Equal(9, SendMessage(CMyServer::EGetDesLength, aArgIndex, ptr));
 		test_Equal(0x10, SendMessage(CMyServer::EGetDesMaxLength, aArgIndex, ptr));
 		
@@ -589,8 +589,8 @@ TInt RDisplay::Write(TInt aArgIndex)
 	// test bad descriptors - do this last as it corrupts the descriptors.
 	if (HaveVirtMem())
 		{
-		((TUint32*)&des3)[1] = 0x00001000; // make descriptor point to invalid memory
-		((TUint32*)&des4)[2] = 0x00001000; // make descriptor point to invalid memory
+		((TLinAddr*)&des3)[1] = 0x00001000; // NOON: was TUint32 // make descriptor point to invalid memory
+		((TLinAddr*)&des4)[sizeof(des4)/sizeof(TLinAddr)-1] = 0x00001000; // NOON: was TUint32 // make descriptor point to invalid memory
 		test_Equal(KErrBadDescriptor, SendMessage(CMyServer::EWrite, aArgIndex, &des3));
 		test_Equal(KErrBadDescriptor, SendMessage(CMyServer::EWrite, aArgIndex, &des4));
 		}

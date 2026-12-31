@@ -170,7 +170,7 @@ Do not edit this section by hand; rerun the tool.
 | `.pl` | 37 |
 | `.mmh` | 33 |
 | `.iby` | 31 |
-| total | 6028 |
+| total | 6029 |
 
 ### Includes
 
@@ -178,7 +178,7 @@ Unique (file, `#include`) pairs, best result over every .mmp that reaches the fi
 
 | Result | Count | Meaning |
 | --- | --- | --- |
-| exact | 9937 | resolves with matching letter case |
+| exact | 9935 | resolves with matching letter case |
 | case_only | 162 | resolves only if letter case is ignored: builds on Windows, fails on Linux |
 | backslash | 17 | resolves, but the path uses `\`: fails on Linux |
 | computed | 6 | file name comes from a macro; not resolved |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3061 | 2456 | 6501 | 39 | 770 | 3705 |
+| generic | 3062 | 2456 | 6501 | 39 | 765 | 3715 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 119 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -315,8 +315,8 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Indicator | Occurrences | Files |
 | --- | --- | --- |
-| `TLinAddr` / `TPhysAddr` uses | 5332 | 440 |
-| pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 876 | 163 |
+| `TLinAddr` / `TPhysAddr` uses | 5342 | 442 |
+| pointer-to-int casts (`(TInt)this`, `(TUint32)&x`, `reinterpret_cast<TInt>`, ...) | 871 | 160 |
 
 ### Areas (folder depth 3; generic, arm and emulator code)
 
@@ -335,7 +335,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kernel/eka/drivers` | 487 | 295 | 173 |
 | `kerneltest/f32test/demandpaging` | 275 | 0 | 0 |
 | `kerneltest/e32test/misc` | 266 | 1 | 5 |
-| `kerneltest/e32test/system` | 201 | 27 | 13 |
+| `kerneltest/e32test/system` | 201 | 27 | 15 |
 | `kerneltest/e32test/math` | 195 | 1 | 0 |
 | `kerneltest/e32test/debug` | 188 | 6 | 11 |
 | `kerneltest/e32test/nkernsa` | 119 | 7 | 37 |
@@ -372,7 +372,7 @@ Score = 3 x RVCT constructs + 2 x pointer casts + case-only/backslash includes.
 
 ### License headers
 
-EPL v1.0 header (first 40 lines): 5059 files. Source files with another copyright: 62. Source files with no header: 0.
+EPL v1.0 header (first 40 lines): 5060 files. Source files with another copyright: 62. Source files with no header: 0.
 
 Other copyright:
 

@@ -23,7 +23,7 @@
 
 extern "C" {
 GLREF_C TInt _E32Dll(TInt);
-#define MODULE_HANDLE ((TInt)_E32Dll)
+#define MODULE_HANDLE ((TInt)(T_IntPtr)_E32Dll)	// NOON: a program's addresses fit in 32 bits with a sign
 }
 
 #endif

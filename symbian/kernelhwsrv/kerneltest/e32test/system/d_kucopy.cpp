@@ -701,7 +701,7 @@ TInt DKUCopy::Request(TInt aFunction, TAny* a1, TAny* a2)
 			break;
 			}
 		case RKUCopy::EControlKernBufAddr:
-			r=(TInt)iBuf;
+			r=(TInt)(T_IntPtr)iBuf;	// NOON: the upper half of a kernel address is only its sign
 			break;
 		case RKUCopy::EControlRequestComplete:
 			Kern::RequestComplete(*(TRequestStatus**)&a1, KErrNone);

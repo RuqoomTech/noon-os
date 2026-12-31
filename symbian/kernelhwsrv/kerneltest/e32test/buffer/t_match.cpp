@@ -1553,7 +1553,7 @@ TBool RUnicodeTestDataFile::NextStmt(TPtrC8& aStmt)
             {
             }
         iStartPos += pEnd - pStart;
-        aStmt.Set(pStart, pEnd - pStart - 1);
+        aStmt.Set(pStart, (TInt)(pEnd - pStart - 1));	// NOON: widened
         return ETrue;
         }
     return EFalse;
@@ -1578,7 +1578,7 @@ TPtrC8 GetUnicodeDataField(const TPtrC8& aStr, TInt aFieldNo)
         {
         }
     //Construct a string from the field data
-    TPtrC8 ptr(pStart, pEnd - pStart - 1);
+    TPtrC8 ptr(pStart, (TInt)(pEnd - pStart - 1));	// NOON: widened
     return ptr;
     }
    

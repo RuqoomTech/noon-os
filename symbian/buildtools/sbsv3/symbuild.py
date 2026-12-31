@@ -721,7 +721,6 @@ NO_EFFECT_KEYWORDS = {
     "SMPSAFE",  # says the code is safe on several cores; only the old loader's flag uses it
     "ALWAYS_BUILD_AS_ARM",  # ARM rather than Thumb instructions
     "NOEXPORTLIBRARY",  # no library to link with is made here in any case
-    "NOSTRICTDEF",  # the .def file may list functions that are gone
     "EPOCALLOWDLLDATA",  # a DLL may have data of its own; the ROM builder allows it
     "STRICTDEPEND",  # how the old build worked out what to compile again
     "UNPAGED",  # keep the program in memory; there is no demand paging yet (Phase 4)
@@ -732,7 +731,7 @@ NO_EFFECT_KEYWORDS = {
 NO_EFFECT_WITH_VALUES = {"ROMTARGET", "RAMTARGET", "DOCUMENT"}
 # Kept in ExactMmp.image, for the ROM builder.
 IMAGE_KEYWORDS = {"UID", "VENDORID", "SECUREID", "CAPABILITY", "EPOCSTACKSIZE", "EPOCHEAPSIZE", "EPOCPROCESSPRIORITY",
-                  "DEFFILE", "LINKAS"}
+                  "DEFFILE", "LINKAS", "NOSTRICTDEF"}
 # START blocks for another compiler or system, skipped whole.
 OTHER_COMPILER_BLOCKS = {"ARMCC", "WINS"}
 # Compilers whose OPTION lines are skipped.
@@ -775,7 +774,7 @@ def read_mmp_exact(
                            "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY", "LIBRARY", "OPTION", "LINKEROPTION",
                            "FIRSTLIB", *IMAGE_KEYWORDS):
             raise line.error(f"unsupported keyword: {line.text}")
-        if not values:
+        if not values and keyword != "NOSTRICTDEF":
             raise line.error(f"{keyword} needs a value")
         if keyword in ("TARGET", "TARGETTYPE", "SOURCEPATH", "FIRSTLIB") and len(values) > 1:
             raise line.error(f"{keyword} takes one value: {line.text}")

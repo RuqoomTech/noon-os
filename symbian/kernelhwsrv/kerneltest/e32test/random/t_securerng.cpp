@@ -135,11 +135,11 @@ TInt GenerateRandomNumber(TAny*)
  */
 void SecureRNGTestWithMultiThread()
     {
-    test(SecureRNGTestThread1.Create(KSecureRNGTestThread1(),GenerateRandomNumber,KDefaultStackSize,0x200,0x900,NULL)== KErrNone);
+    test(SecureRNGTestThread1.Create(KSecureRNGTestThread1(),GenerateRandomNumber,KDefaultStackSize,0x200,0x2000,NULL)== KErrNone);	// NOON: was 0x900; a heap needs more for itself in 64-bit
     SecureRNGTestThread1.SetPriority(EPriorityLess);
-    test(SecureRNGTestThread2.Create(KSecureRNGTestThread2(),GenerateRandomNumber,KDefaultStackSize,0x200,0x900,NULL)== KErrNone);
+    test(SecureRNGTestThread2.Create(KSecureRNGTestThread2(),GenerateRandomNumber,KDefaultStackSize,0x200,0x2000,NULL)== KErrNone);	// NOON: was 0x900; a heap needs more for itself in 64-bit
     SecureRNGTestThread2.SetPriority(EPriorityLess);
-    test(SecureRNGTestThread3.Create(KSecureRNGTestThread3(),GenerateRandomNumber,KDefaultStackSize,0x200,0x900,NULL)== KErrNone);
+    test(SecureRNGTestThread3.Create(KSecureRNGTestThread3(),GenerateRandomNumber,KDefaultStackSize,0x200,0x2000,NULL)== KErrNone);	// NOON: was 0x900; a heap needs more for itself in 64-bit
     SecureRNGTestThread3.SetPriority(EPriorityLess);
     
     SecureRNGTestThread1.Resume();

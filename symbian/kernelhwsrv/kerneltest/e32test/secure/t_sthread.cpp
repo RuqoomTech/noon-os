@@ -132,7 +132,7 @@ void TestSetNormalApplicationPriorities(RThread& aThread)
 TInt TestThreadSetPriority(TAny* aArg)
 	{
 	RThread thisThread;
-	thisThread.SetPriority((TThreadPriority)(reinterpret_cast<TInt>(aArg)));
+	thisThread.SetPriority((TThreadPriority)(TInt)(T_IntPtr)aArg);	// NOON: was reinterpret_cast<
 	return KErrNone;
 	}
 
@@ -294,7 +294,7 @@ void TestThreadForPlatformSecurityTrap(TThreadFunction aFunction)
 	TBool jit = User::JustInTime();
 	TRequestStatus logonStatus;
 	RTestThread thread;
-	thread.Create(aFunction,(TAny*)(TUint)RThread().Id());
+	thread.Create(aFunction,(TAny*)(T_IntPtr)(TUint)RThread().Id());	// NOON: widened
 	thread.Logon(logonStatus);
 	User::SetJustInTime(EFalse);
 	thread.Resume();
@@ -747,7 +747,7 @@ TRequestStatus TestRequest;
 TInt TestThreadRequestComplete(TAny* aArg)
 	{
 	RThread thread;
-	TInt r = thread.Open((TInt)aArg);
+	TInt r = thread.Open((TInt)(T_IntPtr)aArg);	// NOON: widened
 	if(r==KErrNone)
 		{
 		TRequestStatus* status = &TestRequest;
@@ -764,7 +764,7 @@ void TestRequestComplete()
 
 	test.Start(_L("Test RequestComplete on thread in current process"));
 	TestRequest = KRequestPending;
-	thread.Create(TestThreadRequestComplete,(TAny*)(TUint)RThread().Id());
+	thread.Create(TestThreadRequestComplete,(TAny*)(T_IntPtr)(TUint)RThread().Id());	// NOON: widened
 	thread.Logon(logonStatus);
 	thread.Resume();
 	User::WaitForRequest(TestRequest);
@@ -781,7 +781,7 @@ void TestRequestComplete()
 
 	test.Next(_L("Test RequestComplete on thread in different process"));
 	TestRequest = KRequestPending;
-	process.Create(~0u,ETestProcessRequestComplete,RThread().Id(),(TInt)&TestRequest);
+	process.Create(~0u,ETestProcessRequestComplete,RThread().Id(),(TInt)(T_IntPtr)&TestRequest);	// NOON: widened
 	process.Logon(logonStatus);
 	process.Resume();
 	User::WaitForRequest(logonStatus);
@@ -798,7 +798,7 @@ void TestRequestComplete()
 TInt TestThreadRequestSignal(TAny* aArg)
 	{
 	RThread thread;
-	TInt r = thread.Open((TInt)aArg);
+	TInt r = thread.Open((TInt)(T_IntPtr)aArg);	// NOON: widened
 	if(r==KErrNone)
 		thread.RequestSignal();
 	return r;
@@ -812,7 +812,7 @@ void TestRequestSignal()
 	TInt count;
 
 	test.Start(_L("Test RequestSignal on thread in current process"));
-	thread.Create(TestThreadRequestSignal,(TAny*)(TUint)RThread().Id());
+	thread.Create(TestThreadRequestSignal,(TAny*)(T_IntPtr)(TUint)RThread().Id());	// NOON: widened
 	thread.Logon(logonStatus);
 	count = RThread().RequestCount();
 	test(count==0); // No signals yet

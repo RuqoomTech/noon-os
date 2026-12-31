@@ -333,7 +333,7 @@ TInt TestThreadServerKill(TAny* aArg)
 	if(r!=KErrNone)
 		return KErrGeneral;
 	User::SetJustInTime(EFalse);
-	r = Session.Send((TInt)aArg);
+	r = Session.Send((TInt)(T_IntPtr)aArg);	// NOON: widened
 	Session.Close();
 	return KErrGeneral;
 	}

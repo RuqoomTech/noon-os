@@ -224,7 +224,7 @@ LOCAL_C TInt clientThreadEntryPoint(TAny *param)
 //	RTimer rt[40];
 //	TUint c;
 
-	switch ((TUint32)param)
+	switch ((TUint32)(T_IntPtr)param)	// NOON: widened
 		{
 	case 1:
 		r=t.Open();

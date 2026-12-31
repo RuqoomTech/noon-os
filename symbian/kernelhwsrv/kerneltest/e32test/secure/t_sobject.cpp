@@ -110,7 +110,7 @@ TThreadId MainThreadId;
 TInt TestThreadDuplicate(TAny* aArg)
 	{
 	RHandleBase handle;
-	handle.SetHandle((TInt)aArg);
+	handle.SetHandle((TInt)(T_IntPtr)aArg);	// NOON: widened
 	RThread thread;
 	TInt r = thread.Open(MainThreadId);
 	if(r!=KErrNone)
@@ -125,7 +125,7 @@ TInt DuplicateInOtherThread(RHandleBase aHandle)
 	{
 	RThread thread;
 	TRequestStatus logonStatus;
-	thread.Create(_L(""),TestThreadDuplicate,KDefaultStackSize,KDefaultStackSize,KDefaultStackSize,(TAny*)aHandle.Handle());
+	thread.Create(_L(""),TestThreadDuplicate,KDefaultStackSize,KDefaultStackSize,KDefaultStackSize,(TAny*)(T_IntPtr)aHandle.Handle());	// NOON: widened
 	MainThreadId = RThread().Id();
 	thread.Logon(logonStatus);
 	thread.Resume();
@@ -593,7 +593,7 @@ TInt StartServer(TServerName aName)
 
 TInt DoThreadStartServer(TAny* aArg)
 	{
-	return StartServer((TServerName)(TInt)aArg);
+	return StartServer((TServerName)(TInt)(T_IntPtr)aArg);	// NOON: widened
 	}
 
 TRequestStatus ThrdSvrStat;

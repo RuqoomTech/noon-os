@@ -107,6 +107,8 @@ section.
 | `euser/`: `us_decode`, `us_exec`, `us_func`, `us_htab`, `us_ksvr`, `us_regn`, `cbase/ub_act`, `ub_array`, `ub_circ`, `ub_cln`, `ub_cons`, `ub_obj`, `epoc/up_utl`, `maths/um_dtor` and `unicode/collate.cpp` | 3.35, 3.36 | Whole addresses; distances are cut to 32 bits on purpose |
 | `euser/us_test.cpp`, `include/e32test.h` | 3.35, 3.41, 4.3 | Whole addresses; `RTest` prints to the debug port without a console, looks for it once, and goes on without a loader |
 | `kernel/scodeseg.cpp` | 4.3 | The search by address uses an aligned stand-in object, because the compiler removes a check for an odd address |
+| `memmodel/epoc/flexible/mprocess.cpp`, `mkernel.cpp` | 4.4 | Reading a descriptor of 16 bytes; stacks are doubled (ADR 0039) |
+| `euser/edll.mmp`, `epoc/up_std.h`, `epoc/up_dll_tls.cpp`, `include/d32comm.inl` | 4.4 | The entry point of a DLL as `Dll::Tls` needs it; whole addresses |
 | `include/gcc.h`, `include/e32def.h` | 4.1 | `IMPORT_D` without `dllimport`; `_FOFF` is a `TInt` again |
 | `euser/us_htab.cpp` | 4.1 | A set of pointers no longer writes past its element |
 | `kernel/sutils.cpp` | 3.6b | `Kern::AppendFormat` prints whole addresses |
@@ -150,9 +152,10 @@ section.
 | `active/`: `t_cact`, `t_ctimer`; `buffer/`: `ANY_PTR_ARR`, `t_farray`, `t_huff`, `t_lex`; `heap/`: `t_heap`, `t_heap2`, `t_heappagealloc`, `t_heapstress`; `prime/`: `t_rwlock`, `t_sem`; `system/t_trap`, `thread/t_thread.cpp` | 3.41 | Whole addresses |
 | `buffer/bin_srch.cpp` | 3.41 | An array of `TInt64`: `TInt32` is `TInt` here, and that array lacks what is tested |
 | `buffer/t_que.cpp`, `t_sque.cpp` | 3.41 | Links at offsets in steps of a pointer's size |
-| `buffer/t_lex.cpp` | 3.41 | Sets the system's language settings, as a start-up program does |
 | `buffer/t_buf`, `t_hashtab`, `bench/t_svr`, `mmu/t_chunk.cpp`, `mmu/d_gobble.h`, `freeram.h` | 4.1 | Whole addresses; `TRealX` goes to `Format` as plain bytes |
-| `datetime/t_time.cpp`, `prime/t_timer.cpp` | 4.1 | Language settings as in `t_lex`; a status is read again in each turn of a loop |
+| `datetime/t_time.cpp`, `prime/t_timer.cpp` | 4.1 | A status is read again in each turn of a loop |
+| `bench/`: `t_svr`, `t_svr2`, `t_svr5`; `buffer/t_match`, `dll/t_staticdata`; `misc/`: `d_ipccpy`, `t_cputime`, `t_destruct_slave`; `mmu/d_gobble`; `secure/`: `d_sldd`, `t_ipcsafety`, `t_smessage`, `t_sobject`, `t_sserver`, `t_sthread`; `system/`: `d_kucopy`, `t_kucopy` | 4.4 | Whole addresses |
+| `misc/t_ipccpy.cpp`, `bench/t_svr.cpp`, `random/t_securerng.cpp`, `stack/t_stacksize.cpp` | 4.4 | Sizes on 64-bit: descriptors, a small heap, doubled stacks |
 | `heap/t_heap.cpp`, `t_heapstress.cpp` | 3.41 | A heap starts at a multiple of 16; a tenth of the time |
 | `group/t_messge.mmp` | 3.41 | Local variables start at zero: the test compares some that nothing has set |
 
@@ -169,6 +172,6 @@ New files, by Noon OS:
 | `nkern/aarch64/ncsched.cpp`, `ncsched.S` | 1.5a, 2.1, 2.4, 2.6, 2.7, 3.38 | Interrupts off and on, kernel lock, start and end of an interrupt, thread switch (ADR 0021), floating-point registers |
 | `nkern/aarch64/vectors.S`, `vectors.cpp` | 2.2, 2.4, 2.7, 3.22, 3.30, 3.38, 3.41 | Exception vectors (ADR 0017), interrupt entry (ADR 0019), exceptions of threads, system calls (ADR 0036) |
 | `kernel/aarch64/entry.inl`, `v_entry.cpp`, `x_entry.cpp`, `d_entry.cpp`, `l_entry.cpp` | 3.16, 3.18 | Entry points of the variant, extensions, drivers and kernel libraries |
-| `euser/epoc/aarch64/`: `uc_exe`, `uc_dll`, `uc_trp`, `uc_i64`, `uc_realx`, `uc_exec`, `uc_utl.cpp`, `uc_start.S`, `uc_trap.S`, `statics.inl` | 3.35 to 3.39 | The user library's processor files: entry points, leaves, 64-bit and software numbers, system calls (ADR 0037) |
+| `euser/epoc/aarch64/`: `uc_exe`, `uc_dll`, `uc_trp`, `uc_i64`, `uc_realx`, `uc_exec`, `uc_utl.cpp`, `uc_start.S`, `uc_dllentry.S`, `uc_trap.S`, `statics.inl` | 3.35 to 3.39, 4.4 | The user library's processor files: entry points, leaves, 64-bit and software numbers, system calls (ADR 0037) |
 | `common/aarch64/atomics.cpp` | 1.5a, 2.1, 3.2, 3.4, 3.4b, 3.35 | Atomic and bit functions |
 | `../../kerneltest/e32test/nkernsa/aarch64/aarch64utils.cpp` | 3.4b to 3.4d | What the nanokernel tests need from the processor |

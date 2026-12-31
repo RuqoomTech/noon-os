@@ -42,7 +42,7 @@ Dll::FreeTls is called for all relevant threads if this must be avoided.
 TInt Dll::SetTls(TAny* aPtr)
 	{
 #ifdef __EPOC32__
-	return UserSvr::DllSetTls(MODULE_HANDLE, *(((TInt*)MODULE_HANDLE)+3), aPtr);
+	return UserSvr::DllSetTls(MODULE_HANDLE, *(((TInt*)_E32Dll)+3), aPtr);	// NOON: a whole address
 #else
 	return UserSvr::DllSetTls(MODULE_HANDLE, KDllUid_Special, aPtr);
 #endif
@@ -66,7 +66,7 @@ Dll::FreeTls is called for all relevant threads if this must be avoided.
 TAny* Dll::Tls()
 	{
 #ifdef __EPOC32__
-	return UserSvr::DllTls(MODULE_HANDLE, *(((TInt*)MODULE_HANDLE)+3));
+	return UserSvr::DllTls(MODULE_HANDLE, *(((TInt*)_E32Dll)+3));	// NOON: a whole address
 #else
 	return UserSvr::DllTls(MODULE_HANDLE, KDllUid_Special);
 #endif

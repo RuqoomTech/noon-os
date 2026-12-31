@@ -277,7 +277,7 @@ TInt DIpcCpy::Request(TInt aFunc, TAny* a1, TAny* a2)
 	{
 	if (aFunc == RIpcCpy::EControlBigRead)
 		{
-		TUint size = (TUint)a2;
+		TUint size = (TUint)(T_IntPtr)a2;	// NOON: widened
 		if (size > (TUint)KBigBufferSize)
 			return KErrOverflow;
 		kumemput(a1, iBigBuffer, size);
@@ -285,7 +285,7 @@ TInt DIpcCpy::Request(TInt aFunc, TAny* a1, TAny* a2)
 		}
 	else if (aFunc == RIpcCpy::EControlBigWrite)
 		{
-		TUint size = (TUint)a2;
+		TUint size = (TUint)(T_IntPtr)a2;	// NOON: widened
 		if (size > (TUint)KBigBufferSize)
 			return KErrOverflow;
 		kumemget(iBigBuffer, a1, size);

@@ -81,7 +81,7 @@ class NanokernelTest(unittest.TestCase):
     def test_ninja_file_lists_every_source_and_ninja_accepts_it(self) -> None:
         plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
         tests = [lib.target for lib in plan.libs if lib.path.startswith("symbian/kernelhwsrv/kerneltest/e32test/group/")]
-        self.assertEqual(len(tests), 49)
+        self.assertEqual(len(tests), 114)
         self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
                                                              "_virt_text.lib", "_virt_selftest.elf", "_virt_crash.elf",
                                                              "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf",
@@ -89,8 +89,8 @@ class NanokernelTest(unittest.TestCase):
                                                              "eext.lib", "edev.lib", "ekll.lib", "_virt_boot.bin",
                                                              "_virt_ecust.dll", "_virt_power.dll", "_virt_options.dll",
                                                              "_virt_kerneltest.dll", "exstart.dll",
-                                                             "eexe.lib", "edll.lib", "euser.dll", "_virt_hal.dll",
-                                                             "efsrv.dll", "efile.exe", "_virt_ustart.lib",
+                                                             "eexe.lib", "edll.lib", "edllstub.lib", "euser.dll",
+                                                             "_virt_hal.dll", "efsrv.dll", "efile.exe", "_virt_ustart.lib",
                                                              "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe",
                                                              "t_files.exe", "_virt_runner.exe", *tests])
         text = generate.ninja_text(plan, TOOLS)
@@ -284,18 +284,25 @@ class SmallTreeTest(unittest.TestCase):
     def test_programs_with_exports(self) -> None:
         """Symbian's file server: a program that other programs link to. Without a DEFFILE, the
         numbers of its functions are in the file that has its name."""
-        self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\n../kern/eexe\n../kern/edll\np\nq\n")
-        for name in ("eexe", "edll"):
+        self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\n../kern/eexe\n../kern/edll\n../kern/edllstub\np\nq\nr\ns\n")
+        for name in ("eexe", "edll", "edllstub"):
             self.write(f"kern/{name}.mmp", f"TARGET {name}.lib\nTARGETTYPE lib\nSOURCE a.cpp\n")
         self.write("board/p.mmp", "TARGET p.exe\nTARGETTYPE exexp\nSOURCE main.cpp\n")
         self.write("board/q.mmp", "TARGET q.fsy\nTARGETTYPE fsy\nSOURCE main.cpp\n")
         self.write("board/main.cpp", "")
         self.write("eabi/pu.def", "")
+        self.write("board/r.mmp", "TARGET r.dll\nTARGETTYPE dll\nNOSTRICTDEF\nSOURCE main.cpp\n")
+        self.write("board/s.mmp", "TARGET s.dll\nTARGETTYPE dll\nSOURCE main.cpp\n")
+        for name in ("r", "ru", "s", "su"):
+            self.write(f"eabi/{name}.def", "")
         plan = self.plan()
-        self.assertRegex(generate.ninja_text(plan, TOOLS), r"build out/b/q.fsy: join .*out/b/edll.lib")
+        self.assertRegex(generate.ninja_text(plan, TOOLS), r"build out/b/q.fsy: join .*out/b/edll.lib.*out/b/edllstub.lib")
         programs = json.loads(generate.programs_json(self.root, plan))
         self.assertEqual((programs["p.exe"]["type"], programs["p.exe"]["def"]), ("exe", "eabi/pu.def"))
         self.assertEqual((programs["q.fsy"]["type"], programs["q.fsy"]["def"]), ("fsy", ""))
+        # Symbian adds a u to the name of the file, unless the .mmp says NOSTRICTDEF
+        self.assertEqual((programs["r.dll"]["def"], programs["s.dll"]["def"]), ("eabi/r.def", "eabi/su.def"))
+        self.assertNotIn("nostrictdef", programs["r.dll"])
 
     def test_link_errors(self) -> None:
         self.add_program("STATICLIBRARY y.lib")

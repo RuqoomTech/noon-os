@@ -1068,8 +1068,8 @@ TInt DThread::ReadAndParseDesHeader(const TAny* aSrc, TDesHeader& aDest)
 	TLinAddr pAlias;
 	TUint8* pDest = (TUint8*)&aDest;
 	TUint alias_size = 0;
-	TInt length = 12;	// NOON: only means that nothing has been read yet
-	TInt type = KErrBadDescriptor;
+	TInt length = 16;	// NOON: was 12
+	TInt type = KErrBadDescriptor;	// NOON: until the first word has been read
 	while (length > 0)
 		{
 #ifdef __BROADCAST_CACHE_MAINTENANCE__
@@ -1086,11 +1086,11 @@ TInt DThread::ReadAndParseDesHeader(const TAny* aSrc, TDesHeader& aDest)
 			}
 
 		// read either the first word, or as much as aliased of the remainder
-		TInt l = length == 12 ? sizeof(TUint32) : Min(length, alias_size);
+		TInt l = type < 0 ? sizeof(TUint32) : Min(length, alias_size);	// NOON: was length == 12, which now also means that the address is left
 		if (Kern::SafeRead((TAny*)pAlias, (TAny*)pDest, l))
 			break;  // exception reading from user space
 		
-		if (length == 12)  
+		if (type < 0)	// NOON: was length == 12
 			{
 			// we have just read the first word, so decode the descriptor type
 			type = *(TUint32*)pDest >> KShiftDesType8;

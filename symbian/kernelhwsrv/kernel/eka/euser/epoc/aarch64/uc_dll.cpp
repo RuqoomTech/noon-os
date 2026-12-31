@@ -7,13 +7,13 @@
 //
 // Description:
 // e32\euser\epoc\aarch64\uc_dll.cpp
-// Noon OS file, not Symbian's: the entry point of a DLL. It follows ..\x86\uc_dll.cpp, by
-// Nokia Corporation.
+// Noon OS file, not Symbian's: what a DLL does when it is entered, called from uc_dllentry.S.
+// It follows ..\x86\uc_dll.cpp, by Nokia Corporation.
 //
 
 #include "statics.inl"
 
-extern "C" TInt _E32Dll(TInt aReason)
+extern "C" TInt _E32Dll_Body(TInt aReason)
 	{
 	if (aReason==KModuleEntryReasonProcessAttach)
 		constructStatics();

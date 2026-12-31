@@ -91,6 +91,7 @@ CXX_FLAGS = [
     "-fshort-wchar",  # L"..." holds 16-bit characters: _L and _LIT divide its size by 2
     "-fno-exceptions",
     "-fno-rtti",
+    "-fno-threadsafe-statics",  # a function's own objects, as Symbian's compiler made them
     "-fno-delete-null-pointer-checks",  # Symbian code asks whether `this` is NULL
     "-fno-strict-aliasing",  # Symbian code reads and writes objects through other types
     "-DGCC4_OR_LATER",  # gcc.h: EXPORT_C sets the visibility; dllexport is for Windows only
@@ -126,6 +127,7 @@ LIBRARY_TYPES = ("klib", "lib")
 ROM_TYPES = {"exexp": "", "var": "evar.lib", "kext": "eext.lib", "ldd": "edev.lib", "pdd": "edev.lib",
              "kdll": "ekll.lib", "exe": "eexe.lib", "dll": "edll.lib", "fsy": "edll.lib",
              "boot": ""}  # ours: the bootstrap, which Symbian built with a makefile
+DLL_STUBS = "edllstub.lib"  # Dll::Tls() and the like. Symbian's build linked it to every DLL too
 USER_TYPES = ("lib", "exe", "dll", "fsy")  # code that runs in user mode, as does the file server (below)
 ROM_BUILDER = ("symbian/buildtools/rom/rombuild.py", "symbian/buildtools/rom/romformat.py")
 STANDALONE = "standalone"  # ours: a program that runs without the full kernel and a ROM
@@ -238,6 +240,8 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
         mmp.first_library = mmp.first_library or ROM_TYPES.get(mmp.targettype, "")
         if mmp.first_library and mmp.first_library not in made:
             raise BuildFileError(f"{mmp.path}: no .mmp makes {mmp.first_library}")
+        if mmp.first_library == "edll.lib" and DLL_STUBS in made:
+            mmp.libraries.append(DLL_STUBS)
         if mmp.targettype in LIBRARY_TYPES and mmp.libraries:
             raise BuildFileError(f"{mmp.path}: a library cannot have a STATICLIBRARY")
         if mmp.targettype in LIBRARY_TYPES and mmp.linker_options:
@@ -252,12 +256,16 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
 
 def def_file(root: Path, mmp: symbuild.ExactMmp) -> str:
     """The file that numbers a DLL's functions, or "" if it has none. For the compilers with
-    the common ABI, Symbian adds a u to the name and puts EABI in the place of ~."""
+    the common ABI, Symbian adds a u to the name, unless the .mmp says NOSTRICTDEF, and puts
+    EABI in the place of ~."""
     values = mmp.image.get("DEFFILE") or [f"{PurePosixPath(mmp.target).stem}.def"]
     path = PurePosixPath(values[0].replace("\\", "/"))
     folder = "../eabi" if str(path.parent) == "." else str(path.parent).replace("~", "eabi")
-    found = symbuild.join(str(PurePosixPath(mmp.path).parent), f"{folder}/{path.stem}u{path.suffix}")
-    return found if (root / found).is_file() else ""
+    for letter in ("", "u") if "NOSTRICTDEF" in mmp.image else ("u",):
+        found = symbuild.join(str(PurePosixPath(mmp.path).parent), f"{folder}/{path.stem}{letter}{path.suffix}")
+        if (root / found).is_file():
+            return found
+    return ""
 
 
 def programs_json(root: Path, plan: Plan) -> str:
@@ -265,7 +273,8 @@ def programs_json(root: Path, plan: Plan) -> str:
     programs = {}
     for mmp in plan.libs:
         if mmp.targettype in ROM_TYPES:
-            facts = {key.lower(): values for key, values in mmp.image.items() if key != "DEFFILE"}
+            facts = {key.lower(): values for key, values in mmp.image.items()
+                     if key not in ("DEFFILE", "NOSTRICTDEF")}
             programs[mmp.target] = {"type": mmp.targettype, "libraries": mmp.imports,
                                     "def": def_file(root, mmp), **facts}
     return json.dumps(programs, indent=1) + "\n"

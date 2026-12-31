@@ -55,6 +55,9 @@ ENTRY_POINTS = ("_E32Startup_Body", "_E32Startup", "_E32Dll", "_start")
 # Attributes of a file, from f32file.h
 ATT_READ_ONLY, ATT_DIR, ATT_XIP = 0x01, 0x10, 0x80
 KDLL_UID, KEXE_UID = 0x10000079, 0x1000007A  # KDynamicLibraryUidValue, KExecutableImageUidValue
+# The second UID, if the .mmp file does not say it: KLogicalDeviceDriverUidValue and
+# KPhysicalDeviceDriverUidValue of e32uid.h. The loader refuses a driver without it.
+SECOND_UIDS = {"ldd": 0x100000AF, "pdd": 0x100039D0}
 CAPABILITIES = """TCB CommDD PowerMgmt MultimediaDD ReadDeviceData WriteDeviceData DRM TrustedUI ProtServ DiskAdmin
     NetworkControl AllFiles SwEvent NetworkServices LocalServices ReadUserData WriteUserData Location SurroundingsDD
     UserEnvironment""".split()  # TCapability, in this order
@@ -537,7 +540,7 @@ class Builder:
         entry = elf.entry
         file, facts = program.file, program.facts
         exe = program.executable
-        uids = [int(value, 0) for value in facts.get("uid", [])]
+        uids = [int(value, 0) for value in facts.get("uid", [])] or [SECOND_UIDS.get(facts["type"], 0)]
         uids = [KEXE_UID if exe else KDLL_UID, *uids, 0, 0][:3]
         flags = (KINDS[file.kind] | FLAG_ABI | FLAG_ENTRY | FLAG_CODE_UNPAGED | FLAG_DATA_UNPAGED
                  | (0 if exe else FLAG_DLL))
@@ -596,16 +599,16 @@ class Builder:
     def write_folder(self, folder: str, files: dict[str, tuple[str, int, int]]) -> int:
         """Write a TRomDir after the folders inside it, and return its address."""
         prefix = f"{folder}\\" if folder else ""
-        members: dict[str, tuple[str, int, int, int]] = {}  # by name in capitals
+        members: dict[str, tuple[str, int, int, int]] = {}  # by name in small letters
         for path, address, attributes in files.values():
             if not path.lower().startswith(prefix.lower()):
                 continue
             name, _, deeper = path[len(prefix):].partition("\\")
             if not deeper:
-                members[name.upper()] = (name, self.sizes[path.lower()], address, attributes)
-            elif name.upper() not in members:
+                members[name.lower()] = (name, self.sizes[path.lower()], address, attributes)
+            elif name.lower() not in members:
                 inner = self.write_folder(prefix + name, files)
-                members[name.upper()] = (name, 0, inner, ATT_DIR | ATT_READ_ONLY)
+                members[name.lower()] = (name, 0, inner, ATT_DIR | ATT_READ_ONLY)
         body, offsets = b"", {}
         for key, (name, size, address, attributes) in members.items():
             text = name.encode("utf-16-le")
@@ -615,6 +618,7 @@ class Builder:
                 rom.ROM_ENTRY.put(entry, 0, name_, value)
             offsets[key] = len(body)
             body += (bytes(entry[:rom.ROM_ENTRY.fixed]) + text).ljust(align(rom.ROM_ENTRY.fixed + len(text), 8), b"\0")
+        # The file server searches by halves, and turns A to Z into small letters: _ comes first
         order = sorted(members, key=lambda key: (not members[key][3] & ATT_DIR, key.encode("utf-16-be")))
         folders = sum(1 for key in members if members[key][3] & ATT_DIR)
         offset = [offsets[key] // rom.ENTRY_OFFSET_UNIT for key in order]

@@ -161,7 +161,7 @@ TInt DTest::Request(TInt aFunction, TAny* a1, TAny* a2)
 		case RLddTest::ESetKernelConfigFlags:
 			{
 			TSuperPage& superPage = Kern::SuperPage();
-			superPage.SetKernelConfigFlags((TUint32)a1);
+			superPage.SetKernelConfigFlags((TUint32)(T_UintPtr)a1);	// NOON:
 			break;
 			}
 

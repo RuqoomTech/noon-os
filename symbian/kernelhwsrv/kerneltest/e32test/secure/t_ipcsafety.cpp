@@ -139,7 +139,7 @@ TInt BadWriterThread(TAny*)
 	// wait for the server to tell us where to overwrite
 	BadSemaphore.Wait();
 
-	TInt* target = (TInt*)(((TUint)DataToSplat&KAliasMask)|(TUint)KAliasRegion);
+	TInt* target = (TInt*)(((TLinAddr)DataToSplat&KAliasMask)|(TLinAddr)KAliasRegion);	// NOON: was TUint
 	*target = KErrGeneral;
 
 	return KErrNone;

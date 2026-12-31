@@ -59,9 +59,9 @@ TInt E32Main()
 	test_Equal(~KTestValue,Data[2]);
 	test_Equal(0xffffffffu,Data[3]);
 
-	test_Equal(&E32Main,CodePointer);
+	test(E32Main==CodePointer);	// NOON: was test_Equal, for numbers of 32 bits
 
-	test_Equal(Data,DataPointer);
+	test(Data==DataPointer);	// NOON: the same
 
 	TInt i;
 	for(i=0; i<TInt(sizeof(Bss)/sizeof(Bss[0])); ++i)

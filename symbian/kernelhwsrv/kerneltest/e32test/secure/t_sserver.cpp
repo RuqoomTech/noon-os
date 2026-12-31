@@ -601,7 +601,7 @@ TInt TestParam = 0;
 
 TInt TestThreadFunction(TAny* aParam)
 	{
-	return Session.Send((TInt)aParam,TIpcArgs(TestParam));
+	return Session.Send((TInt)(T_IntPtr)aParam,TIpcArgs(TestParam));	// NOON: widened
 	}
 
 void DoTest(TInt aFunction,TExitType aExitType,TInt aExitReason,TInt aParam=0)
@@ -611,7 +611,7 @@ void DoTest(TInt aFunction,TExitType aExitType,TInt aExitReason,TInt aParam=0)
 	test.Next(title);
 
 	RTestThread thread;
-	thread.Create(TestThreadFunction,(TAny*)aFunction);
+	thread.Create(TestThreadFunction,(TAny*)(T_IntPtr)aFunction);	// NOON: widened
 	TRequestStatus logon;
 	thread.Logon(logon);
 	TestParam = aParam;
@@ -883,7 +883,7 @@ void TestIpc()
 
 	for (i=0;i<100;i++)
 		{
-		TInt descAddress = (TInt) (c.Base() + (Random(seed) % 0x1000));
+		TInt descAddress = (TInt)(T_IntPtr) (c.Base() + (Random(seed) % 0x1000));	// NOON: widened
 		TInt descSize=Random(seed)%0x1000;
 
 		TUint* descData = (TUint*)&ptr;
@@ -957,7 +957,7 @@ void TestSubSessions()
 	TPtr8 replyDes((TUint8*)&reply,sizeof(reply));
 	r = sub.Send(ETestEchoArgs,TIpcArgs(&replyDes,123,456,789));
 	test(r==KErrNone);
-	test(reply[0]==(TInt)&replyDes);
+	test(reply[0]==(TInt)(T_IntPtr)&replyDes);	// NOON: widened
 	test(reply[1]==123);
 	test(reply[2]==456);
 	test(reply[3]==KSubSessionHandle);

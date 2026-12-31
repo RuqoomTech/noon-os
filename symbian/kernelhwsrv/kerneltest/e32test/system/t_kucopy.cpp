@@ -305,7 +305,7 @@ void TestErrors()
 	User::SetJustInTime(jit);
 	}
 
-void RequestCompleteBadPointer(TUint aBadAddress)
+void RequestCompleteBadPointer(TLinAddr aBadAddress)	// NOON: was TUint
 	{
 	TRequestStatus* badStatus = (TRequestStatus*)aBadAddress;
 	test.Printf(_L("Test Kern::RequestComplete to %08x\n"), aBadAddress);
@@ -362,7 +362,7 @@ void TestRequestCompleteTrapped()
 		{
 		RequestCompleteBadPointer(0x80000000);
 		RequestCompleteBadPointer(0xfffffff0);
-		RequestCompleteBadPointer((TUint)KU.KernelBufferAddress());
+		RequestCompleteBadPointer((TLinAddr)KU.KernelBufferAddress());	// NOON: was TUint
 		}
 	}
 

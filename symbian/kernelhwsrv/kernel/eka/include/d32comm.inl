@@ -57,7 +57,7 @@ inline void RBusDevComm::Caps(TDes8 &aCaps)
 inline TUint RBusDevComm::Signals()
 	{return(DoControl(EControlSignals));}
 inline void RBusDevComm::SetSignals(TUint aSetMask,TUint aClearMask)
-	{DoControl(EControlSetSignals,(TAny *)aSetMask,(TAny *)aClearMask);}
+	{DoControl(EControlSetSignals,(TAny *)(T_IntPtr)aSetMask,(TAny *)(T_IntPtr)aClearMask);}	// NOON: widened
 inline TInt RBusDevComm::QueryReceiveBuffer()
 	{return(DoControl(EControlQueryReceiveBuffer));}
 inline void RBusDevComm::ResetBuffers()
@@ -65,7 +65,7 @@ inline void RBusDevComm::ResetBuffers()
 inline TInt RBusDevComm::ReceiveBufferLength()
 	{return(DoControl(EControlReceiveBufferLength));}
 inline TInt RBusDevComm::SetReceiveBufferLength(TInt aLength)
-	{return(DoControl(EControlSetReceiveBufferLength,(TAny *)aLength));}
+	{return(DoControl(EControlSetReceiveBufferLength,(TAny *)(T_IntPtr)aLength));}	// NOON: widened
 inline void RBusDevComm::NotifySignalChange(TRequestStatus& aStatus, TUint& aSignals, TUint aSignalMask)
 	{DoRequest(ERequestNotifySignalChange,aStatus,&aSignals,&aSignalMask);}
 inline void RBusDevComm::NotifySignalChangeCancel()
@@ -77,7 +77,7 @@ inline void RBusDevComm::NotifyReceiveDataAvailableCancel()
 inline TUint RBusDevComm::MinTurnaroundTime()
 	{return(DoControl(EControlMinTurnaroundTime));}
 inline TInt RBusDevComm::SetMinTurnaroundTime(TUint aMicroSeconds)
-	{return(DoControl(EControlSetMinTurnaroundTime,(TAny *)aMicroSeconds));}
+	{return(DoControl(EControlSetMinTurnaroundTime,(TAny *)(T_IntPtr)aMicroSeconds));}	// NOON: widened
 #ifdef _DEBUG_DEVCOMM
 inline void RBusDevComm::DebugInfo(TDes8 &aInfo)
 	{DoControl(EControlDebugInfo,&aInfo);}
@@ -118,7 +118,7 @@ inline void RBusDevCommDCE::Caps(TDes8 &aCaps)
 inline TUint RBusDevCommDCE::Signals()
 	{return(DoControl(EControlSignals));}
 inline void RBusDevCommDCE::SetSignals(TUint aSetMask,TUint aClearMask)
-	{DoControl(EControlSetSignals,(TAny *)aSetMask,(TAny *)aClearMask);}
+	{DoControl(EControlSetSignals,(TAny *)(T_IntPtr)aSetMask,(TAny *)(T_IntPtr)aClearMask);}	// NOON: widened
 inline TInt RBusDevCommDCE::QueryReceiveBuffer()
 	{return(DoControl(EControlQueryReceiveBuffer));}
 inline void RBusDevCommDCE::ResetBuffers()
@@ -126,7 +126,7 @@ inline void RBusDevCommDCE::ResetBuffers()
 inline TInt RBusDevCommDCE::ReceiveBufferLength()
 	{return(DoControl(EControlReceiveBufferLength));}
 inline TInt RBusDevCommDCE::SetReceiveBufferLength(TInt aLength)
-	{return(DoControl(EControlSetReceiveBufferLength,(TAny *)aLength));}
+	{return(DoControl(EControlSetReceiveBufferLength,(TAny *)(T_IntPtr)aLength));}	// NOON: widened
 inline void RBusDevCommDCE::NotifySignalChange(TRequestStatus& aStatus,TUint& aSignals,TUint aSignalMask)
 	{DoRequest(ERequestNotifySignalChange,aStatus,&aSignals,&aSignalMask);}
 inline void RBusDevCommDCE::NotifySignalChangeCancel()

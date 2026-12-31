@@ -67,7 +67,7 @@ TBool GetCpuTimeIsSupported()
 
 TInt SetCpuAffinity(TInt aCore)
     {
-    TInt r = UserSvr::HalFunction(EHalGroupKernel, EKernelHalLockThreadToCpu, (TAny *)aCore, 0);
+    TInt r = UserSvr::HalFunction(EHalGroupKernel, EKernelHalLockThreadToCpu, (TAny *)(T_IntPtr)aCore, 0);	// NOON: widened
     test(r == KErrNone);  
     return r;
     }

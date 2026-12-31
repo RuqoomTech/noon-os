@@ -5,6 +5,7 @@
 #include <e32debug.h>
 #include <e32power.h>
 #include <e32property.h>
+#include <e32svr.h>
 
 #include "options.h"
 
@@ -40,6 +41,7 @@ void Run(const TDesC& program, const TDesC& commandLine) {
 }  // namespace
 
 TInt E32Main() {
+    UserSvr::LocalePropertiesSetDefaults();     // a start-up program does this (Symbian's estart.cpp)
     TBuf8<virt::kOptionSize> option;
     const TInt r = RProperty::Get(virt::kOptions, virt::EOptionTest, option);
     if (r == KErrNone) {

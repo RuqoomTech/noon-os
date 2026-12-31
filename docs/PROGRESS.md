@@ -11,8 +11,8 @@ All code is under `symbian/`, and originals are updated in place
 ([ADR 0027](decisions/0027-one-source-tree.md)).
 **The full kernel runs a normal Symbian program in QEMU**: `run.py kernel`. Symbian's own tests of
 the user library pass: `run.py e32test`.
-Symbian's file server starts, and its loader runs those tests.
-Next: task 4.4, messages between processes, and then straight on.
+Symbian's file server starts, and its loader runs those tests, 79 of them.
+Next: task 4.5b, leaves as C++ exceptions, and then straight on.
 
 ## Phase 4 tasks
 
@@ -21,7 +21,9 @@ Next: task 4.4, messages between processes, and then straight on.
 | 4.1 | `hal.dll` | Done | `halcfg.py`; [log/phase-4.md](log/phase-4.md) |
 | 4.2 | The file server compiles | Done | `efsrv.dll`, and `efile.exe` with the loader inside |
 | 4.3 | The file server starts | Done | `run.py e32test t_files` |
-| 4.5 | Programs from the ROM | In part | Symbian's loader starts every test; DLLs that a program asks for remain |
+| 4.4 | Messages between processes | Done | `t_svr`, `t_mqueue`, `t_property`, `t_ipccpy` and more; [ADR 0039](decisions/0039-stacks-twice-as-large.md) |
+| 4.5 | Programs from the ROM | Done | Programs, DLLs and drivers; 79 of Symbian's tests pass |
+| 4.5b | Leaves as C++ exceptions | Next | `t_svr5` needs it |
 
 ## Phase 3 gate review
 
@@ -150,7 +152,7 @@ Phase 3 is 39 to 75, both guesses.
 ## Open questions
 
 **Before Phase 5**
-- Leaves by C++ exceptions, or stay with jumping back? Count the code that needs them (ADR 0037).
+- None. Leaves become C++ exceptions, in task 4.5b: Symbian's own server code needs it.
 
 **Later phases**
 - What does SymOS (an EKA2-based system for the Raspberry Pi) really contain, and can its

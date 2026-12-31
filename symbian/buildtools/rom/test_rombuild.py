@@ -155,6 +155,7 @@ class SmallRomTest(unittest.TestCase):
                              kernel.address(name))
         head = self.head(image, "three.ldd")
         self.assertEqual(head["iDllRefTable"], 0)  # the kernel needs no loading
+        self.assertEqual((head["iUid1"], head["iUid2"]), (0x10000079, 0x100000AF))  # the loader asks for them
         # Code and data that need a larger step than the ROM's still are where the linker put them.
         driver = rombuild.Elf((self.root / "out/x/three.ldd.elf").read_bytes())
         self.assertEqual((head["iEntryPoint"] % 2048, head["iEntryPoint"]), (0, driver.address("_E32Dll")))
@@ -198,13 +199,13 @@ class SmallRomTest(unittest.TestCase):
         self.add("boot.bin", "int n = 4; extern \"C\" int* _start() { return &n; }")
         self.fails(text, "the bootstrap cannot have variables")
 
-    def test_files_are_sorted_as_the_kernel_searches(self) -> None:
+    def test_files_are_sorted_as_the_file_server_searches(self) -> None:
         self.add_kernel()
         (self.root / "f.txt").write_bytes(b"hello")
         names = ["b.txt", "A.TXT", "_c.txt", "z\\in.txt", "Y\\deep\\in.txt"]
         image = self.build("primary=k.exe ekern.exe\n" + "".join(f"data=f.txt {name}\n" for name in names))
         lines = [line.split()[0] for line in rombuild.list_rom(image)[1:]]
-        self.assertEqual(lines, ["\\Y\\deep\\in.txt", "\\z\\in.txt", "\\A.TXT", "\\b.txt", "\\ekern.exe", "\\_c.txt"])
+        self.assertEqual(lines, ["\\Y\\deep\\in.txt", "\\z\\in.txt", "\\_c.txt", "\\A.TXT", "\\b.txt", "\\ekern.exe"])
         self.assertIn(b"hello", image)
 
     def test_mistakes_in_the_description(self) -> None:

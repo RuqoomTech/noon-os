@@ -221,7 +221,7 @@ def run_kernel_crashes(elf: Path, timeout: float, show_all: bool) -> int:
 def run_e32test(elf: Path, timeout: float, only: list[str]) -> int:
     """Symbian's own tests, each on its own machine and four at once."""
     listing = (HERE / "rom/e32test.oby").read_text(encoding="utf-8")
-    names = list(only) or re.findall(r"^file=\s+(t_\w+)\.exe", listing, re.M)
+    names = list(only) or re.findall(r"^file=\s+(t_\w+)\.exe(?!.*// (?:helper|waits for))", listing, re.M)
     names.sort(key=lambda name: name not in SLOW_TESTS)         # they decide how long it all takes
 
     def run(name: str) -> tuple[str, str, str | None]:

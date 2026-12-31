@@ -81,9 +81,9 @@ inline void RLddTest::GetIds(RLddTest::TIds& aIds)
 inline TUint32 RLddTest::GetKernelConfigFlags()
 	{ return DoControl(EGetKernelConfigFlags); }
 inline void RLddTest::SetKernelConfigFlags(TUint32 aNewFlags)
-	{ DoControl(ESetKernelConfigFlags, (TAny*)aNewFlags); }
+	{ DoControl(ESetKernelConfigFlags, (TAny*)(T_IntPtr)aNewFlags); }	// NOON: widened
 inline void RLddTest::SetDisabledCapabilities0(TUint32 aNewWord0)
-	{ DoControl(ESetDisabledCapabilities0, (TAny*)aNewWord0); }
+	{ DoControl(ESetDisabledCapabilities0, (TAny*)(T_IntPtr)aNewWord0); }	// NOON: widened
 inline void RLddTest::KernelTestData(TUint32*& aAddress, TUint32& aData)
 	{ DoControl(EKernelTestData, &aAddress,&aData); }
 inline void RLddTest::GetSecureInfos(TSecurityInfo* aThreadSecureInfo, TSecurityInfo* aProcessSecureInfo)

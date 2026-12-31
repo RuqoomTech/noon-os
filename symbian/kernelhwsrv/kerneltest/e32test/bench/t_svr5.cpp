@@ -94,8 +94,8 @@ public:
 
 TInt AsyncMsgOrder(const TInt& aL, const TInt& aR)
 	{
-	TInt lh = (TInt)&aL;
-	TInt rh = (TInt)&aR;
+	TInt lh = (TInt)(T_IntPtr)&aL;	// NOON: widened
+	TInt rh = (TInt)(T_IntPtr)&aR;	// NOON: widened
 	RMessage2 l(*(const RMessagePtr2*)&lh);
 	RMessage2 r(*(const RMessagePtr2*)&rh);
 	return l.Int0() - r.Int0();
@@ -353,7 +353,7 @@ TInt CMySession::Hold(const RMessage2& a)
 	TInt r = GetClientName(a, fn);
 	testSvr(r==KErrNone);
     testSvr.Printf(_L("Hold message from %S ord %08x arg %08x\n"), &fn, ord, arg);
-	r = iAsyncMsgArray.InsertInOrder((const TInt*)a.Handle(), &AsyncMsgOrder);
+	r = iAsyncMsgArray.InsertInOrder((const TInt*)(T_IntPtr)a.Handle(), &AsyncMsgOrder);	// NOON: widened
 	return r;
 	}
 
@@ -368,7 +368,7 @@ TInt CMySession::Release(const RMessage2& a)
 	testSvr.Printf(_L("Release message from %S req_count=%d count=%d\n"), &fn, req_count, count);
 	while (count--)
 		{
-		TInt mp = (TInt)iAsyncMsgArray[0];
+		TInt mp = (TInt)(T_IntPtr)iAsyncMsgArray[0];	// NOON: widened
 		iAsyncMsgArray.Remove(0);
 		RMessage2 m(*(const RMessagePtr2*)&mp);
 		TInt arg = m.Int1();
@@ -731,7 +731,7 @@ void RogueThreadTest()
 TInt SecondClient(TAny* aSession)
 	{
 	RDisplay d;
-	d.SetHandle(TInt(aSession));
+	d.SetHandle(TInt(T_IntPtr(aSession)));	// NOON: widened
 	TInt r=d.Display(_L("Second client"));
 	if (r!=KErrNone)
 		return r;
@@ -766,7 +766,7 @@ TInt SecondClient(TAny* aSession)
 TInt ThirdClient(TAny* aSession)
 	{
 	RDisplay d;
-	d.SetHandle(TInt(aSession));
+	d.SetHandle(TInt(T_IntPtr(aSession)));	// NOON: widened
 	TInt r=d.Display(_L("Third client"));
 	if (r!=KErrNone)
 		return r;
@@ -785,7 +785,7 @@ TInt ThirdClient(TAny* aSession)
 void TestSecondClient(RSessionBase& aSession)
 	{
 	RThread t;
-	TInt r=t.Create(_L("SecondClient"),SecondClient,0x1000,NULL,(TAny*)aSession.Handle());
+	TInt r=t.Create(_L("SecondClient"),SecondClient,0x1000,NULL,(TAny*)(T_IntPtr)aSession.Handle());	// NOON: widened
 	test_KErrNone(r);
 	TRequestStatus s;
 	t.Logon(s);
@@ -798,7 +798,7 @@ void TestSecondClient(RSessionBase& aSession)
 void TestThirdClient(RSessionBase& aSession)
 	{
 	RThread t;
-	TInt r=t.Create(_L("ThirdClient"),ThirdClient,0x1000,NULL,(TAny*)aSession.Handle());
+	TInt r=t.Create(_L("ThirdClient"),ThirdClient,0x1000,NULL,(TAny*)(T_IntPtr)aSession.Handle());	// NOON: widened
 	test_KErrNone(r);
 	TRequestStatus s;
 	t.Logon(s);
@@ -811,7 +811,7 @@ void TestThirdClient(RSessionBase& aSession)
 TInt FourthClient(TAny* aSession)
 	{
 	RDisplay d;
-	d.SetHandle(TInt(aSession));
+	d.SetHandle(TInt(T_IntPtr(aSession)));	// NOON: widened
 	TInt r=d.Display(_L("Fourth client"));
 	if (r!=KErrNone)
 		return r;
@@ -828,7 +828,7 @@ void TestSessionClose()
 	d.Hold(msgStat);
 	test(msgStat==KRequestPending);
 	RThread t;
-	r=t.Create(_L("FourthClient"),FourthClient,0x1000,NULL,(TAny*)d.Handle());
+	r=t.Create(_L("FourthClient"),FourthClient,0x1000,NULL,(TAny*)(T_IntPtr)d.Handle());	// NOON: widened
 	test_KErrNone(r);
 	TRequestStatus s;
 	t.Logon(s);
@@ -874,7 +874,7 @@ void TestZeroShares()
 TInt AttachClient1(TAny* aSession)
 	{
 	RDisplay d;
-	d.SetHandle(TInt(aSession));
+	d.SetHandle(TInt(T_IntPtr(aSession)));	// NOON: widened
 	__KHEAP_MARK;
 	TInt r=d.Display(_L("Attach client 1"));
 	__KHEAP_MARKEND;	// shouldn't need to allocate memory
@@ -884,7 +884,7 @@ TInt AttachClient1(TAny* aSession)
 TInt AttachClient2(TAny* aSession)
 	{
 	RDisplay d;
-	d.SetHandle(TInt(aSession));
+	d.SetHandle(TInt(T_IntPtr(aSession)));	// NOON: widened
 	TInt r=d.Display(_L("Attach client 2"));
 	if (r!=KErrNone)
 		return r;
@@ -898,7 +898,7 @@ void TestAttach(RSessionBase& aSession)
 	{
 	test.Next(_L("Test Attach"));
 	RThread t;
-	TInt r=t.Create(_L("AttachClient1"),AttachClient1,0x1000,NULL,(TAny*)aSession.Handle());
+	TInt r=t.Create(_L("AttachClient1"),AttachClient1,0x1000,NULL,(TAny*)(T_IntPtr)aSession.Handle());	// NOON: widened
 	test_KErrNone(r);
 	r=RunPanicThread(t);	// wait for thread to die
 	test_KErrNone(r);
@@ -906,7 +906,7 @@ void TestAttach(RSessionBase& aSession)
 	test_KErrNone(t.ExitReason());
 	t.Close();
 
-	r=t.Create(_L("AttachClient2"),AttachClient2,0x1000,NULL,(TAny*)aSession.Handle());
+	r=t.Create(_L("AttachClient2"),AttachClient2,0x1000,NULL,(TAny*)(T_IntPtr)aSession.Handle());	// NOON: widened
 	test_KErrNone(r);
 	TRequestStatus s;
 	t.Logon(s);

@@ -68,7 +68,7 @@ TInt LoopThread(TAny*)
 
 TInt ChildThread(TAny* aArg)
 	{
-	TInt testType = (TInt)aArg;
+	TInt testType = (TInt)(T_IntPtr)aArg;	// NOON:
 	RThread mainThread;
 	TInt r = mainThread.Open(MainThreadId);
 	if (r != KErrNone)
@@ -100,7 +100,7 @@ TInt ChildThread(TAny* aArg)
 
 TInt PermanentThread(TAny* aArg)
 	{
-	TInt testType = (TInt)aArg;
+	TInt testType = (TInt)(T_IntPtr)aArg;	// NOON:
 	// Open handle on dynamic DLL in this thread
 	RLibrary library;
 	TInt r = library.Load(KDynamicDll);

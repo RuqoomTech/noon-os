@@ -76,6 +76,9 @@ TInt DThread::AllocateUserStack(TInt aSize, TBool aPaged)
 	aSize = MM::RoundToPageSize(aSize);
 	if(aSize>PP::MaxUserThreadStack)
 		return KErrTooBig;
+#ifdef __AARCH64__	// NOON:
+	aSize *= 2;	// NOON: programs ask for what a 32-bit thread needs. Here an address, and a register that a function saves, takes twice the room
+#endif	// NOON:
 
 	TMemoryObjectType memoryType = (aPaged)? EMemoryObjectPaged : EMemoryObjectMovable;
 	TUint guardSize = PP::UserThreadStackGuard;

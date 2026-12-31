@@ -72,6 +72,11 @@ Check: `t_messge` and its relatives, `t_mqueue`, `t_property`, `t_condvar`.
 Check: our own runner, `kerneltest/programs.cpp`, is no longer needed for tests: a program starts
 them, and `RTest` finds its console or goes on without.
 
+**4.5b Leaves as C++ exceptions (decide).** After a leave, a variable that the trapped code changed
+may have its old value (ADR 0037). Symbian's `CServer2` loses a session that way. Do what Symbian
+does on ARM: a leave is a C++ exception, in user programs only.
+Check: `t_svr5` and `t_leave`, and every test again.
+
 **4.6 E32Image64 (decide).** The header with 64-bit fields and an architecture field, and
 `elf2e32.py`, which makes such a file from Clang's ELF file (ADR 0003, ADR 0022).
 Check: a round trip in Python, and the structures compared with C++ as in `romformat.py`.

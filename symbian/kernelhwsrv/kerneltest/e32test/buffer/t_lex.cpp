@@ -42,7 +42,6 @@
 //
 
 #include <e32test.h>
-#include <e32svr.h>	// NOON: for UserSvr
 
 LOCAL_D RTest test(_L("T_LEX")); 
 
@@ -1459,9 +1458,6 @@ GLDEF_C void TestTLex<TDesType, TLexType, TLexMarkType, TBufType, DumpType, Mark
 void testLocale()
 	{
 
-#ifdef __AARCH64__	// NOON: the start-up program has done this, once there is one (Phase 4)
-	UserSvr::LocalePropertiesSetDefaults();
-#endif
 	TLocale current;
 	current.Refresh();
 	TLocale loc;

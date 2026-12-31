@@ -163,7 +163,7 @@ inline void RKUCopy::DesInfo(const TDesC16& aDes, SDesInfo& aInfo)
 	{ DoControl(EControlDesInfo16, (TAny*)&aDes, &aInfo); }
 
 inline TUint8* RKUCopy::KernelBufferAddress()
-	{ return (TUint8*)DoControl(EControlKernBufAddr); }
+	{ return (TUint8*)(T_IntPtr)DoControl(EControlKernBufAddr); }	// NOON: widened
 
 inline void RKUCopy::RequestComplete(TRequestStatus* status)
 	{ DoControl(EControlRequestComplete, status); }

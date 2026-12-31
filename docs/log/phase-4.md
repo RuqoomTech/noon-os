@@ -2,6 +2,32 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Tasks 4.4 and 4.5, messages between processes, and programs from the ROM.
+  - 28 more of Symbian's tests pass, 79 in all: sessions, message queues, properties, condition
+    variables, copying another program's memory, chunks, and programs that start other programs.
+    The ROM has their helper programs, DLLs and drivers.
+  - Found in our own work:
+    - The ROM builder sorted names with capitals. The file server searches with small letters, where
+      `_` comes first: `t_property.exe` was not found next to `t_prop_ldd.ldd`.
+    - The kernel read a descriptor of another program wrongly when 12 bytes of it were left to read.
+    - 64-bit code needs larger stacks: the kernel doubles them (ADR 0039).
+    - A DLL without data of its own could not keep a value for each thread (`Dll::Tls`).
+  - The build: `edllstub.lib` for every DLL; `NOSTRICTDEF`; drivers get their second UID when the
+    `.mmp` file does not say it; no locks around the first use of a static object, as on ARM.
+  - `runner.cpp` sets the language settings, as Symbian's start-up program does. `t_time` and `t_lex`
+    no longer do it themselves.
+  - Changed expectations in Symbian's tests, all for 64-bit sizes: `t_stacksize` (stacks are
+    doubled), `t_ipccpy` and `t_svr` (a `TPtr8` has 16 bytes), `t_securerng` (a heap of 8 KB, not
+    2.25 KB). In ours: the ROM's order of names; 114 programs of `e32test`, 49 before.
+  - Found and not fixed yet: `t_svr5` stops, because after a leave a variable has its old value.
+    That is task 4.5b.
+  - Waiting, marked in `rom/e32test.oby`: `t_tls` and `t_platsecconfig` load files from outside the
+    ROM (4.7); `t_sobject` wants a physical device (4.9); `t_sserver`, `t_polsvr`, `t_sprocess`,
+    `t_sthread`, `t_capsup` and `t_env` want a drive C: (4.10); `t_msgtxt`, `t_tparse` and
+    `t_textnotifier` want the text window server (4.15).
+  - Check: 79 of 79 tests in release and in debug.
+  - Next: task 4.5b.
+
 - 2026-12-31 — Tasks 4.2 and 4.3, the file server compiles and starts, and a part of 4.5.
   - `efsrv.dll` and `efile.exe`, with the loader inside, are built from Symbian's own files. The ROM
     starts the file server as its first program, and the file server starts `estart.exe`.

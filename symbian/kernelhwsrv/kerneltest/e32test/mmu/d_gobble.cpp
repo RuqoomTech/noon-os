@@ -261,7 +261,7 @@ TInt DGobbler::Request(TInt aFunc, TAny* a1, TAny*)
 	if (aFunc == RGobbler::EControlGobbleRAM)
 		{
 		NKern::ThreadEnterCS();
-		TUint32 ret = Gobble(TUint32(a1));
+		TUint32 ret = Gobble(TUint32(T_IntPtr(a1)));	// NOON: widened
 		NKern::ThreadLeaveCS();
 		return ret;
 		}
