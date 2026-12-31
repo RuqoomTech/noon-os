@@ -44,3 +44,4 @@ Components, without their tests and documents:
 - `uigraphics/Icons`
 - `uigraphics/VariatedBitmaps`
 - `uigraphics/palette`
+- `uigraphics/Bitmaps2`
