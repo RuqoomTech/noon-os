@@ -5,8 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # Noon OS — Progress
 
-Current phase: **4 — Files and a text shell**. Gate: you type a command in the shell and list a
-folder. The 20 tasks are in [TASKS.md](TASKS.md).
+Current phase: **5 — Avkon**. Gate: the Avkon home screen appears in QEMU. The 27 tasks are in
+[TASKS.md](TASKS.md).
 All code is under `symbian/`, and originals are updated in place
 ([ADR 0027](decisions/0027-one-source-tree.md)).
 **The full kernel runs a normal Symbian program in QEMU**: `run.py kernel`. Symbian's own tests of
@@ -20,7 +20,14 @@ With an image on QEMU's command line, C: is a virtual disk whose files stay afte
 (`run.py disk`).
 QEMU also has a screen, a keyboard and a pointer (`run.py screen`, `run.py input`).
 **Symbian starts to its text shell**: `run.py shell` opens it in a window, and `dir` lists a folder.
-Next: Phase 5, the graphical system, straight on to its first screen.
+
+## Phase 5 tasks
+
+| # | Task | Status | Notes |
+| --- | --- | --- | --- |
+| 5.1 | The resource compiler | Done | [ADR 0045](decisions/0045-host-tools-in-python.md); `rcomp.py` |
+| 5.2 | The picture compiler | Done | `mbm.py` |
+| 5.3 | The build tool takes many packages | Next | [ADR 0044](decisions/0044-components-not-packages.md) |
 
 ## Phase 4 tasks
 

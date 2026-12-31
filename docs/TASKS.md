@@ -3,30 +3,32 @@ SPDX-FileCopyrightText: 2026 RuqoomTech
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# Noon OS — Tasks for Phase 4
+# Noon OS — Tasks for Phase 5
 
-Written on 2026-12-31. The prompts of Phases 2 and 3 are in the git history.
+Written on 2026-12-31. The prompts of the phases before are in the git history.
 
-**Gate:** you type a command in the shell and list a folder.
+**Gate:** the Avkon home screen appears in QEMU.
 
 **Current goal** (Omar, 2026-12-30): the Symbian screen shows in QEMU, the end of Phase 5, with
 every task on the way done. Work straight through to it: no stop for a plan or an OK, take the
-recommended option for each decision and write it in an ADR, commit locally, do not push. Phase 5
-gets its task list when this one ends.
+recommended option for each decision and write it in an ADR, commit locally, do not push.
 
 How to use this file: open the repo in Claude Code and name the next task. `CLAUDE.md` and
 `PROGRESS.md` carry the context between sessions.
 
 ## The method
 
-Compile a program of Symbian's, run it, and run Symbian's own tests of it. There is no assembly
-in the file server, the loader, the text window server or the shell, so most of the work is
-pointers in 32-bit fields, and the drivers.
+The whole chain under Avkon is 1.4 million lines in 43 packages
+([platform-inventory.md](research/platform-inventory.md)). Three things keep it small:
+
+- Only the components that are built come into the repo
+  ([ADR 0044](decisions/0044-components-not-packages.md)).
+- Each stage ends with something on the screen, so a stage takes only what its picture needs.
+- What the first screen does not need (telephony, Bluetooth, web, effects) is a stub, as in ADR 0007.
 
 Every task also:
 
-- keeps everything before it passing: `run.py`, `selftest`, `crash`, `kerneltest`, `e32test`,
-  `e32ram`, release and debug;
+- keeps the checks before it passing, in release and debug;
 - tries deliberate mistakes against its own checks;
 - is split into lettered parts if it grows too large for one sitting.
 
@@ -36,104 +38,83 @@ A task marked **decide** ends with an ADR.
 
 | Stage | Tasks | At the end |
 | --- | --- | --- |
-| A. The file server | 4.1 to 4.4 | A program lists the files of the ROM |
-| B. The loader | 4.5 to 4.8 | One program starts another, from the ROM and from a file |
-| C. A disk | 4.9 to 4.12 | A file is still there after a restart |
-| D. Screen and keyboard | 4.13 to 4.16 | Text on a screen, and keys that arrive |
-| E. The gate | 4.17 to 4.20 | You type `dir` in Symbian's shell |
+| A. Tools and services | 5.1 to 5.6 | A program reads its texts from a resource file |
+| B. Pictures and windows | 5.7 to 5.12 | Two windows with text, in English and Arabic |
+| C. The app framework | 5.13 to 5.17 | An app with a window of its own, started by name |
+| D. Avkon | 5.18 to 5.23 | An app with the S60 look: title, softkeys, a list |
+| E. The gate | 5.24 to 5.27 | Symbian's home screen |
 
-20 tasks, a guess like the one for Phase 3, which took 48 with its lettered parts, for 42.
+27 tasks, a guess. Phase 3 took 48 for 42.
 
 ---
 
-## Stage A — The file server
+## Stage A — Tools and services
 
-**4.1 `hal.dll`.** What a program asks about the machine. Symbian makes two of its files with a
-Perl script, `halcfg.pl`, from the board's settings: write that in Python (`halcfg.py`).
-Check: Symbian's tests that need `hal.lib`, such as `t_buf`, `t_hashtab` and `t_chunk`, join
-`run.py e32test`.
+**5.1 The resource compiler (decide).** `rcomp.py`, in place of Symbian's `rcomp.exe`.
+Check: the same bytes as Symbian's for every resource file in the mirror.
 
-**4.2 The file server compiles.** `efsrv.dll`, 17,000 lines, and `efile.exe`, 45,000 lines with the
-loader inside.
-Check: as for 3.11 to 3.15. The 64-bit check (`lp64.py`) covers them too.
+**5.2 The picture compiler.** `mbm.py`, in place of `bmconv.exe`.
+Check: the same bytes as Symbian's, for each depth.
 
-**4.3 The file server starts.** It is the first process of the ROM. It steps through the ROM's
-folders by 4, which must be 8 (ADR 0033).
-Check: another program connects and lists `z:\sys\bin`. This is the first message between two
-processes (ADR 0029).
+**5.3 The build tool takes many packages (decide).** Headers from every package, resources and
+pictures from `.mmp` files, plug-ins.
+Check: unit tests, and the programs of Phase 4 come out unchanged.
 
-**4.4 Messages between processes.** Symbian's tests of sessions, message queues and copying
-another program's memory, with two processes.
-Check: `t_messge` and its relatives, `t_mqueue`, `t_property`, `t_condvar`.
+**5.4 Symbian's application library.** `bafl.dll`, and the stores, `estor.dll`.
+Check: a program reads a text from a resource file, and Symbian's own tests of both.
 
-## Stage B — The loader
+**5.5 Plug-ins.** ECom, Symbian's server that finds and loads them.
+Check: Symbian's own tests, with a plug-in in the ROM.
 
-**4.5 Programs from the ROM.** `RProcess::Create` and `RLibrary::Load` for files in the ROM.
-Check: our own runner, `kerneltest/programs.cpp`, is no longer needed for tests: a program starts
-them, and `RTest` finds its console or goes on without.
+**5.6 Letters and settings.** `charconv.dll`, and the central repository.
+Check: UTF-8 there and back; a setting is still there after a restart.
 
-**4.5b Leaves as C++ exceptions (decide).** After a leave, a variable that the trapped code changed
-may have its old value (ADR 0037). Symbian's `CServer2` loses a session that way. Do what Symbian
-does on ARM: a leave is a C++ exception, in user programs only.
-Check: `t_svr5` and `t_leave`, and every test again.
+## Stage B — Pictures and windows
 
-**4.6 E32Image64 (decide).** The header with 64-bit fields and an architecture field, and
-`elf2e32.py`, which makes such a file from Clang's ELF file (ADR 0003, ADR 0022).
-Check: a round trip in Python, and the structures compared with C++ as in `romformat.py`.
+**5.7 GDI.** Colours, fonts and bidirectional text, without a screen.
+Check: Symbian's own tests, with the Arabic ones.
 
-**4.7 Programs from a file.** The loader reads an E32Image64, places it and corrects its
-addresses.
-Check: a program that is not in the ROM format runs, with its own DLL.
+**5.8 Fonts.** The font store and FreeType with Noto Sans and Noto Naskh Arabic (ADR 0007).
+Check: the shapes of a line of text, compared with a picture.
 
-**4.8 The loader's tests.** Symbian's own, `kerneltest/e32test/dll`, as far as they apply.
-Check: they pass, in release and debug.
+**5.9 The font and bitmap server.** `fbserv.exe` and `fbscli.dll`.
+Check: two programs use one picture.
 
-## Stage C — A disk
+**5.10 Drawing on the screen.** BITGDI and Symbian's screen driver, over our screen.
+Check: a picture taken by QEMU.
 
-**4.9 Drivers for storage.** Symbian's general one, `elocd.ldd`, and its RAM disk, `medint.pdd`.
-Check: a RAM disk can be formatted, written and read. It needs the FAT file system, `efat32.fsy`.
+**5.11 The window server (decide).** `wserv.exe` and `ws32.dll`, drawn by software.
+Check: two windows, one over the other; a key and a touch reach the right one.
 
-**4.10 The FAT file system in 64-bit.** 21,000 lines.
-Check: Symbian's tests in `kerneltest/f32test` that need one drive.
+**5.12 The start-up with windows.** `estart` starts the graphical system in place of the text one.
+Check: `run.py window`.
 
-**4.11 QEMU's virtual disk (decide).** A media driver for virtio-blk. Sources: the virtio 1.2
-specification and the device tree (`research/qemu-virt.md`).
-Check: a file written before a restart is there after it. The PC can read the disk's image.
+## Stage C — The app framework
 
-**4.12 The disk of the build.** `mkdisk.py` makes a FAT image with files in it, without help from
-Windows.
-Check: Symbian's file server and the PC both read it.
+**5.13 The control environment.** `cone.dll`, and the layout of texts: FORM, ETEXT, TAGMA.
+**5.14 The app architecture.** `apparc`: which apps there are, and how one starts.
+**5.15 Uikon.** `eikcore`, `eikcoctl` and `eikdlg`, with the services they ask for.
+**5.16 Icons.** `.mif` files and SVG pictures.
+**5.17 An app.** Symbian's own small example, on the screen.
+Check: it draws a text, and a touch reaches it.
 
-## Stage D — Screen and keyboard
+## Stage D — Avkon
 
-**4.13 A screen (decide).** A display driver for the simplest device that QEMU has: `ramfb`, one
-picture in memory. Sources: QEMU's `docs/specs`. The same driver must serve Phase 5: 720x1600
-(360x800 at 2x).
-Check: a picture taken by QEMU shows what a program drew.
-
-**4.14 A keyboard.** A driver for virtio-keyboard, and Symbian's key table, `ekdata.dll`.
-Check: keys sent by QEMU arrive as Symbian's events.
-
-**4.15 The text window server.** `ewsrv.exe`, `econs.dll` and `ektran.dll`, 6,300 lines.
-Check: `RTest` prints in a window, and QEMU's picture shows the text.
-
-**4.16 The mouse or a finger.** virtio-tablet, as Symbian's pen events. Phase 5 needs it.
-Check: positions sent by QEMU arrive.
+**5.18 The stubs of ADR 0007.** `lockclient`, the instrumentation header, and the dropped libraries.
+**5.19 Layouts.** Symbian's layout tables, with 360x640 first and 360x800 after it.
+**5.20 Skins.** The skin server and the default theme.
+**5.21 `avkon.dll` compiles and links.**
+**5.22 The servers it asks for at start.**
+**5.23 An Avkon app.** Title, softkeys, a list and a note.
+Check: a picture of each.
 
 ## Stage E — The gate
 
-**4.17 The start-up.** `e32strt.exe` and the domain manager: drives, file systems and the
-language settings, then the first program.
-Check: `C:` is the disk and `Z:` the ROM, and `t_lex` needs no help any more.
-
-**4.18 The shell.** `eshell.exe`.
-Check: it starts on the screen and prints its prompt.
-
-**4.19 You type a command.** `dir` lists a folder.
-Check: `run.py shell` types it through QEMU and reads the answer, release and debug. Omar can type
-in QEMU's own window.
-
-**4.20 Gate review.** In `PROGRESS.md`, with the task list of Phase 5.
+**5.24 The home screen (decide).** Symbian's own if its chain allows it, or the plainest of Symbian's
+menus.
+**5.25 Arabic.** The system in Arabic, from right to left.
+**5.26 Your turn.** `run.py phone` opens a window that you use with the mouse and the keyboard.
+**5.27 Gate review.** In `PROGRESS.md`, with the task list of Phase 6.
 
 ---
 
@@ -141,8 +122,8 @@ in QEMU's own window.
 
 | What | When | Why |
 | --- | --- | --- |
-| Demand paging | When a small phone needs it | QEMU has enough memory |
-| Paging files, compressed programs | When the disk is full | The loader can read them plain |
-| Language DLLs | Phase 5 | Default texts are enough |
-| USB, MMC, sound | Phase 5 to 7 | Nothing needs them yet |
-| More than one core | Phase 7 | ADR 0011 |
+| Drawing by the graphics chip (OpenWF, OpenVG, OpenGL ES) | Phase 7 | QEMU's `virt` board has none |
+| Sound | Phase 7 | The first screen is silent |
+| Telephony, Bluetooth, USB, web | Not planned (`PLAN.md`) | |
+| An on-screen keyboard | After the gate | A PC has a keyboard (ADR 0007) |
+| Demand paging, compressed programs, more than one core | Phase 7 | As before |
