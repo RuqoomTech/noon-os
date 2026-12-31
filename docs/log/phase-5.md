@@ -2,6 +2,16 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — All of Symbian is in the repo, Qt too
+  ([ADR 0050](../decisions/0050-all-of-symbian-in-the-repo.md)).
+  - 132 packages more or completed, one commit each: 284,284 files, 6.25 GB. `package.py` brings
+    them as Git objects, so they are Symbian's bytes; files that we changed stay as they are.
+  - Check: the plan of the build (programs, headers, sources) is the same as before the import.
+  - The build tool skips the tests and documents of a component, and lists of exports for Symbian's
+    compilers of before the common C++ ABI.
+  - Headers that a source writes with other capital letters are found on Linux too: the build tool
+    gives Clang a list of those names, 1,107 of them.
+  - Next: the first ROM with Avkon, as `PROGRESS.md` says.
 - 2026-12-31 — Tasks 5.18 and 5.21, Avkon compiles and links
   ([ADR 0049](../decisions/0049-avkon-without-the-phone.md)).
   - `avkon.dll`, Uikon's controls and dialogs, the skin server, the icon server, the SVG engine, the

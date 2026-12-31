@@ -70,6 +70,9 @@ It is not a GitHub repository. To download it again (about 3.7 GB):
   `--dest D:\Work\noon-private\upstream`, in this order: `list`;
   `index --layers os mw adapt app --extra oss.API_REF.Public_API`; `fetch` with the 43
   packages under "Packages needed" in `docs/research/platform-inventory.md`.
+- **All of Symbian, `full\`:** only for `symbian/buildtools/import/package.py` (ADR 0050), whose
+  work is done. For each package a bare repository `NAME.git`, filled with
+  `git fetch --depth 1 URL COMMIT`, and the commit named `refs/heads/up`. 1.8 GB.
 - **Fonts, `fonts\noto-1849072fd17c\`:** the hinted Regular, SemiBold and Bold `.ttf` of
   NotoSans, NotoKufiArabic, NotoNaskhArabic and NotoNaskhArabicUI, from
   `notofonts/notofonts.github.io` at commit `1849072f`.

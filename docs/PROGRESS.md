@@ -43,9 +43,10 @@ Paused on 2026-12-31, in the middle of stage D. Avkon compiles and links; none o
 5. Then the fonts ("Series 60 Sans" as one font with Latin and Arabic), the 360x800 layout, and an
    app with title, softkeys, a list and a note (5.23).
 
-CI fails on Linux (run 52932849819), passes on Windows: `FBSBMP.CPP` includes `OpenSystemTrace.h`,
-whose letters are written another way on disk. More such names will follow. Idea: give Clang a map
-of file names that ignores the case (`-ivfsoverlay`), made by the build tool.
+All of Symbian is here since then ([ADR 0050](decisions/0050-all-of-symbian-in-the-repo.md)), Qt
+too. Qt is ported after Avkon; which phase that is, `PLAN.md` does not say yet. Drive C: has
+little room left: the working copy leaves out `symbian/adaptation/SimulatorGraphics/holdingarea`,
+1.2 GB of ready-made LLVM libraries, which `git sparse-checkout disable` brings back.
 
 Not checked: the debug build of the Avkon programs. `run.py drawtest --debug` had two scripts that
 did not end (`gditest_linebreak`, `bitgditest_alphablending`) while builds ran beside it. A second

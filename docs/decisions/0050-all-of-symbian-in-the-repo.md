@@ -17,12 +17,13 @@ it here: every package will be used and updated, those written with Qt too.
 
 - Every package of the public Symbian^3 source is in `symbian/`, whole, with its tests and
   documents: the system (`os`), the middleware (`mw`), the apps (`app`), the adaptations for
-  hardware, the public headers and the old build tools. Qt 4 and Nokia's Orbit (`hb`) are among them.
+  hardware, the public headers and the old build tools. Qt 4 and Nokia's Orbit (`hb`) are among
+  them.
 - `symbian/buildtools/import/package.py` brings them, one commit for each, as the same bytes. Files
   that were here keep our changes. `UPSTREAM.md` in each package names its commit.
 - Places: `symbian/<package>/`, as before. The adaptations are in `symbian/adaptation/`, because one
-  is called Qemu, which Windows cannot tell from our `symbian/qemu`. Symbian's build tools are beside
-  ours in `symbian/buildtools/`. The headers of the public API are in `symbian/publicapi/`, and the
+  is called Qemu, which Windows cannot tell from our `symbian/qemu`. Symbian's build tools are
+  beside ours in `symbian/buildtools/`. The headers of the public API are in `symbian/publicapi/`, and the
   kit's build tools in `symbian/devbuild/`.
 - `symbian/components.txt` now lists what the build uses, not what is here.
 - **Qt is a part of the system to port**, after Avkon. What was changed to do without it
