@@ -2,6 +2,12 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — The debug build of Avkon, and CI that sees when it fails.
+  - One address in `EIKHFDLG.CPP`, in code only for debug, is whole now (ADR 0046). The debug build
+    is complete, and `run.py window --debug` passes.
+  - The release build passes on Linux since headers are found whatever their capital letters.
+  - The step of CI that builds uses bash on Windows too. PowerShell reported only its last command,
+    so runs passed there whose debug build had stopped.
 - 2026-12-31 — All of Symbian is in the repo, Qt too
   ([ADR 0050](../decisions/0050-all-of-symbian-in-the-repo.md)).
   - 132 packages more or completed, one commit each: 284,284 files, 6.25 GB. `package.py` brings

@@ -48,9 +48,9 @@ too. Qt is ported after Avkon; which phase that is, `PLAN.md` does not say yet. 
 little room left: the working copy leaves out `symbian/adaptation/SimulatorGraphics/holdingarea`,
 1.2 GB of ready-made LLVM libraries, which `git sparse-checkout disable` brings back.
 
-Not checked: the debug build of the Avkon programs. `run.py drawtest --debug` had two scripts that
-did not end (`gditest_linebreak`, `bitgditest_alphablending`) while builds ran beside it. A second
-run was stopped before its end; run it once with nothing else.
+`run.py drawtest --debug` had two scripts that did not end (`gditest_linebreak`,
+`bitgditest_alphablending`) while builds ran beside it. A second run was stopped before its end;
+run it once with nothing else.
 
 ## Phase 5 tasks
 

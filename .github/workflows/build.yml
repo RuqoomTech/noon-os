@@ -97,7 +97,9 @@ jobs:
 
       # Every program for the virt board, release and debug. A missing function
       # stops the link. Then compare the stubs in the image with the map (ADR 0014).
+      # bash on Windows too: PowerShell goes on after a command that fails, and passes.
       - name: Build the nanokernel
+        shell: bash
         run: |
           python symbian/buildtools/sbsv3/generate.py
           python symbian/buildtools/sbsv3/generate.py --debug
