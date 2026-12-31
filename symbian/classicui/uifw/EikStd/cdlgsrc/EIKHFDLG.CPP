@@ -327,7 +327,7 @@ void CCoeRedrawer::RunL()
 	{
 	TWsRedrawEvent redraw;
 	iWsSession.GetRedraw(redraw);
-	CCoeControl* window=(CCoeControl*)redraw.Handle();
+	CCoeControl* window=(CCoeControl*)(T_IntPtr)(TInt)redraw.Handle();	// NOON: a whole address (ADR 0046)
 	if (window)
 		{
 		window->HandleRedrawEvent(redraw.Rect());
