@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import struct
 import sys
+import zipfile
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import Callable
@@ -68,7 +69,26 @@ def gray(colour: Colour) -> int:
     return (2 * colour[0] + 5 * colour[1] + colour[2]) // 8
 
 
-def read_bmp(path: Path) -> tuple[int, int, int, int, list[list[Colour]]]:
+class ZipMember:
+    """A file in a .zip file, with what read_bmp and mif.py ask of a Path."""
+
+    def __init__(self, archive: zipfile.ZipFile, path: str) -> None:
+        self.archive, self.path, self.name = archive, path, PurePosixPath(path).name
+
+    def read_bytes(self) -> bytes:
+        return self.archive.read(self.path)
+
+    def __str__(self) -> str:
+        return f"{self.archive.filename}/{self.path}"
+
+
+def file_at(path: str) -> Path | ZipMember:
+    """A path can go on inside a .zip file: Bitmaps2.zip/one.bmp."""
+    archive, _, member = path.replace("\\", "/").partition(".zip/")
+    return ZipMember(zipfile.ZipFile(archive + ".zip"), member) if member else Path(path)
+
+
+def read_bmp(path: Path | ZipMember) -> tuple[int, int, int, int, list[list[Colour]]]:
     """Width, height, dots a metre across and down, and the rows from the top."""
     data = path.read_bytes()
     if data[:2] != b"BM":
@@ -146,7 +166,7 @@ def convert(rows: list[list[Colour]], width: int, depth: int, colour: bool, alph
     return bytes(out)
 
 
-def picture(path: Path, mode: str) -> bytes:
+def picture(path: Path | ZipMember, mode: str) -> bytes:
     """A picture with its header. A mode is c for colour, the bits of a pixel, and a if there is
     a second file, NAME-alpha.bmp, that says how solid each pixel is."""
     colour, with_alpha = mode.startswith("c"), mode.endswith("a")
@@ -157,6 +177,7 @@ def picture(path: Path, mode: str) -> bytes:
     width, height, across, down, rows = read_bmp(path)
     alpha = None
     if with_alpha:
+        assert isinstance(path, Path)
         other = path.with_name(f"{path.stem}-alpha{path.suffix}")
         _, alpha_height, _, _, _ = read_bmp(other)
         data = other.read_bytes()
@@ -198,12 +219,12 @@ def main() -> int:
     args = parser.parse_args()
     try:
         modes = [text.split(":", 1) for text in args.pictures]
-        made = write_mbm([picture(Path(path), mode.lower()) for mode, path in modes])
+        made = write_mbm([picture(file_at(path), mode.lower()) for mode, path in modes])
         args.mbm.parent.mkdir(parents=True, exist_ok=True)
         args.mbm.write_bytes(made)
         if args.mbg:
             write_if_changed(args.mbg, write_mbg(args.mbm.name, [path for _, path in modes]).encode())
-    except (PictureError, OSError) as err:
+    except (PictureError, OSError, KeyError, zipfile.BadZipFile) as err:
         print(f"mbm: {err}", file=sys.stderr)
         return 1
     return 0

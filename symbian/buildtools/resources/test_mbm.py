@@ -4,6 +4,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -63,6 +64,13 @@ class Mbm(unittest.TestCase):
         other = self.path.with_name("Six_colours-alpha.bmp")
         other.write_bytes(bmp([[(n, n, n) for n in (1, 2, 3)], [(n, n, n) for n in (4, 5, 6)]], 8))
         self.assertEqual(self.pixels("c32a"), "00000001 ffffff02 7f7f7f03 0000ff04 63c81205 bbbbbb06")
+
+    def test_a_picture_in_a_zip_file(self) -> None:
+        archive = self.path.with_name("Bitmaps.zip")
+        with zipfile.ZipFile(archive, "w") as made:
+            made.write(self.path, "in/six.bmp")
+        self.assertEqual(mbm.picture(mbm.file_at(f"{archive}\\in/six.bmp"), "c8"), mbm.picture(self.path, "c8"))
+        self.assertEqual(mbm.file_at("a/six.bmp"), Path("a/six.bmp"))
 
     def test_header(self) -> None:
         self.assertEqual(mbm.write_mbg("avkon.mbm", ["a/qgn_Note.bmp", "b\\X.bmp"]).split("\n", 2)[2],

@@ -103,7 +103,8 @@ class NanokernelTest(unittest.TestCase):
                                                              "t_files.exe", "t_letters.exe", "t_disk.exe", "t_screen.exe", "t_input.exe", "_virt_runner.exe",
                                                              *tests,
                                                              "sgresource.dll", "t_window.exe", "t_app.exe", "hello.exe",
-                                                             "mediaclientaudio.dll", "rfileloggerclient.dll"])
+                                                             "mediaclientaudio.dll", "drmhelper.dll", "esock.dll", "lbs.dll",
+                                                             "phoneclient.dll", "rfileloggerclient.dll"])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|cc|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [f"out/test/{s}" if s.startswith("epoc32/") else s for lib in plan.libs for s in lib.sources])
@@ -275,6 +276,41 @@ class SmallTreeTest(unittest.TestCase):
         self.assertRegex(text, r"build out/b/z/resource/plugins/main\.rsc out/b/epoc32/include/main\.rsg: rcomp ")
         facts = json.loads(generate.programs_json(self.root, plan))["ui.dll"]
         self.assertEqual((facts["type"], facts["resources"]), ("plugin", ["resource/plugins/main.rsc"]))
+
+    def test_a_list_of_features_comes_before_every_file_of_a_component(self) -> None:
+        self.add_component()
+        self.write("symbian/ui/part/group/bld.inf", "PRJ_EXPORTS\n#if defined(SBSV2) && defined(RD_NEW)\n../inc/ui.h\n#endif\n")
+        self.write("kern/bld.inf", "PRJ_EXPORTS\ninc/a.h\ninc/bldvariant.hrh  /epoc32/include/bldvariant.hrh\n")
+        self.write("kern/inc/bldvariant.hrh", "#define RD_NEW\n#define RD_COUNT 2\n")
+        self.write("symbian/ui/part/group/ui.mmp", "TARGET ui.dll\nTARGETTYPE dll\nSOURCEPATH ../src\nSOURCE ui.c\n"
+                                                   "#ifdef RD_NEW\nMACRO SAW_IT\n#endif\n")
+        plan = self.plan()
+        self.assertIn("epoc32/include/ui.h", plan.exports)
+        self.assertEqual([lib.macros for lib in plan.libs if lib.target == "ui.dll"], [["SAW_IT"]])
+        flags = dict(re.findall(r"^build out/b/obj/(\w+)/.*\n  flags = (.*)$", generate.ninja_text(plan, TOOLS), re.M))
+        self.assertIn("-include out/b/epoc32/include/bldvariant.hrh", flags["ui"])
+        self.assertNotIn("-include", flags["edll"])
+
+    def test_an_icon_file(self) -> None:
+        self.add_component()
+        self.write("symbian/ui/part/group/bld.inf", "PRJ_EXTENSIONS\nSTART EXTENSION s60/mifconv\nOPTION TARGETFILE ui.mif\n"
+                                                    "OPTION HEADERFILE ui.mbg\nOPTION SOURCEDIR ../icons\n"
+                                                    "OPTION SOURCEFILE list.txt\nEND\n")
+        self.write("symbian/ui/part/group/list.txt", "/c8,8 one.svg\n")
+        text = generate.ninja_text(self.plan(), TOOLS)
+        made = re.search(r"^build (.*): mif \| .*\n  made = (.*)\n  name = ui.mif\n  icons = (.*)$", text, re.M)
+        self.assertEqual(made[1], "out/b/z/resource/apps/ui.mif out/b/epoc32/include/ui.mbg out/b/z/resource/apps/ui.mbm")
+        self.assertEqual(made[2], "--mif out/b/z/resource/apps/ui.mif --mbg out/b/epoc32/include/ui.mbg")
+        self.assertRegex(made[3], r"^--from symbian/ui/part/icons --from \S+Icons\.zip .* -- symbian/ui/part/group/list\.txt$")
+
+    def test_an_export_into_symbians_own_tree_goes_beside_the_headers(self) -> None:
+        self.add_component()
+        self.write("symbian/ui/part/group/bld.inf", "PRJ_EXPORTS\n../inc/ui.h |../src/copy.h\n")
+        self.write("symbian/ui/part/group/ui.mmp", "TARGET ui.dll\nTARGETTYPE dll\nSOURCEPATH ../src\nSOURCE ui.c\nUSERINCLUDE ../src\n")
+        plan = self.plan()
+        self.assertEqual(plan.exports["epoc32/tree/symbian/ui/part/src/copy.h"], "symbian/ui/part/inc/ui.h")
+        self.assertIn("-iquote symbian/ui/part/src -idirafter symbian/ui/part/src -iquote out/b/epoc32/tree/symbian/ui/part/src",
+                      generate.ninja_text(plan, TOOLS))
 
     def test_two_programs_may_share_a_resource_but_not_its_name(self) -> None:
         self.add_component()

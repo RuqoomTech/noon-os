@@ -33,6 +33,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import zipfile
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -50,7 +51,8 @@ KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's he
 COMPONENTS = "symbian/components.txt"  # the other packages, each with its bld.inf (ADR 0044)
 # Other folders whose files a board's bld.inf may name.
 MORE_FOLDERS = ("symbian/qemu/graphics", "symbian/qemu/ostesttools", "symbian/qemu/headers", "symbian/qemu/mmaudio",
-                "symbian/qemu/apps", "symbian/kernelhwsrv/halservices/hal", "symbian/kernelhwsrv/userlibandfileserver",
+                "symbian/qemu/apps", "symbian/qemu/stubs", "symbian/kernelhwsrv/halservices/hal",
+                "symbian/kernelhwsrv/userlibandfileserver",
                 "symbian/kernelhwsrv/kerneltest/e32test", "symbian/kernelhwsrv/kerneltest/e32utils/group",
                 "symbian/kernelhwsrv/kerneltest/e32utils/setcap", "symbian/kernelhwsrv/kerneltest/f32test",
                 "symbian/kernelhwsrv/bsptemplate/asspandvariant/template_variant/specific")
@@ -82,6 +84,7 @@ PORTED_FEATURES = [
     "SYMBIAN_ALARM_REPEAT_EXTENSIONS", "SYMBIAN_SKIPPED_CALENDAR_ALARMS", "SYMBIAN_SSM_FLEXIBLE_MERGE",
     "SYMBIAN_SSM_GRACEFUL_SHUTDOWN", "SYMBIAN_REMOVE_TRIVIAL_ENCRYPTION", "SYMBIAN_ROM_STATIC_PLUGIN_INFORMATION", "SYMBIAN_PKCS12",
     "SYMBIAN_CAF_V2",  # content that may be protected; the sound headers ask for it
+    "SYMBIAN_EGLHEADERS_API_VERSION_1_4",
 ]
 
 KNOWN_WARNINGS = "symbian/buildtools/sbsv3/known-warnings.txt"
@@ -150,6 +153,9 @@ PORTED_FLAGS = [*(f"-D{name}" for name in PORTED_FEATURES), "-Wno-everything", "
                 "-Wuninitialized", "-Wreturn-type", "-Wformat"]
 C_FLAGS = ["-x", "c", "-std=gnu99", "-fshort-wchar", "-fno-delete-null-pointer-checks", "-fno-strict-aliasing", "-DGCC4_OR_LATER",
            "-fvisibility=hidden"]
+# Symbian's list of what a phone can do. Its build included the list before every file, and so does
+# ours for the ported packages.
+FEATURE_HEADER = "epoc32/include/bldvariant.hrh"
 PREINCLUDE = "epoc32/include/gcc.h"  # Symbian's header for GCC, included before every C++ file
 # Made by genexec.py from the kernel's list of system calls. Symbian's own build ran genexec.pl as
 # an "extension makefile", and put the headers here.
@@ -178,6 +184,11 @@ TARGET_TYPES = (*LIBRARY_TYPES, STANDALONE, *ROM_TYPES)
 MADE_DATA = {"charconv.dll": [("resource/charconv/basic.snm", "snm.py", "symbian/textandloc/charconvfw/charconv_fw/tools/basic.txt")]}
 RULES = {".cpp": "cxx", ".s": "as", ".c": "cc"}  # by lower-case extension
 RESOURCE_TOOLS = "symbian/buildtools/resources"
+# A bld.inf can also export into Symbian's own tree. Those files go here, so nothing writes there.
+TREE_EXPORTS = "epoc32/tree"
+# S60's own drawings and pictures. An icon list names them; the first place that has one wins.
+ICON_PLACES = [f"symbian/uiresources/uigraphics/{name}.zip" for name in
+               ("Icons/data/Icons", "Icons/data/A_H", "Bitmaps2/data/Bitmaps2", "Bitmaps2/data/A_H")]
 # Where a resource or picture file goes if its .mmp file does not say. Symbian's build did the same.
 PLUGIN_RESOURCES, RESOURCES = "resource/plugins", "resource/apps"
 
@@ -192,6 +203,7 @@ class Plan:
     libs: list[symbuild.ExactMmp] = field(default_factory=list)  # and programs
     names: dict[str, str] = field(default_factory=dict)  # .mmp file -> the folder for its objects
     exports: dict[str, str] = field(default_factory=dict)  # epoc32 path -> source file
+    icons: list[symbuild.Icons] = field(default_factory=list)
     execs: str = ""  # the list of system calls, if the kernel has one
     hal: dict[str, tuple[str, str]] = field(default_factory=dict)  # settings -> epoc32 path, option
     roms: list[str] = field(default_factory=list)  # .oby files
@@ -241,9 +253,17 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     for inf in MORE_EXPORTS:
         if (root / inf).is_file():
             read_bld_inf(root, inf, index, defines)
+    icons: list[symbuild.Icons] = []
+    features: dict[str, symbuild.Macro] = {}
+    if header := symbuild.find_real(index, FEATURE_HEADER):
+        symbuild.preprocess(root, header, index, features, ["epoc32/include"], FEATURE_HEADER)
     for part in components:
         if part.inf:
-            read_bld_inf(root, f"{part.path}/{part.inf}", index, defines + PORTED_FEATURES, partial=True)
+            icons += read_bld_inf(root, f"{part.path}/{part.inf}", index, [*defines, "SBSV2", *PORTED_FEATURES, *features],
+                                  partial=True).icons
+    for archive in (path for path in ICON_PLACES if "Bitmaps" in path and (root / path).is_file()):
+        for name in zipfile.ZipFile(root / archive).namelist():  # an .mmp file can name them
+            index.add(f"epoc32/s60/bitmaps/{name}", f"{archive}/{name}")
     hal: dict[str, tuple[str, str]] = {}
     if index.exact.get(f"{board}/hal/values.hda"):
         for name, (path, option) in HAL_SOURCES.items():
@@ -255,11 +275,14 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
 
     plan = Plan(out, variant, f"{board}/{PurePosixPath(board).name}.ld")
     plan.hal = hal
+    plan.icons = list({item.target: item for item in icons}.values())  # one bld.inf may include another
     for path, source in index.exact.items():
         if path.startswith("epoc32/include/") and path != source:
             if len(index.folded[path.lower()]) > 1:  # they would overwrite each other on Windows
                 raise BuildFileError(f"exports differ only in letter case: {index.folded[path.lower()]}")
             plan.exports[path] = source
+        elif path != source and not (root / path).exists() and PORTED.match(source) and not path.startswith("epoc32/"):
+            plan.exports[f"{TREE_EXPORTS}/{path}"] = source
     if index.exact.get(f"{kernel}/{EXEC_LIST}"):
         plan.execs = f"{kernel}/{EXEC_LIST}"
     exported_folders = {str(parent) for path in plan.exports for parent in PurePosixPath(path).parents}
@@ -268,7 +291,9 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     # Symbian also looked beside the bld.inf that names an .mmp file; here that is another one.
     folders = [board, *symbuild.FALLBACK_SYSTEMINCLUDE, *(str(PurePosixPath(inf).parent) for inf in MORE_EXPORTS)]
     for path in mmps:
-        mmp = symbuild.read_mmp_exact(root, path, index, defines + (PORTED_FEATURES if PORTED.match(path) else []), folders)
+        ported = PORTED.match(path)
+        mmp = symbuild.read_mmp_exact(root, path, index, defines + (PORTED_FEATURES if ported else []), folders,
+                                      features if ported else None)
         if mmp.targettype not in TARGET_TYPES:
             raise BuildFileError(f"{path}: unsupported TARGETTYPE {mmp.targettype}")
         if mmp.target.lower() in (lib.target.lower() for lib in plan.libs):
@@ -281,6 +306,9 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
             if PurePosixPath(source).suffix.lower() not in RULES:
                 raise BuildFileError(f"{path}: no rule to compile {source}")
         plan.libs.append(mmp)
+        for folders_of in (mmp.user, mmp.system):
+            folders_of[:] = [name for folder in folders_of for name in (folder, f"{TREE_EXPORTS}/{folder}")
+                             if name == folder or name in exported_folders]
         plan.missing_sources += [s for s in mmp.absent if s not in plan.missing_sources]
         for folder in mmp.user + mmp.system:
             exists = folder in exported_folders if folder.startswith("epoc32/") else (root / folder).is_dir()
@@ -388,6 +416,7 @@ def made_headers(plan: Plan) -> list[str]:
     """The .rsg and .mbg files that a build makes, as epoc32 paths."""
     names = [f"{resource.target}.rsg" for lib in plan.libs for resource in lib.resources if resource.header]
     names += [f"{PurePosixPath(item.target).stem}.mbg" for lib in plan.libs for item in lib.pictures if item.header]
+    names += [icons.header for icons in plan.icons if icons.header]
     return [f"epoc32/include/{name.lower()}" for name in dict.fromkeys(names)]
 
 
@@ -399,17 +428,23 @@ def made_files(mmps: list[ExactMmp]) -> list[str]:
     return list(dict.fromkeys(names))
 
 
+def icon_files(plan: Plan) -> list[str]:
+    """The .mif files and the .mbm files beside them, below z/ too."""
+    return [f"{RESOURCES}/{PurePosixPath(icons.target).stem}{end}" for icons in plan.icons for end in (".mif", ".mbm")]
+
+
 def resource_lines(plan: Plan, built: Callable[[str], str]) -> list[str]:
     """How the resources and pictures are made. On the device they are in the same folder as in z/ here."""
     lines: list[str] = []
     headers = {PurePosixPath(path).name: path for path in made_headers(plan)}
     tools = " ".join(f"{RESOURCE_TOOLS}/{name}.py" for name in ("rcomp", "mbm"))
+    ported_flags = [*(f"-D{name}" for name in PORTED_FEATURES), "-include", f"{plan.out}/{FEATURE_HEADER}"]
     seen: dict[str, str] = {}  # what is made, and from which file
     for lib in plan.libs:
         lines += [f"build {esc(f'{plan.out}/z/{path}')}: data {esc(source)} | {RESOURCE_TOOLS}/{tool}\n  tool = {tool}"
                   for path, tool, source in MADE_DATA.get(lib.target, [])]
         flags = ["-DLANGUAGE_SC", "-DLANGUAGE_sc", *(f"-D{name}" for name in DEFINES),
-                 *(f"-D{name}" for name in PORTED_FEATURES if PORTED.match(lib.path)), *(f"-D{macro}" for macro in lib.macros)]
+                 *(ported_flags if PORTED.match(lib.path) else []), *(f"-D{macro}" for macro in lib.macros)]
         for folder in [*lib.user, *lib.system]:
             flags += ["-I", built(folder)]
         for resource in lib.resources:
@@ -433,10 +468,22 @@ def resource_lines(plan: Plan, built: Callable[[str], str]) -> list[str]:
             if item.header:
                 outputs["--mbg"] = f"{plan.out}/{headers[f'{stem}.mbg']}"
             lines += [f"build {' '.join(map(esc, outputs.values()))}: mbm | {tools} "
-                      + " ".join(dict.fromkeys(esc(path) for _, path in item.sources)),
+                      + " ".join(dict.fromkeys(esc(re.sub(r"(?<=\.zip)/.*", "", path)) for _, path in item.sources)),
                       f"  made = {command(*(word for pair in outputs.items() for word in pair))}",
                       f"  name = {item.target}",
                       f"  pictures = {command(*(f'{depth}:{path}' for depth, path in item.sources))}"]
+    for icons in plan.icons:
+        stem = PurePosixPath(icons.target).stem
+        outputs = {"--mif": f"{plan.out}/z/{RESOURCES}/{stem}.mif"}
+        if icons.header:
+            outputs["--mbg"] = f"{plan.out}/{headers[icons.header]}"
+        places = [*([icons.folder] if icons.folder else []), *ICON_PLACES]
+        made = [*outputs.values(), f"{plan.out}/z/{RESOURCES}/{stem}.mbm"]
+        lines += [f"build {' '.join(map(esc, made))}: mif | {tools} {RESOURCE_TOOLS}/mif.py "
+                  + " ".join(map(esc, [*ICON_PLACES, *([icons.file] if icons.file else [])])),
+                  f"  made = {command(*(word for pair in outputs.items() for word in pair))}",
+                  f"  name = {icons.target}",
+                  f"  icons = {command(*(word for place in places for word in ('--from', place)), '--', *(icons.words or [icons.file]))}"]
     return lines
 
 
@@ -487,6 +534,10 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         f"  command = {command(tools['python'], f'{RESOURCE_TOOLS}/mbm.py')} $made $pictures",
         "  description = MBM $name",
         "  restat = 1",
+        "rule mif",
+        f"  command = {command(tools['python'], f'{RESOURCE_TOOLS}/mif.py')} $made $icons",
+        "  description = MIF $name",
+        "  restat = 1",
         "rule data",
         f"  command = {command(tools['python'])} {RESOURCE_TOOLS}/$tool $in $out",
         "  description = DATA $out",
@@ -535,6 +586,8 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         flags += [f"-D{macro}" for macro in lib.macros]
         for folder in lib.user:
             flags += ["-iquote", built(folder)]
+            if PORTED.match(lib.path):  # Symbian's compilers found these for #include <...> too, if nowhere else
+                flags += ["-idirafter", built(folder)]
         flags += [f"-I{built(folder)}" for folder in lib.system]
         lines += ["", f"# {lib.target}, from {lib.path}", f"{name}_flags = {command(*flags)}"]
         objects = []
@@ -547,7 +600,8 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
             needs = f" | {KNOWN_WARNINGS}" if rule == "cxx" else ""
             extra = [*(OWN_CXX_FLAGS if source.startswith(OWN_CODE) else []), *lib.options] if rule != "as" else []
             if rule != "as" and PORTED.match(source):
-                extra = [*PORTED_FLAGS, *extra]
+                extra = [*PORTED_FLAGS, *(["-include", f"{out}/{FEATURE_HEADER}"] if FEATURE_HEADER in plan.exports else []),
+                         *extra]
             if rule != "as" and lib.targettype in USER_TYPES:
                 extra = [*(USER_CXX_FLAGS if rule == "cxx" else USER_CXX_FLAGS[1:]), *extra]
             own = f" {command(*extra)}" if extra else ""
@@ -569,7 +623,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
     roms = [esc(f"{out}/rom/{PurePosixPath(path).stem}.elf") for path in plan.roms]
     if roms:
         programs = [esc(f"{out}/{lib.target}") for lib in plan.libs if lib.targettype in ROM_TYPES]
-        programs += [esc(f"{out}/z/{path}") for path in made_files(plan.libs)]
+        programs += [esc(f"{out}/z/{path}") for path in [*made_files(plan.libs), *icon_files(plan)]]
         lines += ["", "# ROMs"]
         lines += [f"build {rom}: rom {esc(path)} | {esc(out)}/programs.json "
                   + " $\n    ".join([*ROM_BUILDER, *map(esc, plan.rom_parts), *programs])
@@ -579,7 +633,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         "# Every object whose source exists",
         " ".join(["build ready: phony", *ready]),
         "build all: phony " + " ".join([*(esc(f"{out}/{path}") for path in [*(lib.target for lib in plan.libs),
-                                                                              *(f"z/{path}" for path in made_files(plan.libs))]),
+                                                                              *(f"z/{path}" for path in [*made_files(plan.libs), *icon_files(plan)])]),
                                         *roms]),
         "default all",
         "",

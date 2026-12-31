@@ -71,7 +71,7 @@ SYSTEMINCLUDE_MACROS = {  # whole-line macros, lines 321-483
         "platform/loc/sc", "platform/mw/loc/sc", "platform/app/loc/sc",
     ),
     "APP_LAYER_SYSTEMINCLUDE_SYMBIAN": _inc("", "mw", "platform/mw", "platform", "app", "platform/app"),
-    "OS_LAYER_LIBC_SYSTEMINCLUDE": _inc("stdapis"),
+    "OS_LAYER_LIBC_SYSTEMINCLUDE": _inc("stdapis", "libc"),  # Symbian's own C library stands in for Open C
     "OS_LAYER_GLIB_SYSTEMINCLUDE": _inc("stdapis/glib-2.0", "stdapis/glib-2.0/glib", "stdapis/glib-2.0/gobject"),
     "OS_LAYER_SSL_SYSTEMINCLUDE": _inc("stdapis/openssl"),
     "OS_LAYER_STDCPP_SYSTEMINCLUDE": _inc("stdapis/stlport"),
@@ -157,8 +157,20 @@ def read_text(path: Path) -> str | None:
 
 # --- bld.inf exports ---------------------------------------------------------------
 @dataclass
+class Icons:
+    """An icon file of S60: a START EXTENSION s60/mifconv block of a bld.inf."""
+
+    target: str  # NAME.mif
+    header: str = ""  # NAME.mbg
+    folder: str = ""  # where its own pictures are, besides those of S60
+    file: str = ""  # the list that names the icons
+    words: list[str] = field(default_factory=list)  # or the names themselves
+
+
+@dataclass
 class Exports:
     count: int = 0
+    icons: list[Icons] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     mmps: list[str] = field(default_factory=list)  # PRJ_MMPFILES, real paths
     test_mmps: list[str] = field(default_factory=list)  # PRJ_TESTMMPFILES
@@ -236,6 +248,7 @@ def parse_bld_inf(
     here = parent_of(inf)
     section = ""
     platforms: list[str] = []
+    icons: Icons | None = None  # the open START EXTENSION s60/mifconv
     for raw in text.splitlines():
         line = raw.split("//", 1)[0].strip()
         if not line:
@@ -277,6 +290,27 @@ def parse_bld_inf(
                 (exports.mmps if section == "PRJ_MMPFILES" else exports.test_mmps).append(real)
             else:
                 exports.absent_mmps.append(join(here, name))
+            continue
+        if section == "PRJ_EXTENSIONS":
+            words = line.split()
+            keyword, *words = words
+            if keyword.upper() == "START" and [word.lower() for word in words] == ["extension", "s60/mifconv"]:
+                icons = Icons("")
+                exports.icons.append(icons)
+            elif keyword.upper() == "END":
+                icons = None
+            elif icons and keyword.upper() == "OPTION" and len(words) > 1:
+                option, value = words[0].upper(), words[1]
+                if option == "TARGETFILE":
+                    icons.target = PurePosixPath(value.replace("\\", "/")).name.lower()
+                elif option == "HEADERFILE":
+                    icons.header = value.lower()
+                elif option == "SOURCEDIR":
+                    icons.folder = join(here, value)
+                elif option == "SOURCEFILE":
+                    icons.file = find_real(index, join(here, value)) or join(here, value)
+                elif option == "SOURCES":
+                    icons.words = words[1:]
             continue
         if section not in ("PRJ_EXPORTS", "PRJ_TESTEXPORTS") or line.startswith(":"):
             continue
@@ -579,6 +613,7 @@ def platform_macros() -> dict[str, Macro]:
         macros[name] = Macro(("x",), f"SYSTEMINCLUDE /{root}##x")
     # bldpublic.hrh there says "LANG sc 01"; 01 is English, and sc already is.
     macros["LANGUAGE_IDS"] = Macro(None, "LANG sc")
+    macros["S60_SRC_BITMAP_DIR"] = Macro(None, "/epoc32/s60/bitmaps")  # generate.py puts S60's pictures there
     return macros
 
 
@@ -799,10 +834,12 @@ def version_number(line: Line, text: str) -> int:
 
 
 def read_mmp_exact(
-    root: Path, rel: str, index: FileIndex, defines: list[str], folders: list[str]
+    root: Path, rel: str, index: FileIndex, defines: list[str], folders: list[str],
+    features: dict[str, Macro] | None = None,
 ) -> ExactMmp:
-    """Read an .mmp for one build. `defines` are the macros the build sets, such as MARM."""
-    macros = platform_macros()
+    """Read an .mmp for one build. `defines` are the macros the build sets, such as MARM, and
+    `features` those of a header that comes before every file."""
+    macros = platform_macros() | (features or {})
     macros.update({name: Macro(None, "") for name in defines})
     mmp = ExactMmp(rel)
     source_dir = parent_of(rel)
