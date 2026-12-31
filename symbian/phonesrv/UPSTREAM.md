@@ -19,3 +19,4 @@ Parts of a Symbian^3 package, copied byte for byte by `symbian/buildtools/import
 Components, without their tests and documents:
 
 - `phonesrv_plat/phone_client_emergency_call_api`
+- `phonesrv_plat/phone_client_api`

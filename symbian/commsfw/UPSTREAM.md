@@ -19,3 +19,8 @@ Parts of a Symbian^3 package, copied byte for byte by `symbian/buildtools/import
 Components, without their tests and documents:
 
 - `datacommsserver/esockserver/inc`
+- `commsfwsupport/commselements/NetMeta`
+- `commsfwsupport/commselements/virtualconstructors`
+- `commsfwsupport/commselements/serverden`
+- `commsfwsupport/commselements/factories`
+- `datacommsserver/esockserver/compatibility_headers`

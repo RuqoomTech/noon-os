@@ -36,3 +36,4 @@ Components, without their tests and documents:
 - `genericservices/s60compatibilityheaders/featmgr`
 - `genericservices/s60compatibilityheaders/hwrm`
 - `genericservices/s60compatibilityheaders/commontsy`
+- `genericservices/s60compatibilityheaders/starter`
