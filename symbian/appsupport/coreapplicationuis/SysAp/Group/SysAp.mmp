@@ -1,0 +1,293 @@
+/*
+* Copyright (c) 2005-2010 Nokia Corporation and/or its subsidiary(-ies). 
+* All rights reserved.
+* This component and the accompanying materials are made available
+* under the terms of "Eclipse Public License v1.0"
+* which accompanies this distribution, and is available
+* at the URL "http://www.eclipse.org/legal/epl-v10.html".
+*
+* Initial Contributors:
+* Nokia Corporation - initial contribution.
+*
+* Contributors:
+*
+* Description:  Project specification file for the SysAp
+*
+*/
+
+
+#include <data_caging_paths.hrh>
+#include <platform_paths.hrh>
+TARGET      sysap.exe
+TARGETTYPE  exe
+UID         0x0 0x100058F3
+
+VENDORID        VID_DEFAULT
+CAPABILITY      ALL -TCB -AllFiles -DRM
+
+// Default stack size is not enough for SysAp for example when
+// debug versions of PoC components are included in image,
+// so little extra is required.
+EPOCSTACKSIZE 0x5000
+EPOCHEAPSIZE  0x800 0x400000 // min 2kB, max 4MB - some shutdown animations may use quite a lot of heap
+
+EPOCALLOWDLLDATA
+
+#ifdef RD_STARTUP_ANIMATION_CUSTOMIZATION
+MACRO SYSAP_USE_STARTUP_UI_PHASE
+#endif // RD_STARTUP_ANIMATION_CUSTOMIZATION 
+
+// Qt Macros
+MACRO		UNICODE
+MACRO		QT_KEYPAD_NAVIGATION
+MACRO		QT_SOFTKEYS_ENABLED
+MACRO		QT_USE_MATH_H_FLOATS
+MACRO		HB_HAVE_QT_MOBILITY
+MACRO		HB_EFFECTS_OPENVG
+MACRO		HB_FILTER_EFFECTS
+MACRO		HB_HAVE_PROTECTED_CHUNK
+MACRO		HB_TOUCHFEEDBACK_TYPE_IS_LONGPRESS
+MACRO		HB_WSERV_HAS_RENDER_ORIENTATION
+MACRO		HB_GESTURE_FW
+MACRO		HB_EFFECTS
+MACRO		HB_TEXT_MEASUREMENT_UTILITY
+MACRO		HB_HAVE_QT_MOBILITY
+MACRO		HB_EFFECTS_OPENVG
+MACRO		HB_FILTER_EFFECTS
+MACRO		HB_HAVE_PROTECTED_CHUNK
+MACRO		HB_TOUCHFEEDBACK_TYPE_IS_LONGPRESS
+MACRO		HB_WSERV_HAS_RENDER_ORIENTATION
+MACRO		HB_GESTURE_FW
+MACRO		HB_EFFECTS
+MACRO		HB_TEXT_MEASUREMENT_UTILITY
+MACRO		QT_PLUGIN
+MACRO		QT_SVG_LIB
+MACRO		QT_GUI_LIB
+MACRO		QT_NETWORK_LIB
+MACRO		QT_CORE_LIB
+
+SOURCEPATH  ../Src
+SOURCE SysApApp.cpp
+SOURCE SysApDocument.cpp
+//SOURCE main.cpp
+SOURCE SysApAppUi.cpp
+//SOURCE SysApWsClient.cpp
+SOURCE SysApFeatureManager.cpp
+SOURCE SysApLightsController.cpp
+SOURCE SysApTimer.cpp
+SOURCE sysaplightpluginhandler.cpp
+SOURCE SysApNspsHandler.cpp
+SOURCE SysApNspsAnim.cpp 
+SOURCE SysApPubSubObserver.cpp SysApSubscriber.cpp sysapremconobserver.cpp
+SOURCE sysapdefaultkeyhandler.cpp SysApStartupController.cpp
+SOURCE SysApShutdownImage.cpp
+SOURCE hbdevicepowermenusymbian.cpp
+SOURCE hbdeviceinputdialogsymbian.cpp
+SOURCE sysapcharginganimation.cpp
+
+#ifdef __OFFLINE_MODE
+SOURCE OfflineModeController/SysApOfflineModeControllerImpl.cpp
+#endif
+
+
+SYSTEMINCLUDE		/epoc32/include/mw/hb/hbwidgets
+SYSTEMINCLUDE		/epoc32/include/mw/hb/hbcore
+SYSTEMINCLUDE		/epoc32/include/mw/QtCore
+SYSTEMINCLUDE		/epoc32/include/mw/QtGui
+SYSTEMINCLUDE		/epoc32/include/stdapis/stlportv5
+
+USERINCLUDE        . 
+USERINCLUDE        ../Inc
+USERINCLUDE        ../Src/CenRepObservers 
+USERINCLUDE        ../Src/Usb 
+USERINCLUDE        ../Src/powersavemode
+USERINCLUDE        ../../inc // subsystem headers
+USERINCLUDE        ../../../inc // ado headers
+USERINCLUDE        ../CenRep
+USERINCLUDE        ../PubSub
+USERINCLUDE        ../Src/memorycard
+
+MW_LAYER_SYSTEMINCLUDE 
+
+
+START RESOURCE ../Data/SysAp.rss
+HEADER
+TARGETPATH APP_RESOURCE_DIR
+LANGUAGE_IDS
+END  // RESOURCE
+
+#ifndef RD_STARTUP_ANIMATION_CUSTOMIZATION
+START RESOURCE ../Data/SysApShutdownAnimation.rss
+HEADER
+TARGETPATH APP_RESOURCE_DIR
+END  // RESOURCE
+#endif // RD_STARTUP_ANIMATION_CUSTOMIZATION
+
+START RESOURCE ../Data/SysAp_reg.rss
+HEADER
+TARGETPATH /private/10003a3f/apps
+END
+
+
+LIBRARY euser.lib
+LIBRARY apparc.lib
+LIBRARY cone.lib
+LIBRARY eikcore.lib
+LIBRARY apgrfx.lib
+LIBRARY ws32.lib
+
+LIBRARY bafl.lib
+
+LIBRARY eiksrvc.lib
+LIBRARY connmon.lib
+LIBRARY dsclient.lib
+LIBRARY profileeng.lib
+LIBRARY starterclient.lib
+
+
+LIBRARY fbscli.lib
+LIBRARY etel.lib
+LIBRARY etelmm.lib
+LIBRARY efsrv.lib
+
+LIBRARY esock.lib
+
+LIBRARY ecom.lib
+
+LIBRARY hbwidgets.lib
+//LIBRARY qtcore.lib
+
+
+//For CHbIndicatorSymbian and for CHbPowereMenusymbian
+LIBRARY hbcore.lib
+LIBRARY hwrmlightclient.lib
+LIBRARY featmgr.lib
+LIBRARY activitymanager.lib
+LIBRARY	remconcoreapi.lib
+LIBRARY	remconinterfacebase.lib
+//LIBRARY hbpowermenuwidget.lib
+
+//  End of File
+
+
+#ifdef __USB
+SOURCEPATH ../Src/Usb
+SOURCE SysApUsbIndicatorImpl.cpp 
+LIBRARY     usbman.lib        // USB Manager
+#endif
+SOURCE sysapusbchargerdetector.cpp
+
+SOURCEPATH ../Src
+SOURCE SysApAccessoryObserver.cpp SysApCenRepController.cpp
+LIBRARY accclient.lib
+LIBRARY accpolicy.lib
+
+SOURCE CenRepObservers/SysApCenRepBTObserver.cpp
+SOURCE CenRepObservers/SysApCenRepHacSettingObserver.cpp
+SOURCE CenRepObservers/sysapcenreplightsettingsobserver.cpp
+SOURCE CenRepObservers/SysApCenRepLogsObserver.cpp
+SOURCE CenRepObservers/sysapcenrepofflinemodeobserver.cpp
+SOURCE CenRepObservers/SysApCenRepSilentModeObserver.cpp
+
+LIBRARY centralrepository.lib
+LIBRARY cenrepnotifhandler.lib
+
+SOURCE sysapaudioroutingobserver.cpp
+LIBRARY telephonyaudiorouting.lib
+
+#ifdef RD_STARTUP_ANIMATION_CUSTOMIZATION
+LIBRARY sanimctrl.lib
+#else // RD_STARTUP_ANIMATION_CUSTOMIZATION
+LIBRARY mediaclientaudio.lib
+#endif // RD_STARTUP_ANIMATION_CUSTOMIZATION
+
+LIBRARY bmpanim.lib
+
+SOURCEPATH ../Src/powersavemode
+SOURCE sysappsmcontroller.cpp 
+LIBRARY psmclient.lib
+
+SOURCEPATH ../Src
+SOURCE sysapbatteryinfocontroller.cpp SysApSimChanged.cpp
+
+LIBRARY secui.lib
+LIBRARY bsutil.lib
+LIBRARY CommonEngine.lib
+SOURCEPATH ../Src/Bt
+SOURCE SysApBtControllerImpl.cpp
+SOURCEPATH ../Src/BtSap
+SOURCE SysApBtSapControllerImpl.cpp
+//LIBRARY eikcoctl.lib
+//LIBRARY etelpckt.lib
+
+
+LIBRARY btengconnman.lib
+LIBRARY btdevice.lib
+LIBRARY bluetooth.lib
+
+LIBRARY btengdevman.lib
+LIBRARY btengsettings.lib
+LIBRARY btmanclient.lib
+
+LIBRARY lockclient.lib
+
+SOURCEPATH ../Src
+SOURCE sysapkeymanagement.cpp SysApTaskList.cpp
+SOURCE SysApKeySndHandler.cpp SysApKeySndAnim.cpp SysApAnimKeySndControl.cpp SysApShutdownAnimation.cpp
+
+//For Shutdown
+LIBRARY	    SVGEngine.lib
+LIBRARY	    gdi.lib
+
+SOURCEPATH  ../Src
+
+SOURCE memorycard/SysApMMCObserver.cpp
+#ifdef RD_MULTIPLE_DRIVE
+SOURCE memorycard/sysapdrivelist.cpp
+SOURCE memorycard/sysapdriveunlockhandler.cpp
+SOURCE memorycard/sysapdriveejecthandler.cpp
+#endif // RD_MULTIPLE_DRIVE
+
+#ifdef RD_MULTIPLE_DRIVE
+LIBRARY platformenv.lib
+LIBRARY disknotifyhandler.lib
+#endif // RD_MULTIPLE_DRIVE
+
+
+LIBRARY avkon.lib
+
+LIBRARY customapi.lib
+
+SOURCE SysApEtelNetworkStatusNspsObserver.cpp SysApEtelConnector.cpp SysApEtelNetworkBarObserver.cpp SysApEtelSmsStoreObserver.cpp sysapeteldatabearerobserver.cpp sysapetelnetworkbargetter.cpp sysapetelnetworkinfoobserver.cpp
+
+LIBRARY etelpckt.lib
+LIBRARY logcli.lib
+LIBRARY sssettings.lib
+
+//QtHighway lib for invoking logs app
+LIBRARY xqservice.lib
+LIBRARY xqserviceutil.lib
+LIBRARY		QtCore.lib
+
+//Required to use by EndKey
+LIBRARY		afactivitylauncher.lib
+
+LIBRARY		libstdcppv5.lib
+LIBRARY		libpthread.lib
+LIBRARY		libc.lib
+LIBRARY		libdl.lib
+//Required for OpenLibC 
+OPTION CW -cwd include -wchar_t on
+OPTION ARMCC --visibility_inlines_hidden
+#if defined(ARMCC_4_0)
+OPTION ARMCC --import_all_vtbl
+#endif
+OPTION GCCE -fvisibility-inlines-hidden
+
+VERSION 10.0
+ARMFPU softvfp
+BYTEPAIRCOMPRESSTARGET
+OPTION_REPLACE ARMCC --export_all_vtbl -D__QT_NOEFFECTMACRO_DONOTUSE
+
+STDCPP
+
