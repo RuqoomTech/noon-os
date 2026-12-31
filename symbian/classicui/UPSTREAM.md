@@ -29,3 +29,16 @@ Components, without their tests and documents:
 - `commonuisupport/grid`
 - `classicui_pub`
 - `classicui_plat`
+- `uifw/AvKon`
+- `uifw/EikStd`
+- `uifw/eikctl`
+- `uifw/uiklaf`
+- `uifw/AknGlobalUI`
+- `uifw/inc`
+- `uifw/group`
+- `commonuisupport/uilaf`
+- `applicationinterworkingfw/ServiceHandler`
+- `lafagnosticuifoundation/graphicseffects`
+- `uiutils/Findutil`
+- `uiutils/hlplch`
+- `ode`
