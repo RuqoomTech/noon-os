@@ -1,0 +1,56 @@
+// Copyright (c) 2007-2009 Nokia Corporation and/or its subsidiary(-ies).
+// All rights reserved.
+// This component and the accompanying materials are made available
+// under the terms of "Eclipse Public License v1.0"
+// which accompanies this distribution, and is available
+// at the URL "http://www.eclipse.org/legal/epl-v10.html".
+//
+// Initial Contributors:
+// Nokia Corporation - initial contribution.
+//
+// Contributors:
+//
+// Description:
+// Name          : sipprofile.mmp
+// Part of       : SIP Profile Agent
+// Version       : SIP/6.0
+//
+
+
+
+TARGET         sipprofile.dll
+TARGETTYPE     dll
+UID            0x1000008d 0x101F413D
+
+SOURCEPATH    ../Profile/Src
+SOURCE        sipconcreteprofile.cpp
+SOURCE        sipconcreteprofileholder.cpp
+SOURCE        sipconcreteprofilecomparison.cpp
+SOURCE        sipprofileparameter.cpp
+SOURCE        sipprofileplugins.cpp
+SOURCE        extensionintparam.cpp
+SOURCE        extensionboolparam.cpp
+SOURCE        extensiondescrparam.cpp
+SOURCE        extensiondescrarrayparam.cpp
+
+USERINCLUDE   ../Profile/api
+USERINCLUDE   ../Profile/Inc
+USERINCLUDE   ../traces
+
+OS_LAYER_SYSTEMINCLUDE
+MW_LAYER_SYSTEMINCLUDE_SYMBIAN
+
+LIBRARY       euser.lib
+LIBRARY       estor.lib
+LIBRARY       bafl.lib
+LIBRARY       inetprotutil.lib
+LIBRARY       random.lib
+LIBRARY 	  commsdat.lib 
+LIBRARY 	  charconv.lib 
+LIBRARY 	  efsrv.lib
+
+VENDORID 0x70000001
+
+CAPABILITY All -Tcb
+
+SMPSAFE
