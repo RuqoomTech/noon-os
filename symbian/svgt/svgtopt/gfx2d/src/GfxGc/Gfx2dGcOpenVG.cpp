@@ -2129,7 +2129,7 @@ void CGfx2dGcOpenVG::UpdateFramebufferL( CFbsBitmap* aBitmap, CFbsBitmap* aMask)
 
         // Get data address of last line and move upwards (negative stride)
         // OpenVG uses Cartesian coordinate system and Symbian uses Screen coordinate system.
-        TUint* data = (TUint*)((TUint)aBitmap->DataAddress() + ( KStride * ( iColorBufferSize.iHeight - 1  ) ) );
+        TUint* data = (TUint*)((T_UintPtr)aBitmap->DataAddress() + ( KStride * ( iColorBufferSize.iHeight - 1  ) ) );	// NOON: was TUint
 
         iVgRenderer->vgReadPixels( data, -KStride, VG_BW_1, 0, 0,
                       iColorBufferSize.iWidth, iColorBufferSize.iHeight );
@@ -2200,7 +2200,7 @@ void CGfx2dGcOpenVG::UpdateFramebufferL( CFbsBitmap* aBitmap, CFbsBitmap* aMask,
 
         // Get data address of last line and move upwards (negative stride)
         // OpenVG uses Cartesian coordinate system and Symbian uses Screen coordinate system.
-        TUint* data = (TUint*)((TUint)aBitmap->DataAddress() + ( KStride * ( iColorBufferSize.iHeight - 1  ) ) );
+        TUint* data = (TUint*)((T_UintPtr)aBitmap->DataAddress() + ( KStride * ( iColorBufferSize.iHeight - 1  ) ) );	// NOON: was TUint
       
     
         iVgRenderer->vgReadPixels( data, -KStride, VG_BW_1, 0, 0,
@@ -2315,7 +2315,7 @@ void CGfx2dGcOpenVG::UpdateFramebufferL( CFbsBitmap* aBitmap, CFbsBitmap* aMask,
 
     // Get data address of last line and move upwards (negative stride)
     // OpenVG uses Cartesian coordinate system and Symbian uses Screen coordinate system.
-    TUint* data = (TUint*)((TUint)aMask->DataAddress() + ( KStride * ( iColorBufferSize.iHeight - 1  ) ) );
+    TUint* data = (TUint*)((T_UintPtr)aMask->DataAddress() + ( KStride * ( iColorBufferSize.iHeight - 1  ) ) );	// NOON: was TUint
 
     iVgRenderer->vgReadPixels( data, -KStride, format, 0, 0,
                   iColorBufferSize.iWidth, iColorBufferSize.iHeight );

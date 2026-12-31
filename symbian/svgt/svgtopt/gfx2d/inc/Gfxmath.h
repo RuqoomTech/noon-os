@@ -28,8 +28,8 @@
 //#define SVG_FLOAT_BUILD
 
 
-typedef signed   __int64 svgInt64;
-typedef unsigned __int64 svgUint64;
+typedef signed   long long svgInt64;	// NOON: was __int64
+typedef unsigned long long svgUint64;
 
 float svgFixedToFloat(int x);
 int svgScalarFromFloat(float f);

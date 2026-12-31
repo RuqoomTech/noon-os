@@ -38,10 +38,12 @@ inline TFloatFixPt::TFloatFixPt( TInt aVal )
 // ==========================================================================
 // Constructor
 // ==========================================================================
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
 inline TFloatFixPt::TFloatFixPt( TInt32 aVal )
     {
     iValue = float(aVal);
     }
+#endif
 
 // ==========================================================================
 // Constructor
@@ -62,10 +64,12 @@ inline TFloatFixPt::TFloatFixPt( const TFloatFixPt& aFixpt )
 // ==========================================================================
 // Conversion to TInt32 operator
 // ==========================================================================
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
 inline TFloatFixPt::operator TInt32() const
     {
     return ((TInt32)iValue);
     }
+#endif
 
 // ==========================================================================
 // Conversion to TInt operator
@@ -86,12 +90,14 @@ return iValue;
 // ==========================================================================
 // Assignment operator
 // ==========================================================================
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
 inline TFloatFixPt& TFloatFixPt::operator=( TInt32 aVal )
 
     {
     iValue = (float)aVal;
     return *this;
     }
+#endif
 
 // ==========================================================================
 // Assignment operator
@@ -349,10 +355,12 @@ inline TFloatFixPt::TFloatFixPt( TInt aVal, TBool /*a*/ )
 // ==========================================================================
 // Constructor
 // ==========================================================================
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
 inline TFloatFixPt::TFloatFixPt( TInt32 aVal )
     {
     iValue = ( aVal << KFixPtFrac );
     }
+#endif
 
 // ==========================================================================
 // Constructor
@@ -381,10 +389,12 @@ inline TInt32 TFloatFixPt::FracAsInt()
 // ==========================================================================
 // Conversion to TInt32 operator
 // ==========================================================================
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
 inline TFloatFixPt::operator TInt32() const
     {
     return ( iValue >> KFixPtFrac );
     }
+#endif
 
 // ==========================================================================
 // Conversion to TInt operator
@@ -409,12 +419,14 @@ inline TFloatFixPt::operator TReal32() const
 // ==========================================================================
 // Assignment operator
 // ==========================================================================
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
 inline TFloatFixPt& TFloatFixPt::operator=( TInt32 aVal )
 
     {
     iValue = ( aVal << KFixPtFrac );
     return *this;
     }
+#endif
 
 // ==========================================================================
 // Assignment operator

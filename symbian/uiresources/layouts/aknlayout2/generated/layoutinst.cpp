@@ -69,7 +69,7 @@ static TAny* MainExport()
 
 const TImplementationProxy ImplementationTable[] =
 	{
-		{{0x101fe2aa}, ::MainExport}
+		{{0x101fe2aa}, (TProxyNewLPtr)::MainExport}	// NOON: 64-bit
 	};
 
 EXPORT_C const TImplementationProxy* ImplementationGroupProxy(TInt& aTableCount)

@@ -632,7 +632,8 @@ void CTextListItemDrawer::DrawItemText( TInt aItemIndex,
     _AKNTRACE_FUNC_EXIT;
     }
 
-EXPORT_C inline const CFont* CTextListItemDrawer::Font(TInt aItemIndex) const
+// NOON: was inline, and clang exports no inline function that nothing here uses
+EXPORT_C const CFont* CTextListItemDrawer::Font(TInt aItemIndex) const
     {
     if (iData)
         return CListItemDrawer::Font(aItemIndex);

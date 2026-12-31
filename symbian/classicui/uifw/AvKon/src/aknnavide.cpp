@@ -1625,7 +1625,7 @@ void CAknNavigationDecorator::DoLayoutStyleEvent()
         TRAP_IGNORE( navipanecontrol =
             statusPane->ControlL(TUid::Uid( EEikStatusPaneUidNavi ) ) );
         CAknTitlePane* titlePane =
-            dynamic_cast <CAknTitlePane*> ( titlepaneControl );
+            static_cast<CAknTitlePane*> ( titlepaneControl );	// NOON: was dynamic_cast
             
         TRAP_IGNORE( titlepaneControl =
             statusPane->ControlL(TUid::Uid( EEikStatusPaneUidTitle ) ) );

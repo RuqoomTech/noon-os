@@ -34,3 +34,19 @@ EXPORT_C CMdaAudioPlayerUtility* CMdaAudioPlayerUtility::NewL(MMdaAudioPlayerCal
     User::Leave(KErrNotSupported);
     return nullptr;
 }
+
+EXPORT_C CMdaAudioPlayerUtility* CMdaAudioPlayerUtility::NewDesPlayerReadOnlyL(const TDesC8&, MMdaAudioPlayerCallback&,
+                                                                               TInt, TInt, CMdaServer*) {
+    User::Leave(KErrNotSupported);
+    return nullptr;
+}
+
+// No player is ever made, so nothing reaches the functions below.
+
+EXPORT_C void CMdaAudioPlayerUtility::OpenFileL(const RFile&) { User::Leave(KErrNotSupported); }
+
+EXPORT_C TInt CMdaAudioPlayerUtility::Pause() { return KErrNotSupported; }
+
+EXPORT_C TInt CMdaAudioPlayerUtility::GetPosition(TTimeIntervalMicroSeconds&) { return KErrNotSupported; }
+
+EXPORT_C void CMdaAudioPlayerUtility::SetPosition(const TTimeIntervalMicroSeconds&) {}

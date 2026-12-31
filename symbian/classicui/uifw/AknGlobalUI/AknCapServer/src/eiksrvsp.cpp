@@ -238,7 +238,7 @@ void CEikServStatusPane::SwitchLayoutL( TInt aLayoutResourceId )
 
     if ( prevCbaLocation != AknLayoutUtils::CbaLocation() )
         {
-        CEikAppUi *appUi = dynamic_cast<CEikAppUi *>(CCoeEnv::Static()->AppUi());
+        CEikAppUi *appUi = static_cast<CEikAppUi *>(CCoeEnv::Static()->AppUi());	// NOON: was dynamic_cast
         if ( appUi )
             {
             appUi->ReportResourceChangedToAppL( KEikDynamicLayoutVariantSwitch );

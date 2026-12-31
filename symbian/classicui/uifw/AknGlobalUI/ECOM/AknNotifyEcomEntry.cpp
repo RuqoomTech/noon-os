@@ -239,8 +239,8 @@ CArrayPtr<MEikSrvNotifierBase2>* NotifierArray()
 
 const TImplementationProxy ImplementationTable[] =
     {
-#ifdef __EABI__
-    {{0x1020721A},(TFuncPtr)NotifierArray}
+#if defined(__EABI__) || defined(__AARCH64__)	// NOON: AArch64 too
+    {{0x1020721A},(TProxyNewLPtr)NotifierArray}
 #else
     {{0x1020721A},NotifierArray}
 #endif

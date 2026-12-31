@@ -315,7 +315,7 @@ EXPORT_C MSvgError* CSvgEngineInterfaceImpl::Load( const TDesC& aFileName )
 
     PostLoadProcessing( documentHandle );
 
-    iSvgLoadedDocument = (CSvgDocumentImpl*)documentHandle;
+    iSvgLoadedDocument = (CSvgDocumentImpl*)(T_IntPtr)documentHandle;	// NOON: widened
     return iSvgError;
 }
 
@@ -344,7 +344,7 @@ EXPORT_C MSvgError*  CSvgEngineInterfaceImpl::Load( RFile& aFileHandle)
     }
 
     PostLoadProcessing( documentHandle );
-	iSvgLoadedDocument = (CSvgDocumentImpl*)documentHandle;
+	iSvgLoadedDocument = (CSvgDocumentImpl*)(T_IntPtr)documentHandle;	// NOON: widened
     return iSvgError;
     }
 
@@ -370,7 +370,7 @@ EXPORT_C MSvgError* CSvgEngineInterfaceImpl::Load( const TDesC8& aByteData )
     }
 
     PostLoadProcessing( documentHandle );
-	iSvgLoadedDocument = (CSvgDocumentImpl*)documentHandle;
+	iSvgLoadedDocument = (CSvgDocumentImpl*)(T_IntPtr)documentHandle;	// NOON: widened
     return iSvgError;
     }
 
@@ -1860,7 +1860,7 @@ EXPORT_C MSvgError* CSvgEngineInterfaceImpl::DeleteDom(TInt aHandle)
     // Clear Error
     iSvgError->SetErrorCode( ESvgNoError );
 
-    DestroyDocument((CSvgDocumentImpl*)aHandle);
+    DestroyDocument((CSvgDocumentImpl*)(T_IntPtr)aHandle);	// NOON: widened
 
     return iSvgError;
     }
@@ -1936,7 +1936,7 @@ EXPORT_C MSvgError* CSvgEngineInterfaceImpl::UseDom(TInt aHandle, CFbsBitmap* aR
         return iSvgError;
         }
 
-    CSvgDocumentImpl* document = (CSvgDocumentImpl*)aHandle;
+    CSvgDocumentImpl* document = (CSvgDocumentImpl*)(T_IntPtr)aHandle;	// NOON: widened
 
     CSvgDocumentImpl* lExistDoc = iSvgEngine->Document();
 
@@ -1973,7 +1973,7 @@ EXPORT_C MSvgError* CSvgEngineInterfaceImpl::UseDom(TInt aHandle, CFbsBitmap* aR
 // ---------------------------------------------------------------------------
 TBool CSvgEngineInterfaceImpl::IsDomCached(TInt aHandle)
     {
-    return iSvgDocumentPointers.Find( (CSvgDocumentImpl*)aHandle ) != KErrNotFound;
+    return iSvgDocumentPointers.Find( (CSvgDocumentImpl*)(T_IntPtr)aHandle ) != KErrNotFound;	// NOON: widened
     }
 
 //---------------------------------------------------------------------------=
@@ -2032,7 +2032,7 @@ EXPORT_C void CSvgEngineInterfaceImpl::UpdatePath(TInt hPath, CSvgElementImpl* h
 {
     if ((hElement != NULL) && (hElement->ElemID() == KSvgPathElement))
     {
-        TRAPD(error,hElement->SetAttributePathL(KAtrData, (CGfxGeneralPath*)hPath ));
+        TRAPD(error,hElement->SetAttributePathL(KAtrData, (CGfxGeneralPath*)(T_IntPtr)hPath ));	// NOON: widened
         if ( error != KErrNone )
            {
             // Error Processing
@@ -2945,7 +2945,7 @@ EXPORT_C TReal32 CSvgEngineInterfaceImpl::GetElementFloatAttribute( CSvgElementI
     //instead of returning the animated value in the element class
     if ( aElementHandle->HasAnimation() )
     {
-    	TInt lResult = ((CSvgAnimationBase*)aElementHandle->iHasAnimationBase)->GetAttributeFloat( aAttributeId, lValue);
+    	TInt lResult = ((CSvgAnimationBase*)(T_IntPtr)aElementHandle->iHasAnimationBase)->GetAttributeFloat( aAttributeId, lValue);	// NOON: widened
 
     	if(lResult != KErrNoAttribute)
         {
@@ -2980,7 +2980,7 @@ EXPORT_C void CSvgEngineInterfaceImpl::SetElementFloatAttribute( CSvgElementImpl
     //instead of returning the animated value in the element class
     if ( aElementHandle->HasAnimation() )
     {
-    	TRAP_IGNORE( ((CSvgAnimationBase*)aElementHandle->iHasAnimationBase)->SetAttributeFloatL( aAttributeId, lValue) );
+    	TRAP_IGNORE( ((CSvgAnimationBase*)(T_IntPtr)aElementHandle->iHasAnimationBase)->SetAttributeFloatL( aAttributeId, lValue) );	// NOON: widened
     }
 
 }
@@ -3630,7 +3630,7 @@ EXPORT_C TBool CSvgEngineInterfaceImpl::RemoveTextListener( MSvgTextListener* aL
 // ---------------------------------------------------------------------------
 EXPORT_C TBool CSvgEngineInterfaceImpl::SetTextForTextElement( TInt aTextElementId, TDesC& aXmlString )
 {
-    TRAPD(err, ((CSvgTextElementImpl*)aTextElementId)->SetTextL(aXmlString));
+    TRAPD(err, ((CSvgTextElementImpl*)(T_IntPtr)aTextElementId)->SetTextL(aXmlString));	// NOON: widened
     if ( err != KErrNone )
         {
         #ifdef _DEBUG
@@ -3647,16 +3647,16 @@ EXPORT_C TBool CSvgEngineInterfaceImpl::SetTextForTextElement( TInt aTextElement
 // ---------------------------------------------------------------------------
 EXPORT_C TBool CSvgEngineInterfaceImpl::GetTextForTextElement( TInt aTextElementId, TBool& aEditable, TDes& aXmlString )
 {
-    if(aXmlString.MaxLength() < ((CSvgTextElementImpl*)aTextElementId)->GetText().Length() )
+    if(aXmlString.MaxLength() < ((CSvgTextElementImpl*)(T_IntPtr)aTextElementId)->GetText().Length() )	// NOON: widened
         {
-        aXmlString = ((CSvgTextElementImpl*)aTextElementId)->GetText().Left( aXmlString.MaxLength() );
+        aXmlString = ((CSvgTextElementImpl*)(T_IntPtr)aTextElementId)->GetText().Left( aXmlString.MaxLength() );	// NOON: widened
         }
     else
         {
-        aXmlString = ((CSvgTextElementImpl*)aTextElementId)->GetText();
+        aXmlString = ((CSvgTextElementImpl*)(T_IntPtr)aTextElementId)->GetText();	// NOON: widened
         }
 
-    aEditable = ((CSvgTextElementImpl*)aTextElementId)->IsEditable();
+    aEditable = ((CSvgTextElementImpl*)(T_IntPtr)aTextElementId)->IsEditable();	// NOON: widened
 
     return aEditable;
 }
@@ -3693,7 +3693,7 @@ EXPORT_C TBool CSvgEngineInterfaceImpl::RemoveTextAreaListener( MSvgTextAreaList
 // ---------------------------------------------------------------------------
 EXPORT_C TBool CSvgEngineInterfaceImpl::SetTextForTextAreaElement( TInt aTextAreaElementId, TDesC& aXmlString )
 {
-    TRAPD(err, ((CSvgTextAreaElementImpl*)aTextAreaElementId)->SetTextL(aXmlString));
+    TRAPD(err, ((CSvgTextAreaElementImpl*)(T_IntPtr)aTextAreaElementId)->SetTextL(aXmlString));	// NOON: widened
 
     if ( err != KErrNone )
         {
@@ -3711,9 +3711,9 @@ EXPORT_C TBool CSvgEngineInterfaceImpl::SetTextForTextAreaElement( TInt aTextAre
 // ---------------------------------------------------------------------------
 EXPORT_C TBool CSvgEngineInterfaceImpl::GetTextForTextAreaElement( TInt aTextAreaElementId, TBool& aEditable, TDes& aXmlString )
 {
-    ((CSvgTextAreaElementImpl*)aTextAreaElementId)->GetText( aXmlString );
+    ((CSvgTextAreaElementImpl*)(T_IntPtr)aTextAreaElementId)->GetText( aXmlString );	// NOON: widened
 
-    aEditable = ((CSvgTextAreaElementImpl*)aTextAreaElementId)->IsEditable();
+    aEditable = ((CSvgTextAreaElementImpl*)(T_IntPtr)aTextAreaElementId)->IsEditable();	// NOON: widened
 
     return aEditable;
 }
@@ -4567,7 +4567,7 @@ EXPORT_C TSize CSvgEngineInterfaceImpl::GetUnscaledContentSize( TInt aDomHandle 
     TSize size( 0, 0 );
     if ( IsDomCached( aDomHandle ) )
         {
-        CSvgDocumentImpl* document = (CSvgDocumentImpl*)aDomHandle;
+        CSvgDocumentImpl* document = (CSvgDocumentImpl*)(T_IntPtr)aDomHandle;	// NOON: widened
         CSvgSvgElementImpl* root = (CSvgSvgElementImpl*)document->RootElement();
         if ( root )
             {
@@ -4914,8 +4914,8 @@ TBool CSvgEngineInterfaceImpl::AreBitmapsTheSame( CFbsBitmap& aBitmapA, CFbsBitm
         // compare left over bytes
         if ( bytesLeftOver > 0 )
         {
-            TUint8* bytesA = (TUint8*)dataA[i];
-            TUint8* bytesB = (TUint8*)dataB[i];
+            TUint8* bytesA = (TUint8*)&dataA[i];	// NOON: was the pixels taken as an address
+            TUint8* bytesB = (TUint8*)&dataB[i];	// NOON: was the pixels taken as an address
             for ( TInt k = 0; k < bytesLeftOver; k++ )
                 if ( bytesA[k] != bytesB[k] )
                     return EFalse;
@@ -5023,7 +5023,7 @@ EXPORT_C MSvgError* CSvgEngineInterfaceImpl::RenderFrames(
         }
 	svgEngine->SetBackgroundColor(KBackgroundColor);
     // Initialize engine with document
-    CSvgDocumentImpl* document = (CSvgDocumentImpl*)aDomHandle;
+    CSvgDocumentImpl* document = (CSvgDocumentImpl*)(T_IntPtr)aDomHandle;	// NOON: widened
     
 	if(!document)
 	   {
@@ -5531,8 +5531,8 @@ CSvgEngineImpl* CSvgEngineInterfaceImpl::ChooseEngine( TInt aEngine )
 	{
 		if (aEngine)
 		{
-			iSvgEngine = (CSvgEngineImpl*)aEngine;
-			return (CSvgEngineImpl*)aEngine;
+			iSvgEngine = (CSvgEngineImpl*)(T_IntPtr)aEngine;	// NOON: widened
+			return (CSvgEngineImpl*)(T_IntPtr)aEngine;	// NOON: widened
 		}
 		else if (iSvgEngine)
 		{
@@ -5551,7 +5551,7 @@ EXPORT_C void CSvgEngineInterfaceImpl::ChooseViewBoxIfNotSet(TInt aDomHandle)
     {
         if ( IsDomCached( aDomHandle ) )
         {
-        CSvgDocumentImpl* document = (CSvgDocumentImpl*)aDomHandle;
+        CSvgDocumentImpl* document = (CSvgDocumentImpl*)(T_IntPtr)aDomHandle;	// NOON: widened
         CSvgSvgElementImpl* root = (CSvgSvgElementImpl*)document->RootElement();
         if ( root )
             {
@@ -5725,7 +5725,7 @@ EXPORT_C MSvgError* CSvgEngineInterfaceImpl::UseDom(TInt aHandle,CFbsBitmap* aRe
           return iSvgError;
           }
 
-      CSvgDocumentImpl* document = (CSvgDocumentImpl*)aHandle;
+      CSvgDocumentImpl* document = (CSvgDocumentImpl*)(T_IntPtr)aHandle;	// NOON: widened
 
       CSvgDocumentImpl* lExistDoc = iSvgEngine->Document();
 

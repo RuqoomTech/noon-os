@@ -26,7 +26,7 @@
 #include "EIKBAKSV.H"
 #include "EIKALSRV.H"
 #include "EIKUNDER.H"
-#include <c32comm.h>
+// NOON: no serial ports here. #include <c32comm.h>
 #include <s32file.h>
 #include <apasvst.h>
 #include <basched.h>

@@ -2393,7 +2393,7 @@ TBool CSvgEngineImpl::IsElementVisible( TInt aElementId )
         return EFalse;
         }
 
-    CSvgElementImpl* element = (CSvgElementImpl*)aElementId;
+    CSvgElementImpl* element = (CSvgElementImpl*)(T_IntPtr)aElementId;	// NOON: widened
 
     TInt32 visibleAttribute = -1;
 

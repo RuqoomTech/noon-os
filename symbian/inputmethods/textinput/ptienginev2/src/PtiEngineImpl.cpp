@@ -3536,7 +3536,7 @@ TInt CPtiEngineImpl::SetAutoSubstitution(TBool aStatus)
 		{
         TInt err = KErrNone;
         TInt ret = 0;		
-		TRAP(err, ret = Core()->HandleCommandL(EPtiCommandSetAutoSubstitution, (TAny*)aStatus));
+		TRAP(err, ret = Core()->HandleCommandL(EPtiCommandSetAutoSubstitution, (TAny*)(T_IntPtr)aStatus));	// NOON: a whole address
 		
 	    if (err != KErrNone)
             {
@@ -4017,7 +4017,7 @@ TInt CPtiEngineImpl::SetMaxLengthForAutoCompletedCandidates(TInt aMaxLength)
  	    TInt ret = KErrNone;
         TInt err = KErrNone;
  	    
- 		TRAP(err, ret = Core()->HandleCommandL(EPtiCommandSetAutoCompletionMaxLength, (TAny*)aMaxLength));
+ 		TRAP(err, ret = Core()->HandleCommandL(EPtiCommandSetAutoCompletionMaxLength, (TAny*)(T_IntPtr)aMaxLength));	// NOON: a whole address
  		
  		if (err != KErrNone)
             {

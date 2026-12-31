@@ -132,19 +132,25 @@ class TFloatFixPt
 
      inline TFloatFixPt( TInt aVal );
 
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
      inline TFloatFixPt( TInt32 aVal );
+#endif
 
      inline TFloatFixPt( TReal32 aVal );
 
      inline TFloatFixPt( const TFloatFixPt& aFixpt );
 
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
      inline                  operator TInt32() const;
+#endif
 
      inline                  operator TInt() const;
 
      inline                  operator TReal32() const;
 
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
      inline TFloatFixPt&          operator=( TInt32 aVal );
+#endif
 
      inline TFloatFixPt&          operator=( TInt aVal );
 
@@ -278,7 +284,9 @@ class TFloatFixPt
          * @param aVal : integer value
          * @return
          */
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
         inline TFloatFixPt( TInt32 aVal );
+#endif
 
         /**
          * Construct a TFixPt from the given real 32-bit int.
@@ -325,7 +333,9 @@ class TFloatFixPt
          * @return
          */
 
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
         inline                  operator TInt32() const;
+#endif
 
         /**
          * Casting operator to TInt.
@@ -350,7 +360,9 @@ class TFloatFixPt
          * @param aVal : value to assign from.
          * @return
          */
+#ifndef __AARCH64__	// NOON: TInt32 is TInt here
         inline TFloatFixPt&          operator=( TInt32 aVal );
+#endif
 
         /**
          * Assignment operator.

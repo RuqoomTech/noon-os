@@ -24,7 +24,7 @@
 #include <e32property.h> // P&S API
 #include <e32debug.h>
 
-#include <QDebug>
+// NOON: Qt is gone
 
 // ---------------------------------------------------------------------------
 // Standard Symbian OS construction sequence

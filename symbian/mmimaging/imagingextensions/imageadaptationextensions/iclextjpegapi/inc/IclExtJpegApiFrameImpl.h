@@ -21,7 +21,7 @@
 #include <icl/icl_propertyuids.h>
 #include "IclExtJpegApiConst.h"
 
-class CVisualFrame::TFrameLayout;   
+// NOON: imageframe.h below declares CVisualFrame::TFrameLayout; standard C++ cannot do it here
 
 #include "imageframe.h"
 

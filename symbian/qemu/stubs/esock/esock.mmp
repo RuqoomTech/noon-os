@@ -1,0 +1,19 @@
+// The part of Symbian's socket client that needs no socket server: addresses and byte order. Avkon's
+// IP address editor uses it.
+
+#include <platform_paths.hrh>
+
+target			esock.dll
+targettype		dll
+
+sourcepath		../../../commsfw/datacommsserver/esockserver/csock
+source			CS_NET.CPP
+
+userinclude		../../../commsfw/datacommsserver/esockserver/csock
+OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+
+library			euser.lib
+
+uid				0x1000008d 0x10003d3f
+vendorid		0x70000001
+capability		all -tcb

@@ -281,23 +281,23 @@ void CAknNoteAttributes::ConstructFromResourceL(TResourceReader& aRes)
                 {
                 case EMbmAvkonQgn_note_ok:
                     CAknTransitionUtils::SetData( ( TInt )iNoteControl, 
-                        ( TAny* )KGfxConfirmationNoteControlUid.iUid );
+                        ( TAny* )( T_IntPtr )KGfxConfirmationNoteControlUid.iUid );	// NOON: a whole address
                     break;
                 case EMbmAvkonQgn_note_error:
                     CAknTransitionUtils::SetData( ( TInt )iNoteControl, 
-                        ( TAny* )KGfxErrorNoteControlUid.iUid );
+                        ( TAny* )( T_IntPtr )KGfxErrorNoteControlUid.iUid );	// NOON: a whole address
                     break;
                 case EMbmAvkonQgn_note_info:
                     CAknTransitionUtils::SetData( ( TInt )iNoteControl, 
-                        ( TAny* )KGfxInformationNoteControlUid.iUid );
+                        ( TAny* )( T_IntPtr )KGfxInformationNoteControlUid.iUid );	// NOON: a whole address
                     break;
                 case EMbmAvkonQgn_note_warning:
                     CAknTransitionUtils::SetData( ( TInt )iNoteControl, 
-                        ( TAny* )KGfxWarningNoteControlUid.iUid );
+                        ( TAny* )( T_IntPtr )KGfxWarningNoteControlUid.iUid );	// NOON: a whole address
                     break;
                 case EMbmAvkonQgn_note_progress:
                     CAknTransitionUtils::SetData( ( TInt )iNoteControl, 
-                        ( TAny* )KGfxWaitNoteControlUid.iUid );
+                        ( TAny* )( T_IntPtr )KGfxWaitNoteControlUid.iUid );	// NOON: a whole address
                     break;
                 default:
                     break;
@@ -398,23 +398,23 @@ void CAknNoteAttributes::SetAnimationL(TInt aResourceId)
         {
         case EAknsMinorQgnNoteOkAnim:
             CAknTransitionUtils::SetData( ( TInt )iNoteControl, 
-                ( TAny* )KGfxConfirmationNoteControlUid.iUid );
+                ( TAny* )( T_IntPtr )KGfxConfirmationNoteControlUid.iUid );	// NOON: a whole address
             break;
         case EAknsMinorQgnNoteErrorAnim:
             CAknTransitionUtils::SetData( ( TInt )iNoteControl, 
-                ( TAny* )KGfxErrorNoteControlUid.iUid );
+                ( TAny* )( T_IntPtr )KGfxErrorNoteControlUid.iUid );	// NOON: a whole address
             break;
         case EAknsMinorQgnNoteInfoAnim:
             CAknTransitionUtils::SetData( ( TInt )iNoteControl, 
-                ( TAny* )KGfxInformationNoteControlUid.iUid );
+                ( TAny* )( T_IntPtr )KGfxInformationNoteControlUid.iUid );	// NOON: a whole address
             break;
         case EAknsMinorQgnNoteWarningAnim:
             CAknTransitionUtils::SetData( ( TInt )iNoteControl, 
-                ( TAny* )KGfxWarningNoteControlUid.iUid );
+                ( TAny* )( T_IntPtr )KGfxWarningNoteControlUid.iUid );	// NOON: a whole address
             break;
         case EAknsMinorQgnGrafBarWaitAnim:
             CAknTransitionUtils::SetData( ( TInt )iNoteControl, 
-                ( TAny* )KGfxWaitNoteControlUid.iUid );
+                ( TAny* )( T_IntPtr )KGfxWaitNoteControlUid.iUid );	// NOON: a whole address
             break;
         default:
             break;

@@ -101,7 +101,7 @@ NONSHARABLE_CLASS(CAknBitmap) : public CFbsBitmap
 #endif
 #endif
 #else
-#define RTTI_ON
+// NOON: the build has no RTTI, so a CAknBitmap answers for itself (Extension_)
 #endif
 
 inline CAknBitmap* CAknBitmap::DynamicCast(CFbsBitmap* aBitmap)

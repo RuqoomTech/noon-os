@@ -405,7 +405,7 @@ CApaAppServiceBase* CAknCapServer::CreateServiceL(TUid aServiceType) const
         RLibrary& library = MUTABLE_CAST(RLibrary&, iLibrary);
         User::LeaveIfError(library.Load(KAknAlarmServiceLibrary));
         TLibraryFunction constructor = library.Lookup(1);
-        MAknAlarmServiceStartup* alarm = (MAknAlarmServiceStartup*)((*constructor)());
+        MAknAlarmServiceStartup* alarm = (MAknAlarmServiceStartup*)(T_IntPtr)((*constructor)());	// NOON: a whole address
         User::LeaveIfNull(alarm);
         alarm->StartupNewSessionL();
         return (CAknAlarmInterface*)alarm;

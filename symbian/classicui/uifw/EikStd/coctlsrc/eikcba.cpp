@@ -6830,7 +6830,9 @@ void CEikCba::BroadcastPostingTransparency( TBool aEnable )
         if ( i != KControlArrayScrollBarPosn ) // To avoid tinkering with scrollbar.
             {
             TEikGroupControl& gCtrl = iControlArray->At( i );
-            CEikCbaButton* button = dynamic_cast<CEikCbaButton*>( gCtrl.iControl );
+            // NOON: was a dynamic_cast, and the build has no RTTI. In a dialog the buttons are CAknButtons
+            CEikCbaButton* button = iFlags.IsSet( ECbaInsideDialog ) ? NULL
+                : static_cast<CEikCbaButton*>( gCtrl.iControl );
             if ( button )
                 {
                 button->SetTextBitmapMode( aEnable );
@@ -7000,7 +7002,8 @@ EXPORT_C TInt EikSoftkeyPostingTransparency::MakeTransparent(
     CEikButtonGroupContainer& aButtonGroupContainer,
     TBool aEnable )
     {
-    CEikCba* cba = dynamic_cast<CEikCba*>( aButtonGroupContainer.ButtonGroup() );
+    // NOON: was a dynamic_cast, and the build has no RTTI. S60's factory makes no other button group
+    CEikCba* cba = static_cast<CEikCba*>( aButtonGroupContainer.ButtonGroup() );
     TInt ret = KErrNone;
     if ( cba )
         {

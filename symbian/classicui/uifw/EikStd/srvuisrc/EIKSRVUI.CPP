@@ -86,7 +86,7 @@
 #include <asclisession.h>
 #include <asclidefinitions.h>
 #include <ascliclientutils.h>
-#include <c32comm.h>
+// NOON: no serial ports here. #include <c32comm.h>
 
 #include <apasvst.h>
 #include <apgcli.h>
@@ -124,8 +124,7 @@
 #include <AknCustomCursorSupport.h>
 #include "AknEikSrv.pan"
 
-#include <hb/hbcore/hbsymbianvariant.h>
-#include <hb/hbcore/hbdevicedialogsymbian.h>
+// NOON: notes are Avkon's again, not Qt's (hbcore)
 
 #if defined(__WINS__)
 const TInt KEikServSideBarWidth = 35;
@@ -590,6 +589,9 @@ EXPORT_C void CEikServAppUiBase::InitializeL(TEikServCtrlFactories& aCtrlFactori
     iVwsSession->EnableServerEventTimeOut(EFalse);
     
     // Start Comms
+#ifdef __AARCH64__	// NOON: there is no serial port server, nor its drivers
+    TInt err = KErrNone;
+#else
     TInt err = StartC32();
     if (err != KErrNone && err != KErrAlreadyExists)
         {
@@ -607,6 +609,7 @@ EXPORT_C void CEikServAppUiBase::InitializeL(TEikServCtrlFactories& aCtrlFactori
         {
         User::Leave(err);
         }
+#endif	// NOON: end
 
     // Start notifier server last as these may have plug-ins that rely on the other servers 
     // started here being up and running.
@@ -1064,32 +1067,6 @@ void CEikServAppUi::RestartKeySoundThreadL()
     KeySounds()->BringToForeground();
     }
 
-LOCAL_C void ShowNotificationDialog(const TDesC& aNoteText)
-    {
-    _LIT(KNotificationDialogPlugin, "com.nokia.hb.devicenotificationdialog/1.0");
-    _LIT(KTimeout, "timeout");
-    _LIT(KTitle,   "title");
-
-    //@TODO replace the hardcoded parameter after enum EASyncServerStartup
-    // is defined(after MCL wk26).
-    //CHbDeviceDialogSymbian* dlg = CHbDeviceDialogSymbian::NewL(
-    //                    CHbDeviceDialogSymbian::EASyncServerStartup);
-    CHbDeviceDialogSymbian* dlg = CHbDeviceDialogSymbian::NewL(2);
-    CleanupStack::PushL(dlg);
-
-    TInt  timeout = 0;
-        
-    CHbSymbianVariantMap* map = CHbSymbianVariantMap::NewL();
-    CleanupStack::PushL(map);
-    
-    map->Add(KTimeout, CHbSymbianVariant::NewL(&timeout,    CHbSymbianVariant::EInt));
-    map->Add(KTitle,   CHbSymbianVariant::NewL(&aNoteText,  CHbSymbianVariant::EDes));
-    
-    dlg->Show(KNotificationDialogPlugin, *map);
-
-    CleanupStack::PopAndDestroy(2);
-    }
-
 void CEikServAppUi::HandleThreadExitL(RThread& aThread)
     {
     if(aThread.Name().CompareF(_L("aknnfysrv")) == 0)
@@ -1124,9 +1101,7 @@ void CEikServAppUi::HandleThreadExitL(RThread& aThread)
         // Construct text for a panic note.
         HBufC* panicText = ConstructPanicTextLC( aThread, rdSupport );
         
-        /* iAknCapServerClient.ShowGlobalNoteL(panicText->Des(), EAknGlobalErrorNote); */
-
-        ShowNotificationDialog( panicText->Des() );
+        iAknCapServerClient.ShowGlobalNoteL(panicText->Des(), EAknGlobalErrorNote);	// NOON: Avkon's note again, not Qt's
 
         CleanupStack::PopAndDestroy(); // panicText
         }

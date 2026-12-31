@@ -1696,7 +1696,7 @@ EXPORT_C void CAknNavigationControlContainer::Draw(
                 intersection.iBr.iX -= offset;
 
                 CAknTitlePane* titlePane =
-                    dynamic_cast<CAknTitlePane*> ( titlepaneControl );
+                    static_cast<CAknTitlePane*> ( titlepaneControl );	// NOON: was dynamic_cast
 
                 CAknNavigationDecorator* topControl = Top( ETrue );
 

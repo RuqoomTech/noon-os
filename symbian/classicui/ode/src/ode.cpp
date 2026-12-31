@@ -24,7 +24,7 @@
 // numerics.
 
 #include <e32std.h>
-#include <pls.h>
+// NOON: only for the emulator. #include <pls.h>
 #include "object.h"
 #include <ode/ode.h>
 #include "joint.h"

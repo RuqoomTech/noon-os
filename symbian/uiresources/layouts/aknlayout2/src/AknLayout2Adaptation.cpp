@@ -78,7 +78,7 @@ const TUint* AknLayoutAdaptationDecodeSupport::DecodeTable(const TUint* aDataLoo
 	const TUint* pApiId = aDataLookup + CdlEngine::LastApiId();
 	const TUint8* pLimits = (const TUint8*)(pApiId-1);
 	__ASSERT_ALWAYS(pLimits[1] <= aLineIndex && aLineIndex <= pLimits[0], Panic(EIllegalLineIndex));
-	return (TUint*)aDataLookup[(*pApiId) + aLineIndex];
+	return (TUint*)(T_IntPtr)(TInt)aDataLookup[(*pApiId) + aLineIndex];	// NOON: a whole address
 	}
 
 const TUint8* AknLayoutAdaptationDecodeSupport::DataPtr(const SImplData* aImplData)
@@ -162,7 +162,7 @@ EXPORT_C void AknLayoutAdaptationDecodeSupport::MultiLineTextLine(
 	{
 	TInt lastApiId = CdlEngine::LastApiId();
 	const TUint8* pMultiInfo = (const TUint8*)(aDataLookup + lastApiId);
-    const TUint* data = (TUint*)aDataLookup[lastApiId - 1];
+    const TUint* data = (TUint*)(T_IntPtr)(TInt)aDataLookup[lastApiId - 1];	// NOON: a whole address
 
     // use index_B = 0 for our return value
     // and use index_B = 1 to calculate baseline skip

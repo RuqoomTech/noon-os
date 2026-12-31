@@ -116,7 +116,7 @@ typedef dReal dQuaternion[4];
  */
 
 #define dALLOCA16(n) \
-  ((char*)dEFFICIENT_SIZE(((size_t)(malloc/*alloca*/((n)+(EFFICIENT_ALIGNMENT-1))))))
+  ((char*)dEFFICIENT_SIZE(((__UINTPTR_TYPE__)(malloc/*alloca*/((n)+(EFFICIENT_ALIGNMENT-1))))))	// NOON: was size_t
 
 
 // Use the error-checking memory allocation system.  Because this system uses heap

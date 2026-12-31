@@ -80,7 +80,7 @@ EXPORT_C CAknFepUIInterface* CAknFepUIInterface::NewL()
 		CFepUiInterfacePlugin* plugin = (CFepUiInterfacePlugin*)REComSession::CreateImplementationL(impls[i]->ImplementationUid(), dtorUid);
 		if (plugin->UseThisPlugin())
 			{
-			CleanupStack::PushL(TCleanupItem(EComDtorCleanup, (TAny*)dtorUid.iUid));
+			CleanupStack::PushL(TCleanupItem(EComDtorCleanup, (TAny*)(T_IntPtr)dtorUid.iUid));	// NOON: a whole address
 			CleanupStack::PushL(plugin);
 			impl = plugin->NewImplL();
 			impl->iEcomDtorUid = dtorUid;

@@ -198,6 +198,7 @@ void CTactileFeedbackResolver::PlayFeedback(
         
         // check silent mode, if device is in silent mode, 
         // audio feedback is not allowed.
+#ifndef __AARCH64__	// NOON: the header with KProEngSilenceMode was not released, and there are no profiles
         TInt err;
         TInt isAudioSupported;
         err = iProfileRepository->Get( KProEngSilenceMode, isAudioSupported );
@@ -205,6 +206,7 @@ void CTactileFeedbackResolver::PlayFeedback(
             {
             aPlayAudio = EFalse;
             }
+#endif	// NOON: end
 
         if ( ( aPlayVibra || aPlayAudio ) &&        // #1
                aFeedback != ETouchFeedbackNone )    // #2

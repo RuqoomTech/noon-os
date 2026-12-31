@@ -85,7 +85,7 @@ EXPORT_C void CEikAlarmControl::ConstructL()
     {
     User::LeaveIfError(iLibrary.Load(KAlertDllFile));
     TLibraryFunction constructor = iLibrary.Lookup(1);
-    iAlarm = (MAlarmObserver*)((*constructor)());
+    iAlarm = (MAlarmObserver*)(T_IntPtr)((*constructor)());	// NOON: a whole address
     User::LeaveIfNull(iAlarm);
     iAlarm->ConstructL(iSupervisor, iAppUi);
     }

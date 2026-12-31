@@ -2,6 +2,17 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Tasks 5.18 and 5.21, Avkon compiles and links
+  ([ADR 0049](../decisions/0049-avkon-without-the-phone.md)).
+  - `avkon.dll`, Uikon's controls and dialogs, the skin server, the icon server, the SVG engine, the
+    layouts of 360x640 and the servers they use: about 120 more programs, all of Symbian's source.
+  - Check: every function that a program needs is in another program of the build.
+  - The build tool: the list of phone features, icon files, S60's pictures out of their `.zip`,
+    exports into Symbian's own tree. `mif.py` packs icons.
+  - An old fault of Symbian: the comparison of two pictures in the SVG engine took pixels for an
+    address.
+  - Not done: nothing of this has run yet.
+  - Next: task 5.19, layouts, and the first Avkon app.
 - 2026-12-31 — Tasks 5.13 to 5.17, the app framework
   ([ADR 0048](../decisions/0048-apps-without-avkon-first.md)).
   - The control environment, the text layout (ETEXT, FORM, TAGMA), the app architecture with its

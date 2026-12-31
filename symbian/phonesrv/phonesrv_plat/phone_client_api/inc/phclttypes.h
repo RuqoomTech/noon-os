@@ -26,7 +26,7 @@
 #ifdef SYMBIAN_OLD_EXPORT_LOCATION // Include should be removed when flag disabled from builds
 #include <cntdef.h>
 #endif
-#include <etelmm.h>
+// NOON: nothing here needs it. #include <etelmm.h>
 
 #include <data_caging_path_literals.hrh>
 

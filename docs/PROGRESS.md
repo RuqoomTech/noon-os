@@ -48,6 +48,8 @@ takes a touch. Symbian's own tests of its text layout pass (`run.py texttest`).
 | 5.15 | Uikon | Part | `eikcore` and `eiksrvc` compile; the rest needs Avkon ([ADR 0048](decisions/0048-apps-without-avkon-first.md)), so 5.21 |
 | 5.16 | Icons | Moved | Avkon's icon server draws them: with 5.20 |
 | 5.17 | An app | Done | `symbian/qemu/apps/hello`; `run.py app` |
+| 5.18 | The stand-ins of ADR 0007 | Done | `symbian/qemu/stubs`, ADR 0049 |
+| 5.21 | `avkon.dll` compiles and links | Done | With Uikon's controls and dialogs; not yet run |
 | 5.18 | The stubs of ADR 0007 | Next | |
 
 ## Phase 4 tasks

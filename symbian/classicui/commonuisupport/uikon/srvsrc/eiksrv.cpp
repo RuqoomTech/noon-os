@@ -16,7 +16,7 @@
 
 #include <e32uid.h>
 #include <e32hal.h>
-#include <c32comm.h>
+// NOON: no serial ports here. #include <c32comm.h>
 #include <s32file.h>
 #include <basched.h>
 #include <bautils.h>

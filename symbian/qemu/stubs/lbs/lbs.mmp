@@ -1,0 +1,20 @@
+// The part of Symbian's location client that needs no location server: positions and their arithmetic.
+// Avkon's editor for a place uses it.
+
+#include <platform_paths.hrh>
+
+target			lbs.dll
+targettype		dll
+
+sourcepath		../../../lbs/locationmgmt/locationcore/LbsClient/LbsApi/src
+source			LbsPosition.cpp LbsCalculations.cpp
+
+userinclude		../../../lbs/locationmgmt/locationcore/LbsClient/LbsApi/src
+userinclude		../../../lbs/locationmgmt/locationcore/LbsClient/LbsApi/inc
+OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+
+library			euser.lib
+
+uid				0x1000008d 0x101f97b1
+vendorid		0x70000001
+capability		all -tcb

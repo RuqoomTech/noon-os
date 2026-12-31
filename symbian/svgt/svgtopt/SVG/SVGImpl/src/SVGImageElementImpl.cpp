@@ -27,7 +27,7 @@
 
 #include "GfxAffineTransform.h"
 
-#include <imcvcodc.h>
+#include <tconvbase64.h>	// NOON: was <imcvcodc.h>, of the mail system
 
 #include <caf/caf.h>
 
@@ -547,7 +547,7 @@ void CSvgImageElementImpl::ProcessEncodedImageL( const TDesC& aXlinkHrefValue )
             TPtr8 decodedDes = iImageData->Des();
 
             // decode
-            TImCodecB64 encodingBase64;
+            TBase64 encodingBase64;	// NOON: was TImCodecB64
             TInt decodeError = encodingBase64.Decode( *encoded, decodedDes );
             CleanupStack::PopAndDestroy( encoded );
 

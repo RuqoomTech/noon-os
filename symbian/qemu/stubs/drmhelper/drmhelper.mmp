@@ -1,0 +1,17 @@
+// Nokia's helper for protected content, where no content is protected (ADR 0007).
+
+#include <platform_paths.hrh>
+
+target			drmhelper.dll
+targettype		dll
+
+sourcepath		.
+source			drmhelper.cpp
+
+MW_LAYER_SYSTEMINCLUDE
+
+library			euser.lib
+
+uid				0x1000008d 0x101f8647
+vendorid		0x70000001
+capability		all -tcb

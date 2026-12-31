@@ -61,8 +61,8 @@ public:
 
   int size() const { return _size; }
   int allocatedSize() const { return _anum; }
-  void * operator new (size_t size);
-  void operator delete (void *ptr, size_t size);
+  void * operator new (__SIZE_TYPE__ size);	// NOON: was size_t
+  void operator delete (void *ptr, __SIZE_TYPE__ size);
 
   void constructor() { _size=0; _anum=0; _data=0; }
   // if this structure is allocated with malloc() instead of new, you can

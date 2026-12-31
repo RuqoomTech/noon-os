@@ -59,13 +59,13 @@ void dArrayBase::_setSize (int newsize, int sizeofT)
 }
 
 
-void * dArrayBase::operator new (size_t size)
+void * dArrayBase::operator new (__SIZE_TYPE__ size)	// NOON: was size_t
 {
   return dAlloc (size);
 }
 
 
-void dArrayBase::operator delete (void *ptr, size_t size)
+void dArrayBase::operator delete (void *ptr, __SIZE_TYPE__ size)	// NOON: was size_t
 {
   dFree (ptr,size);
 }
