@@ -1,8 +1,10 @@
 // Runs one of the test programs, and says how it ended: run.py e32test. The file server starts it
-// as the first program, estart.exe. Drive C: is a disk in memory, new and empty.
+// as the first program, estart.exe. Drive C: is QEMU's virtual disk, or without it a new disk in
+// memory.
 
 #include <e32base.h>
 #include <e32debug.h>
+#include <e32hal.h>
 #include <e32power.h>
 #include <e32property.h>
 #include <e32svr.h>
@@ -43,7 +45,10 @@ void Run(const TDesC& program, const TDesC& commandLine) {
 
 // As TFSStartup of Symbian's estart.cpp does it for each of its drives.
 TInt MakeDriveC() {
-    constexpr TInt kLocalDrive = 1;             // the disk in memory: variantmediadef.h
+    // Local drive 0 is QEMU's virtual disk, 1 the one in memory: variantmediadef.h.
+    TDriveInfoV1Buf drives;
+    UserHal::DriveInfo(drives);
+    const TInt disk = drives().iRegisteredDriveBitmask & 1 ? 0 : 1;
     RFs fs;
     TInt r = fs.Connect();
     if (r != KErrNone) {
@@ -52,7 +57,7 @@ TInt MakeDriveC() {
     TLocalDriveMappingInfoBuf buf;
     TLocalDriveMappingInfo& mapping = buf();
     for (TInt i = 0; i < KMaxLocalDrives; ++i) {
-        mapping.iDriveMapping[i] = i == kLocalDrive ? static_cast<TInt>(EDriveC) : -1;
+        mapping.iDriveMapping[i] = i == disk ? static_cast<TInt>(EDriveC) : -1;
     }
     mapping.iOperation = TLocalDriveMappingInfo::EWriteMappingsAndSet;
     r = fs.SetLocalDriveMapping(buf);

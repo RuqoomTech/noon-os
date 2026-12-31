@@ -16,7 +16,9 @@ program files (`run.py e32ram`).
 Drive C: is a FAT disk in memory; 63 of Symbian's tests of the file server pass on it
 (`run.py f32test`).
 A leave is a C++ exception, as in Symbian on ARM.
-Next: task 4.11, QEMU's virtual disk, and then straight on.
+With an image on QEMU's command line, C: is a virtual disk whose files stay after a restart
+(`run.py disk`).
+Next: task 4.13, a screen, and then straight on.
 
 ## Phase 4 tasks
 
@@ -33,6 +35,8 @@ Next: task 4.11, QEMU's virtual disk, and then straight on.
 | 4.8 | The loader's tests | Done | Static data, versions, cycles |
 | 4.9 | Drivers for storage | Done | `elocd.ldd` and `medint.pdd`, a disk in memory; it is drive C: |
 | 4.10 | The FAT file system | Done | `efat32.fsy`; `run.py f32test`: 63 tests |
+| 4.11 | QEMU's virtual disk | Done | [ADR 0041](decisions/0041-virtual-disk.md); `run.py disk` |
+| 4.12 | The disk of the build | Done | `mkdisk.py`, FAT32 with long names |
 
 ## Phase 3 gate review
 

@@ -92,9 +92,9 @@ class NanokernelTest(unittest.TestCase):
                                                              "_virt_kerneltest.dll", "exstart.dll",
                                                              "eexe.lib", "edll.lib", "edllstub.lib", "euser.dll",
                                                              "_virt_hal.dll", "efsrv.dll", "efile.exe", "elocd.ldd",
-                                                             "_virt_medint.pdd", "efat32.fsy", "_virt_ustart.lib",
+                                                             "_virt_medint.pdd", "_virt_medvirtio.pdd", "efat32.fsy", "_virt_ustart.lib",
                                                              "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe",
-                                                             "t_files.exe", "_virt_runner.exe", *tests])
+                                                             "t_files.exe", "t_disk.exe", "_virt_runner.exe", *tests])
         text = generate.ninja_text(plan, TOOLS)
         compiled = re.findall(r"^build \S+\.o: (?:cxx|as) (\S+) ", text, re.M)
         self.assertEqual(compiled, [f"out/test/{s}" if s.startswith("epoc32/") else s for lib in plan.libs for s in lib.sources])

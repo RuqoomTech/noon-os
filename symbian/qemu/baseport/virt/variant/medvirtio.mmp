@@ -1,0 +1,26 @@
+// The driver of QEMU's virtual disk, medvirtio.pdd. It is made after Symbian's
+// symbian/kernelhwsrv/kernel/eka/drivers/medint/medint.mmp.
+
+#include <variant.mmh>
+#include "kernel/kern_ext.mmh"
+
+target			VariantTarget(medvirtio,pdd)
+targettype		pdd
+linkas			medvirtio.pdd
+
+sourcepath		.
+source			medvirtio.cpp
+sourcepath		..
+source			virtio.cpp
+
+userinclude		.
+userinclude		..
+userinclude		../../../../kernelhwsrv/kernel/eka/include/drivers
+
+library			elocd.lib VariantTarget(ecust,lib)
+
+epocallowdlldata
+
+uid				0 0xe0000001		// of the range that Symbian left free for development
+vendorid		0x70000001
+capability		all

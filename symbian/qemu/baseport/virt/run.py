@@ -11,6 +11,8 @@ Usage, from anywhere:
     py -3 symbian/qemu/baseport/virt/run.py e32test t_heap   # one of them, with all that it prints
     py -3 symbian/qemu/baseport/virt/run.py e32ram           # the same tests, loaded from files to memory
     py -3 symbian/qemu/baseport/virt/run.py f32test          # Symbian's own tests of the file server and FAT
+    py -3 symbian/qemu/baseport/virt/run.py f32test --disk   # the same on QEMU's virtual disk
+    py -3 symbian/qemu/baseport/virt/run.py disk             # files on the virtual disk stay after a restart
 The nanokernel alone:
     py -3 symbian/qemu/baseport/virt/run.py                  # the demo: two threads take turns
     py -3 symbian/qemu/baseport/virt/run.py --debug          # its debug build
@@ -41,10 +43,13 @@ MAP = REPO / "docs/research/nanokernel-map.md"
 sys.path[:0] = [str(REPO / "symbian/buildtools/sbsv3"), str(REPO / "symbian/buildtools/rom")]
 
 import generate  # noqa: E402
+import mkdisk  # noqa: E402
 import rombuild  # noqa: E402
 
 # ADR 0010: a versioned machine keeps the addresses fixed when QEMU is upgraded.
 QEMU_ARGS = ["-machine", "virt-11.1", "-cpu", "cortex-a55", "-smp", "1", "-m", "128M"]
+# The devices on the virt board's bus must have the form of the specification, not the older one.
+MODERN = ["-global", "virtio-mmio.force-legacy=false"]
 # Symbian's tests measure time. With the PC's clock, a busy PC makes them fail. Here QEMU counts
 # instructions instead, 2^4 ns for each, and skips the time when the core sleeps (ADR 0028).
 NKTEST_ARGS = ["-icount", "shift=4,sleep=off"]
@@ -89,7 +94,7 @@ KERNEL_CASES = [
 
 # Programs that are a ROM, which rom/<name>.oby describes.
 ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest", "e32test": "e32test",
-        "e32ram": "e32ram", "f32test": "f32test"}
+        "e32ram": "e32ram", "f32test": "f32test", "disk": "f32test"}
 TEST_LISTS = {"e32test": "e32test.iby", "e32ram": "e32test.iby", "f32test": "f32test.oby"}  # the tests in a ROM
 IDLE = "Null calling Idle()"  # the kernel's last step, in the debug build
 HELLO = "Hello from user mode"  # from user/hello.cpp, the first process
@@ -222,16 +227,54 @@ def run_kernel_crashes(elf: Path, timeout: float, show_all: bool) -> int:
     return failed
 
 
-def run_tests(elf: Path, timeout: float, only: list[str]) -> int:
+def disk_args(image: Path) -> list[str]:
+    """QEMU's virtual disk, drive C: of Symbian. The image is in the folder of the program."""
+    return [*MODERN, "-drive", f"if=none,id=disk,format=raw,file={image.name}", "-device", "virtio-blk-device,drive=disk"]
+
+
+def run_disk(elf: Path, timeout: float, show_all: bool) -> int:
+    """Files go to Symbian and back, and are still there after a restart."""
+    def big(start: int) -> bytes:  # as in user/t_disk.cpp
+        return bytes((i * 7 + (i >> 8) + start) & 0xFF for i in range(200_000))
+
+    expected = {"From the PC/A big file.bin": big(0), "From the PC/\u0646\u0648\u0646.txt": "\u0646\u0648\u0646".encode()}
+    nodes = [mkdisk.Node("From the PC", children=[mkdisk.Node(name.partition("/")[2], data) for name, data in expected.items()])]
+    image = elf.with_name("disk.img")
+    mkdisk.make(image, 40, nodes)
+    for start in range(1, 4):
+        text, problem = run_qemu(elf, timeout, more=[*disk_args(image), "-fw_cfg", "name=opt/noon/test,string=t_disk"])
+        if not problem and not re.search(rf"^Start {start}\s+[1-9]\d* checks, 0 failed\s+Program t_disk: it ended well", text, re.M):
+            problem = "a check failed"
+        expected |= {"starts.txt": str(start).encode(), f"From Symbian/Start number {start}.bin": big(start)}
+        files = mkdisk.Disk(image).files()
+        if not problem and files != expected:
+            wrong = sorted(name for name in files.keys() | expected.keys() if files.get(name) != expected.get(name))
+            problem = f"the PC reads something else: {', '.join(wrong)}"
+        print(f"{'FAIL' if problem else 'PASS'}  Start {start}" + (f": {problem}" if problem else ""))
+        if problem or show_all:
+            show(elf, text)
+        if problem:
+            return 1
+    image.unlink()
+    return 0
+
+
+def run_tests(elf: Path, timeout: float, only: list[str], disk: bool = False) -> int:
     """Symbian's own tests, each on its own machine and four at once."""
     listing = (HERE / "rom" / TEST_LISTS[elf.stem]).read_text(encoding="utf-8")
-    unfit = "helper|waits for" + ("" if elf.stem == "e32ram" else "|from a file")
+    unfit = "helper|waits for|needs a disk" + ("" if elf.stem == "e32ram" else "|from a file")
     names = list(only) or re.findall(rf"^(?:##TEST##|file|data)=\s+([bt]_\w+)\.exe\s+sys\\bin(?!.*// (?:{unfit}))", listing, re.M)
     names.sort(key=lambda name: name not in SLOW_TESTS)         # they decide how long it all takes
 
     def run(name: str) -> tuple[str, str, str | None]:
         more = [*([] if name in SLOW_TESTS else NKTEST_ARGS), "-fw_cfg", f"name=opt/noon/test,string={name}"]
+        if disk:
+            image = elf.with_name(f"{name}.img")
+            mkdisk.make(image, 40, [])
+            more += disk_args(image)
         text, problem = run_qemu(elf, timeout, more=more, name=name)
+        if disk:
+            image.unlink()
         ended = re.search(rf"^Program {name}: (.*?)\s*\Z", text, re.M)
         if not problem and not (ended and re.fullmatch(r"it ended well, \d+ ms", ended[1])):
             problem = ended[1] if ended else "it did not end"
@@ -362,6 +405,7 @@ def main() -> int:
                         choices=["nanokernel", "selftest", "nktest", "crash", "hello", *ROMS])
     parser.add_argument("test", nargs="*", help="with e32test, e32ram and f32test: run only these")
     parser.add_argument("--debug", action="store_true", help="the debug build")
+    parser.add_argument("--disk", action="store_true", help="with f32test: drive C: is QEMU's virtual disk")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
     parser.add_argument("--check-map", action="store_true", help="compare the stubs with the map")
     parser.add_argument("--show", action="store_true", help="print everything")
@@ -387,7 +431,9 @@ def main() -> int:
         if args.program == "crash":
             return 1 if run_crashes(elf, timeout, args.show) else 0
         if args.program in TEST_LISTS:
-            return 1 if run_tests(elf, timeout, args.test) else 0
+            return 1 if run_tests(elf, timeout, args.test, args.disk) else 0
+        if args.program == "disk":
+            return 1 if run_disk(elf, timeout, args.show) else 0
         if args.program == "kernelcrash":
             return 1 if run_kernel_crashes(elf, timeout, args.show) else 0
         text, problem = run_qemu(elf, timeout, more=NKTEST_ARGS if args.program == "nktest" else None,

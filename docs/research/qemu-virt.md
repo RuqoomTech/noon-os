@@ -86,6 +86,33 @@ QEMU's `fw_cfg` device [11] gives a program files from the command line, `-fw_cf
 name=opt/...,string=...`. Data is at offset 0 and the selector at offset 8, high byte first.
 Item `0x19` lists the files.
 
+## Virtio devices
+
+QEMU's disk, keyboard and pointer are devices on this bus. It has 32 places; QEMU fills them from
+the last one down, so a driver must look at all of them.
+
+| Value | Meaning | Source |
+| --- | --- | --- |
+| `0x0A000000`, 32 times `0x200` bytes | The places | device tree `virtio_mmio@a000000` and on |
+| 48 + place | The interrupt: shared interrupt 16 + place, by edge | device tree, `interrupts = <0 16 1>` |
+| `dma-coherent` | The devices see the cache, so their memory can be cached | device tree |
+
+Registers, 32 bits each, from source 12, section 4.2.2:
+
+| Offset | Name | Offset | Name |
+| --- | --- | --- | --- |
+| `0x000` | Magic value, `0x74726976` | `0x044` | Queue ready |
+| `0x004` | Version, 2 | `0x050` | Queue notify |
+| `0x008` | Kind of device: 0 none, 2 disk, 18 input | `0x060` | Interrupt status |
+| `0x010`, `0x014` | Device features, and which 32 | `0x064` | Interrupt acknowledge |
+| `0x020`, `0x024` | Driver features, and which 32 | `0x070` | Status |
+| `0x030` | Queue select | `0x080`, `0x084` | Descriptors, low and high half |
+| `0x034` | Largest queue size | `0x090`, `0x094` | Available ring |
+| `0x038` | Queue size | `0x0A0`, `0x0A4` | Used ring |
+| | | `0x100` | The device's own settings |
+
+Version is 1, an older form, unless QEMU gets `-global virtio-mmio.force-legacy=false`.
+
 ## Power off
 
 PSCI `SYSTEM_OFF`: function `0x84000008` in `x0`, does not return ([3], sections 5.1.9
@@ -187,3 +214,5 @@ C:\msys64\ucrt64\bin\dtc.exe -q -I dtb -O dts -o virt.dts virt.dtb
 10. Arm DDI 0224, PrimeCell Real Time Clock (PL031) Technical Reference Manual:
     <https://developer.arm.com/documentation/ddi0224/latest>
 11. QEMU, `docs/specs/fw_cfg.rst`: <https://www.qemu.org/docs/master/specs/fw_cfg.html>
+12. OASIS, Virtual I/O Device (VIRTIO) Version 1.2:
+    <https://docs.oasis-open.org/virtio/virtio/v1.2/csd01/virtio-v1.2-csd01.html>

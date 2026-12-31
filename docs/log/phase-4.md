@@ -2,6 +2,22 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Tasks 4.11 and 4.12, QEMU's virtual disk ([ADR 0041](../decisions/0041-virtual-disk.md)).
+  - `virtio.cpp` finds and starts QEMU's virtio devices; `medvirtio.pdd` is the disk's driver. With a
+    disk on QEMU's command line it is drive C:, without one C: is the disk in memory as before.
+  - `mkdisk.py` makes a FAT32 image with files in it, and lists and reads the files of an image.
+    7-Zip reads the same files from it.
+  - `run.py disk` is new: the PC puts files on a disk, one of them with an Arabic name; Symbian reads
+    them, writes its own, and is started three times. Each time everything from before is still there,
+    and the PC reads all of it. `run.py f32test --disk` runs Symbian's tests on that disk.
+  - Found: the file server loads only drivers whose name starts with `med`.
+  - The build tool's record of finished files (`out/virt/.ninja_deps`) was damaged, so every run
+    compiled everything again. It is deleted and made anew; nothing in the repository was wrong.
+  - Changed in ours: the build tool's test lists `medvirtio` and `t_disk`.
+  - Check: `run.py disk` in both builds; `f32test` 63 of 63 on the virtual disk and in memory, in both
+    builds; `e32test` 98 of 98 in both builds, `e32ram` 100 of 100 in release.
+  - Not covered: a disk that is changed or taken away while Symbian runs.
+  - Next: task 4.13, a screen.
 - 2026-12-31 — Tasks 4.9 and 4.10, a disk in memory with the FAT file system.
   - `elocd.ldd`, `medint.pdd` and `efat32.fsy` are built from Symbian's own files. The disk is local
     drive 1; local drive 0 is kept for QEMU's virtual disk (4.11). Our runner makes it drive C:,
