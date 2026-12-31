@@ -20,3 +20,5 @@ Components, without their tests and documents:
 
 - `secsrv_plat/keyguard_access_api`
 - `secsrv_plat/devicelock_access_api`
+- `securitydialogs/lockclient`
+- `secsrv_plat/lockapp_server_api`
