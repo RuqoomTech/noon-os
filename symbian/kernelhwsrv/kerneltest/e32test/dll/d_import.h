@@ -45,7 +45,7 @@ public:
 		return r;
 		};
 	inline TInt RunImport(TUint aNum0, TUint aNum1)
-		{ return DoControl(ERunImport, (TAny*)aNum0, (TAny*)aNum1); }
+		{ return DoControl(ERunImport, (TAny*)(T_IntPtr)aNum0, (TAny*)(T_IntPtr)aNum1); }	// NOON: widened
 #endif
 	};
 

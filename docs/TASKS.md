@@ -26,7 +26,7 @@ pointers in 32-bit fields, and the drivers.
 Every task also:
 
 - keeps everything before it passing: `run.py`, `selftest`, `crash`, `kerneltest`, `e32test`,
-  release and debug;
+  `e32ram`, release and debug;
 - tries deliberate mistakes against its own checks;
 - is split into lettered parts if it grows too large for one sitting.
 

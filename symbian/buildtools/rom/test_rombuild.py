@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import programs  # noqa: E402
 import rombuild  # noqa: E402
 import romformat as rom  # noqa: E402
 
@@ -272,8 +273,13 @@ class SmallRomTest(unittest.TestCase):
             self.assertEqual((head["iDataBssLinearBase"], head["iFlags"] & (data | init | present)), (address, flags), name)
         head = self.head(image, "p.exe")
         self.assertEqual((head["iUid1"], head["iHeapSizeMin"], head["iHeapSizeMax"], head["iPriority"]),
-                         (rombuild.KEXE_UID, 0x2000, 0x3000, 750))
+                         (programs.KEXE_UID, 0x2000, 0x3000, 750))
         self.assertEqual(head["iS"][0], 7)
+        # The kernel gives data blocks of 1, 2, 4... pages, and no two programs may share one.
+        self.add("a.dll", library + "__attribute__((visibility(\"default\"))) int a = 4; char d[0x4800]; char* p = d;", "dll")
+        big = self.build("primary=k.exe ekern.exe\nfile=c.dll c.dll\nfile=a.dll a.dll\nfile=b.dll b.dll\nfile=p.exe p.exe\n")
+        self.assertEqual([self.head(big, name)["iDataBssLinearBase"] for name in ("c.dll", "a.dll")],
+                         [0x7EFFF000, 0x7EFF0000])
         self.programs["p.exe"]["epocprocesspriority"] = ["urgent"]
         self.fails("primary=k.exe ekern.exe\nfile=p.exe p.exe\nfile=b.dll b.dll\nfile=a.dll a.dll\n",
                    "no process priority is called urgent")
@@ -310,31 +316,42 @@ class SmallRomTest(unittest.TestCase):
         image = self.build("#include \"k.iby\"\nREM a comment\nprimary=k.exe ##PLACE##\\ekern.exe\n")
         self.assertTrue(self.head(image, "sys\\bin\\ekern.exe"))
 
+    def test_a_program_as_a_file(self) -> None:
+        self.add_kernel()
+        code = "extern \"C\" int _E32Startup() { return 1; }"
+        self.add("p{00010002}.exe", code, "exe", version=["1.2"])
+        image = self.build("define KIND data\nprimary=k.exe ekern.exe\n##KIND##=p{00010002}.exe img\\p.exe\n"
+                           "file=p{00010002}.exe p.exe\n")
+        at = image.index(b"EPOC") - 16
+        self.assertEqual(rom.E32_HEADER.get(image, at, "iUid1"), 0x1000007A)
+        self.assertEqual(rom.E32_HEADER.get(image, at, "iModuleVersion"), 0x10002)
+        self.assertEqual(self.head(image, "p.exe")["iModuleVersion"], 0x10002)
+
 
 class PartsTest(unittest.TestCase):
     def test_numbers_of_exports(self) -> None:
         text = "EXPORTS\n\t_Z1av @ 2 NONAME\n\t_Z1bmm @ 3 NONAME ; note\n\t_Z1c @ 4 NONAME ABSENT\n\t_Z4mlilm @ 5\n"
-        numbers = rombuild.read_def(text)
+        numbers = programs.read_def(text)
         self.assertEqual(numbers, {2: "_Z1av", 3: "_Z1bmm", 5: "_Z4mlilm"})
-        def symbol(name: str, visible: bool = True) -> rombuild.Symbol:
-            return rombuild.Symbol(name, 0, 4, 1, 2, 1, visible)
-        found = rombuild.number_exports([symbol("_Z1bjm"), symbol("_Z1av", False), symbol("_Z4mlilj"), symbol("other"),
+        def symbol(name: str, visible: bool = True) -> programs.Symbol:
+            return programs.Symbol(name, 0, 4, 1, 2, 1, visible)
+        found = programs.number_exports([symbol("_Z1bjm"), symbol("_Z1av", False), symbol("_Z4mlilj"), symbol("other"),
                                          symbol("hidden", False)], numbers)
         # 1 and 4 are gaps. What the file does not name comes last, and hidden ones stay out.
         self.assertEqual(found, [None, "_Z1av", "_Z1bjm", None, "_Z4mlilj", "other"])
 
     def test_capabilities(self) -> None:
-        self.assertEqual(rombuild.capability_words(["all", "-tcb"]), [0xFFFFE, 0])
-        self.assertEqual(rombuild.capability_words(["CommDD", "UserEnvironment"]), [0x80002, 0])
-        self.assertEqual(rombuild.capability_words(["none"]), [0, 0])
+        self.assertEqual(programs.capability_words(["all", "-tcb"]), [0xFFFFE, 0])
+        self.assertEqual(programs.capability_words(["CommDD", "UserEnvironment"]), [0x80002, 0])
+        self.assertEqual(programs.capability_words(["none"]), [0, 0])
         with self.assertRaisesRegex(rombuild.RomError, "no capability is called fly"):
-            rombuild.capability_words(["fly"])
+            programs.capability_words(["fly"])
 
     def test_uid_checksum(self) -> None:
         # From the start of a Symbian executable: 1000007A 100039CE 00000000
-        self.assertEqual(rombuild.uid_checksum([0, 0, 0]), 0)
-        self.assertEqual(rombuild.uid_checksum([1, 0, 0]) >> 16, 0)
-        self.assertNotEqual(rombuild.uid_checksum([1, 0, 0]), rombuild.uid_checksum([0, 1, 0]))
+        self.assertEqual(programs.uid_checksum([0, 0, 0]), 0)
+        self.assertEqual(programs.uid_checksum([1, 0, 0]) >> 16, 0)
+        self.assertNotEqual(programs.uid_checksum([1, 0, 0]), programs.uid_checksum([0, 1, 0]))
 
 
 if __name__ == "__main__":

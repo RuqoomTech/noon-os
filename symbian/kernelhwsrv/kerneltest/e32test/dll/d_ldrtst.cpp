@@ -138,7 +138,7 @@ TAny* DLdrTest::ModuleCodeSeg(TModuleHandle aModuleHandle)
 	if(!pS)
 		{
 		Kern::AccessCode();
-		DCodeSeg::CodeSegFromEntryPoint((TLinAddr)aModuleHandle);  // ignore returned DCodeSeg*
+		DCodeSeg::CodeSegFromEntryPoint((TInt)(TLinAddr)aModuleHandle);  // ignore returned DCodeSeg*	// NOON: the number in 32 bits, as the handle of a module
 		Kern::EndAccessCode();
 		}
 	return pS;
@@ -247,25 +247,25 @@ TInt DLdrTest::Request(TInt aFunction, TAny* a1, TAny* a2)
 			r=GetCodeSegInfo(a1,a2);
  			break;
 		case RLdrTest::EControlProcessCodeSeg:
-			r=(TInt)ProcessCodeSeg((TInt)a1);
+			r=(TInt)(T_IntPtr)ProcessCodeSeg((TInt)(T_IntPtr)a1);	// NOON: widened
  			break;
 		case RLdrTest::EControlLibraryCodeSeg:
-			r=(TInt)LibraryCodeSeg((TInt)a1);
+			r=(TInt)(T_IntPtr)LibraryCodeSeg((TInt)(T_IntPtr)a1);	// NOON: widened
  			break;
 		case RLdrTest::EControlModuleCodeSeg:
-			r=(TInt)ModuleCodeSeg((TModuleHandle)a1);
+			r=(TInt)(T_IntPtr)ModuleCodeSeg((TModuleHandle)a1);	// NOON: widened
  			break;
 		case RLdrTest::EControlGetCodeSegList:
-			r=GetCodeSegList( (RLdrTest::SEntry*)a1, (TInt)a2 );
+			r=GetCodeSegList( (RLdrTest::SEntry*)a1, (TInt)(T_IntPtr)a2 );	// NOON: widened
 			break;
 		case RLdrTest::EControlCodeSegFromAddr:
-			r=(TInt)CodeSegFromAddr((TLinAddr)a1);
+			r=(TInt)(T_IntPtr)CodeSegFromAddr((TLinAddr)a1);	// NOON: widened
  			break;
 		case RLdrTest::EControlModuleHandleFromAddr:
-			r=(TInt)ModuleHandleFromAddr((TLinAddr)a1);
+			r=(TInt)(T_IntPtr)ModuleHandleFromAddr((TLinAddr)a1);	// NOON: widened
  			break;
 		case RLdrTest::EControlProcessSMPUnsafeCount:
-			r=ProcessSMPUnsafeCount((TInt)a1);
+			r=ProcessSMPUnsafeCount((TInt)(T_IntPtr)a1);	// NOON: widened
 			break;
 		default:
 			r=KErrNotSupported;

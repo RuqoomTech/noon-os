@@ -359,13 +359,13 @@ void CheckRelocatableData(RLibrary& library)
 	void*** dataPtrPtr = (void***)func(size, codeAddr, dataAddr);
 	void **dp = (void **)dataAddr;
 
-	for (TInt i = 0; i < size/4; i += 2)
+	for (TInt i = 0; i < size/(TInt)sizeof(void*); i += 2)	// NOON: was 4
 		{
-		test_equal(dp[i], codeAddr);
-		test_equal(dp[i+1], dataAddr);
+		test(dp[i]==codeAddr);	// NOON: test_equal takes 32 bits
+		test(dp[i+1]==dataAddr);
 		}
 
-	test_equal(*dataPtrPtr, dp);
+	test(*dataPtrPtr==dp);	// NOON: was test_equal
 	}
 
 void CheckWritableStaticData(RLibrary& library)

@@ -51,7 +51,7 @@ TUint AddEmUp()
 	const void* const* p = TestData;
 	TUint sum = 0;
 
-#define	ADD1W	{ sum += (TUint)*p++; }									// 1 word
+#define	ADD1W	{ sum += (TUint)(T_UintPtr)*p++; }									// 1 word (NOON: a whole address)
 #define	ADD4W	{ ADD1W; ADD1W; ADD1W; ADD1W; }							// 4 words
 #define	ADD16W	{ ADD4W; ADD4W; ADD4W; ADD4W; }							// 16 words
 #define	ADD64W	{ ADD16W; ADD16W; ADD16W; ADD16W; }						// 64 words

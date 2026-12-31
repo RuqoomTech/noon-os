@@ -81,7 +81,7 @@ class NanokernelTest(unittest.TestCase):
     def test_ninja_file_lists_every_source_and_ninja_accepts_it(self) -> None:
         plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
         tests = [lib.target for lib in plan.libs if lib.path.startswith("symbian/kernelhwsrv/kerneltest/e32test/group/")]
-        self.assertEqual(len(tests), 114)
+        self.assertEqual(len(tests), 182)
         self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
                                                              "_virt_text.lib", "_virt_selftest.elf", "_virt_crash.elf",
                                                              "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf",
@@ -259,7 +259,7 @@ class SmallTreeTest(unittest.TestCase):
         self.assertIn("build out/b/u.lib: ar out/b/obj/u/board/u.cpp.o\n", text)
         # Only user code has exceptions, and only its C++ files get the options for them.
         self.assertEqual(re.findall(r"^  flags = (.*-fexceptions.*)$", text, re.M),
-                         ["$u_flags -fexceptions -fdata-sections"])
+                         ["$u_flags -fexceptions -fdata-sections -fPIE"])
 
     def test_programs_for_a_rom(self) -> None:
         self.write("board/bld.inf", "PRJ_MMPFILES\n../kern/x\n../kern/eext\next\n")
@@ -278,7 +278,7 @@ class SmallTreeTest(unittest.TestCase):
         self.assertIn("build out/b/ext.dll: join out/b/obj/ext/board/main.cpp.o | out/b/eext.lib out/b/x.lib\n"
                       "  first = out/b/eext.lib\n  libs = out/b/x.lib\n", text)
         self.assertRegex(text, r"\nbuild out/b/rom/a\.elf: rom board/rom/a\.oby \| out/b/programs\.json "
-                               r"(?:\S+\.py \$\n +){2}board/rom/b\.iby \$\n +out/b/ext\.dll\n")
+                               r"(?:\S+\.py \$\n +){4}board/rom/b\.iby \$\n +out/b/ext\.dll\n")
         self.assertIn("\nbuild all: phony out/b/x.lib out/b/eext.lib out/b/ext.dll out/b/rom/a.elf\n", text)
         self.assertEqual(json.loads(generate.programs_json(self.root, plan)), {"ext.dll": {
             "type": "kext", "libraries": ["ekern.lib"], "def": "eabi/extu.def", "uid": ["0x1000008d", "5"],

@@ -12,7 +12,7 @@
 //
 
 	.text
-	.balign	4
+	.balign	8							// the loader wants it so
 	.globl	_E32Dll
 	.type	_E32Dll, %function
 _E32Dll:							// _E32Dll(TInt aReason)

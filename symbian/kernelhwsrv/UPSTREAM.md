@@ -107,6 +107,8 @@ section.
 | `include/gcc.h` | 4.5b | A leave is a C++ exception (ADR 0040) |
 | `euser/`: `us_decode`, `us_exec`, `us_func`, `us_htab`, `us_ksvr`, `us_regn`, `cbase/ub_act`, `ub_array`, `ub_circ`, `ub_cln`, `ub_cons`, `ub_obj`, `epoc/up_utl`, `maths/um_dtor` and `unicode/collate.cpp` | 3.35, 3.36 | Whole addresses; distances are cut to 32 bits on purpose |
 | `euser/us_test.cpp`, `include/e32test.h` | 3.35, 3.41, 4.3 | Whole addresses; `RTest` prints to the debug port without a console, looks for it once, and goes on without a loader |
+| `include/e32ldr_private.h` | 4.6 | `KAdrpRelocType`, a new kind of relocation (ADR 0038) |
+| `kernel/scodeseg.cpp` | 4.7 | The compiler may not take an address with a mark in its lowest bit for an aligned one |
 | `kernel/scodeseg.cpp` | 4.3 | The search by address uses an aligned stand-in object, because the compiler removes a check for an odd address |
 | `memmodel/epoc/flexible/mprocess.cpp`, `mkernel.cpp` | 4.4 | Reading a descriptor of 16 bytes; stacks are doubled (ADR 0039) |
 | `euser/edll.mmp`, `epoc/up_std.h`, `epoc/up_dll_tls.cpp`, `include/d32comm.inl` | 4.4 | The entry point of a DLL as `Dll::Tls` needs it; whole addresses |
@@ -145,6 +147,7 @@ section.
 | `sfile/`: `Sf_plugin_util`, `sf_dir`, `sf_file`, `sf_file_cache`, `sf_fmt`, `sf_local`, `sf_nbs`, `sf_obj`, `sf_plugin`, `sf_plugin_ops`, `sf_raw`, `sf_request` and `sf_svr.cpp`, `sf_std.h` and `.inl`; `inc/F32plugin.h` | 4.2 | A request's own value, 64 bits, held two halves of 32: it now holds two whole values |
 | `sfile/`: `sf_cache`, `sf_cache_man`, `sf_dat`, `sf_debug`, `sf_ext`, `sf_inflate`, `sf_ldr`, `sf_memory_man`, `sf_notifier` and `sf_ses.cpp`, `sf_cache.h`; `sfsrv/cl_ftext.cpp`; `inc/`: `f32file.h`, `f32fsys.h` and `.inl` | 4.2 | Whole addresses |
 | `inc/f32image.h`, `sfile/sf_image.h`, `sfile/sf_lepoc.cpp` | 4.2 | The format of a program file on AArch64: 64-bit addresses in the header, the export directory, the imports and the relocations |
+| `inc/f32image.h`, `sfile/sf_lepoc.cpp` | 4.6, 4.7 | The new kind of relocation; the common ABI is accepted (ADR 0038) |
 | `sfile/sf_utl.cpp`, `sfsrv/cl_notification.cpp` | 4.2 | No reading of more bytes at once than the address allows (ADR 0024) |
 | `srom/sr_rom.cpp`, `sfile/sf_lepoc.cpp` | 4.3 | Entries of a ROM folder end at a multiple of 8 (ADR 0033) |
 
@@ -157,6 +160,7 @@ section.
 | `datetime/t_time.cpp`, `prime/t_timer.cpp` | 4.1 | A status is read again in each turn of a loop |
 | `bench/`: `t_svr`, `t_svr2`, `t_svr5`; `buffer/t_match`, `dll/t_staticdata`; `misc/`: `d_ipccpy`, `t_cputime`, `t_destruct_slave`; `mmu/d_gobble`; `secure/`: `d_sldd`, `t_ipcsafety`, `t_smessage`, `t_sobject`, `t_sserver`, `t_sthread`; `system/`: `d_kucopy`, `t_kucopy` | 4.4 | Whole addresses |
 | `misc/t_ipccpy.cpp`, `bench/t_svr.cpp`, `random/t_securerng.cpp`, `stack/t_stacksize.cpp` | 4.4 | Sizes on 64-bit: descriptors, a small heap, doubled stacks |
+| `dll/`: `d_export`, `d_import`, `d_ldrtst` (`.cpp` and `.h`); `mmu/t_wsd_dl3.cpp`, `t_wsd_tst.cpp` | 4.8 | Whole addresses |
 | `heap/t_heap.cpp`, `t_heapstress.cpp` | 3.41 | A heap starts at a multiple of 16; a tenth of the time |
 | `group/t_messge.mmp` | 3.41 | Local variables start at zero: the test compares some that nothing has set |
 
@@ -174,6 +178,6 @@ New files, by Noon OS:
 | `nkern/aarch64/vectors.S`, `vectors.cpp` | 2.2, 2.4, 2.7, 3.22, 3.30, 3.38, 3.41 | Exception vectors (ADR 0017), interrupt entry (ADR 0019), exceptions of threads, system calls (ADR 0036) |
 | `kernel/aarch64/entry.inl`, `v_entry.cpp`, `x_entry.cpp`, `d_entry.cpp`, `l_entry.cpp` | 3.16, 3.18 | Entry points of the variant, extensions, drivers and kernel libraries |
 | `compsupp/aarch64/`: `cppabi.h`, `cxxabi.cpp`, `unwind.cpp`, `unwind_regs.S` | 4.5b | C++ exceptions, which leaves are made of (ADR 0040) |
-| `euser/epoc/aarch64/`: `uc_exe`, `uc_dll`, `uc_i64`, `uc_realx`, `uc_exec`, `uc_utl.cpp`, `uc_start.S`, `uc_dllentry.S`, `statics.inl` | 3.35 to 3.39, 4.4, 4.5b | The user library's processor files: entry points, 64-bit and software numbers, system calls (ADR 0037) |
+| `euser/epoc/aarch64/`: `uc_exe`, `uc_dll`, `uc_i64`, `uc_realx`, `uc_exec`, `uc_utl.cpp`, `uc_start.S`, `uc_dllentry.S`, `statics.inl` | 3.35 to 3.39, 4.4, 4.5b, 4.6 | The user library's processor files: entry points, 64-bit and software numbers, system calls (ADR 0037) |
 | `common/aarch64/atomics.cpp` | 1.5a, 2.1, 3.2, 3.4, 3.4b, 3.35 | Atomic and bit functions |
 | `../../kerneltest/e32test/nkernsa/aarch64/aarch64utils.cpp` | 3.4b to 3.4d | What the nanokernel tests need from the processor |

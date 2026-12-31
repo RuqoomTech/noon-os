@@ -42,7 +42,7 @@ public:
 		return DoCreate(KExportTestLddName,TVersion(),KNullUnit,NULL,NULL,EOwnerProcess,ETrue);
 		};
 	inline TInt RunExport(TUint aNum0, TUint aNum1)
-		{ return DoControl(ERunExport, (TAny*)aNum0, (TAny*)aNum1); }
+		{ return DoControl(ERunExport, (TAny*)(T_IntPtr)aNum0, (TAny*)(T_IntPtr)aNum1); }	// NOON: widened
 #endif
 	};
 

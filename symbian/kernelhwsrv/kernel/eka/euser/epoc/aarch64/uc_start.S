@@ -20,6 +20,7 @@
 #define FRAME_PC		272			// iInfo.iPc
 
 	.text
+	.balign	8							// the loader wants it so
 	.globl	_E32Startup
 	.type	_E32Startup, %function
 _E32Startup:

@@ -101,7 +101,7 @@ TInt DImportChannel::Request(TInt aFunction, TAny* a1, TAny* a2)
 	switch(aFunction)
 		{
 		case RImportLdd::ERunImport:
-			r = ExportMultiplyFunction((TUint)a1, (TUint)a2);
+			r = ExportMultiplyFunction((TUint)(T_IntPtr)a1, (TUint)(T_IntPtr)a2);	// NOON: widened
 			break;
 		}
 	return r;

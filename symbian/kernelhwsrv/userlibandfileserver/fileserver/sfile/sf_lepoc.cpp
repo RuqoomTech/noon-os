@@ -365,6 +365,18 @@ TInt svRelocateSection(TAny* aPtr)
 			TLinAddr* destPtr = (TLinAddr*)(loadAddress+offset);	// NOON: was TUint32
 			TUint16 relocType = relocOffset&0xf000;
 
+			if (relocType==KAdrpRelocType)
+				{
+				// NOON: an ADRP instruction. Code and data both move by whole pages, so only
+				// the distance changes: a 21-bit number in bits 5 to 23 and 29 to 30 (Arm ARM, C6.2)
+				TUint32* instruction = (TUint32*)(loadAddress+offset);
+				TUint32 word = *instruction;
+				TUint32 pages = ((word>>5 & 0x7ffff)<<2) | (word>>29 & 3);
+				pages += (TUint32)((dataDelta-codeDelta)>>12);
+				*instruction = (word & 0x9f00001f) | (pages & 3)<<29 | (pages>>2 & 0x7ffff)<<5;
+				--numRelocs;
+				continue;
+				}
 			TLinAddr relocAddr = *destPtr;
 			if(relocType==KTextRelocType)
 				relocAddr += codeDelta; // points to text/rdata section

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The structures of a ROM image, as the kernel reads them (task 3.8, ADR 0033).
+"""The structures of a ROM image and of a program file, as Symbian reads them (tasks 3.8 and
+4.6, ADR 0033, ADR 0038).
 
-Symbian defines them in kernel/eka/include/e32rom.h. The ROM builder fills them in here, on
-the PC, so both descriptions must agree. --check lays each structure out with the compiler
+Symbian defines them in kernel/eka/include/e32rom.h and in the file server's f32image.h. The
+build tools fill them in here, on the PC, so both descriptions must agree. --check lays each structure out with the compiler
 and compares every field: its name, its offset and its size.
 
 Usage, after the build has copied the headers (ninja -f out/virt/build.ninja headers):
@@ -36,9 +37,10 @@ class Field:
 class Layout:
     """A C++ structure on AArch64: each field is aligned to the size of its elements."""
 
-    def __init__(self, name: str, fields: str, tail: int = 0) -> None:
-        """Fields as "code name" lines. A tail is the part of the last array beyond the fixed part."""
-        self.name = name
+    def __init__(self, name: str, fields: str, tail: int = 0, bases: tuple[str, ...] = ()) -> None:
+        """Fields as "code name" lines. A tail is the part of the last array beyond the fixed part.
+        Bases are the C++ classes whose fields come first, in their order."""
+        self.name, self.bases = name, bases
         self.fields: list[Field] = []
         self.align = 1
         end = 0
@@ -207,14 +209,59 @@ PAGE_INFO = Layout("SRomPageInfo", """
     B iPagingAttributes
 """)
 
+# The header of a program file: E32ImageHeader, then what the two classes derived from it add.
+# iExportDesc has one byte here; the code starts at iCodeOffset, after all of them.
+E32_HEADER = Layout("E32ImageHeaderV", """
+    I iUid1
+    I iUid2
+    I iUid3
+    I iUidChecksum
+    I iSignature
+    I iHeaderCrc
+    I iModuleVersion
+    I iCompressionType
+    I iToolsVersion
+    I iTimeLo
+    I iTimeHi
+    I iFlags
+    i iCodeSize
+    i iDataSize
+    i iHeapSizeMin
+    i iHeapSizeMax
+    i iStackSize
+    i iBssSize
+    I iEntryPoint
+    I iSpare1
+    Q iCodeBase
+    Q iDataBase
+    i iDllRefTableCount
+    I iExportDirOffset
+    i iExportDirCount
+    i iTextSize
+    I iCodeOffset
+    I iDataOffset
+    I iImportOffset
+    I iCodeRelocOffset
+    I iDataRelocOffset
+    H iProcessPriority
+    H iCpuIdentifier
+    I iUncompressedSize
+    4I iS
+    I iExceptionDescriptor
+    I iSpare2
+    H iExportDescSize
+    B iExportDescType
+    B iExportDesc
+""", tail=1, bases=("E32ImageHeader", "E32ImageHeaderComp"))
+
 LAYOUTS = (ROM_HEADER, ROOT_DIR_INFO, ROOT_DIRECTORY_LIST, ROM_ENTRY, ROM_DIR, ROM_IMAGE_HEADER,
-           DLL_REF_TABLE, EXCEPTION_SEARCH_TABLE, PAGE_INFO)
+           DLL_REF_TABLE, EXCEPTION_SEARCH_TABLE, PAGE_INFO, E32_HEADER)
 
 
 # --- Comparing with the compiler -------------------------------------------------------
 def probe(layouts: tuple[Layout, ...]) -> str:
     """C++ that compiles only if every field has the offset and the size given here."""
-    lines = ["#include <e32std.h>", "#include <e32rom.h>"]
+    lines = ["#include <e32std.h>", "#include <e32rom.h>", "#include <f32file.h>", "#include <f32image.h>"]
     for layout in layouts:
         lines.append(f'static_assert(sizeof({layout.name}) == {layout.size}, "size of {layout.name}");')
         for field in layout.fields:
@@ -246,22 +293,23 @@ def check() -> int:
                             input=probe(LAYOUTS), capture_output=True, text=True, cwd=REPO)
     if result.returncode:
         print(result.stderr, file=sys.stderr)
-        print("FAIL: e32rom.h and romformat.py differ", file=sys.stderr)
+        print("FAIL: Symbian's headers and romformat.py differ", file=sys.stderr)
         return 1
     count = 0
     for layout in LAYOUTS:
-        theirs, ours = dumped_fields(result.stdout, layout.name), [field.name for field in layout.fields]
+        ours = [field.name for field in layout.fields]
+        theirs = [name for part in (*layout.bases, layout.name) for name in dumped_fields(result.stdout, part)]
         if theirs != ours:
             print(f"FAIL: {layout.name} has the fields {theirs}, romformat.py has {ours}", file=sys.stderr)
             return 1
         count += len(ours)
-    print(f"PASS  {len(LAYOUTS)} ROM structures, {count} fields: Python and C++ agree")
+    print(f"PASS  {len(LAYOUTS)} structures, {count} fields: Python and C++ agree")
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", required=True, help="compare with e32rom.h")
+    parser.add_argument("--check", action="store_true", required=True, help="compare with Symbian's headers")
     parser.parse_args()
     return check()
 

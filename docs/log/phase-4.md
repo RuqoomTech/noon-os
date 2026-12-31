@@ -2,6 +2,28 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Tasks 4.6, 4.7 and 4.8, programs from a file (ADR 0038).
+  - `elf2e32.py` writes program files in Symbian's format with 64-bit addresses. What it shares with
+    `rombuild.py` is in `programs.py`.
+  - `run.py e32ram` is new: the same tests as `e32test`, each with its DLLs as a file that the loader
+    copies to memory and corrects. The list of tests is now in `rom/e32test.iby`, for both.
+  - Of Symbian's loader tests these run now: `t_tdlla` (DLLs and a program that need each other),
+    `t_nestedload`, `t_tdll12`, `t_tstart`, `t_import_ldd`, `t_tls`, and the data of DLLs,
+    `t_wsd_tst_*`. The programs with versions in their names are built and wait for `t_xxver2`.
+  - Found: the ROM builder gave two DLLs data in one block of the kernel's address allocator, so that
+    a program could load only one of them; Clang removed a check of an address's lowest bit when the
+    kernel sorted its loaded DLLs; the loader did not accept a file of our kind (`EABI`).
+  - The build: `VERSION`, with `explicit`, and `{1.1}` in a library's name; `ARMFPU` has no effect.
+  - Changed in Symbian's tests: `t_wsd_tst` compares whole addresses, and takes 8 bytes for one
+    where it took 4. Changed expectations in ours: 182 programs, 114 before; user code has `-fPIE`.
+  - Waiting: `t_loadfail`, `t_xxver2` and `t_path` copy files to C: (4.10); `t_platsecconfig` waits for
+    a key at its end (4.15). `t_tls` wants a DLL that is unloaded, so it runs only from a file.
+  - Not covered: `t_oe*`, prebuilt for 32-bit ARM; `t_dllwsd*` and `t_wsdextension`, for Windows;
+    paging, so the paged and the unpaged programs of `t_wsd` do the same.
+  - Check: 88 of 88 tests from the ROM and 89 of 89 from files, in release and in debug. A loaded
+    program is compared byte by byte with what the linker makes for that address (`test_elf2e32.py`).
+  - Next: task 4.9, a disk in memory.
+
 - 2026-12-31 — Task 4.5b, a leave is a C++ exception (ADR 0040).
   - `TRAP` and `User::Leave` are now Symbian's own version for ARM. The runtime for AArch64 is new,
     in `compsupp/aarch64/`. The saved registers of ADR 0037 are gone: `uc_trp.cpp`, `uc_trap.S`.

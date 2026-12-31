@@ -9,6 +9,7 @@ Usage, from anywhere:
     py -3 symbian/qemu/baseport/virt/run.py kernelcrash      # crashes it on purpose
     py -3 symbian/qemu/baseport/virt/run.py e32test          # Symbian's own tests of the user library
     py -3 symbian/qemu/baseport/virt/run.py e32test t_heap   # one of them, with all that it prints
+    py -3 symbian/qemu/baseport/virt/run.py e32ram           # the same tests, loaded from files to memory
 The nanokernel alone:
     py -3 symbian/qemu/baseport/virt/run.py                  # the demo: two threads take turns
     py -3 symbian/qemu/baseport/virt/run.py --debug          # its debug build
@@ -48,7 +49,7 @@ QEMU_ARGS = ["-machine", "virt-11.1", "-cpu", "cortex-a55", "-smp", "1", "-m", "
 NKTEST_ARGS = ["-icount", "shift=4,sleep=off"]
 # Of e32test: they only calculate, and that is faster with the PC's clock.
 SLOW_TESTS = ("t_tbma", "t_memcpy")
-TIMEOUTS = {"nktest": 120.0, "e32test": 120.0}  # seconds; every other program gets 10
+TIMEOUTS = {"nktest": 120.0, "e32test": 120.0, "e32ram": 120.0}  # seconds; every other program gets 10
 
 
 # The deliberate crashes: name, what the report must say, and whether pc lies in the function
@@ -86,7 +87,8 @@ KERNEL_CASES = [
 ]
 
 # Programs that are a ROM, which rom/<name>.oby describes.
-ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest", "e32test": "e32test"}
+ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest", "e32test": "e32test",
+        "e32ram": "e32ram"}
 IDLE = "Null calling Idle()"  # the kernel's last step, in the debug build
 HELLO = "Hello from user mode"  # from user/hello.cpp, the first process
 
@@ -220,8 +222,9 @@ def run_kernel_crashes(elf: Path, timeout: float, show_all: bool) -> int:
 
 def run_e32test(elf: Path, timeout: float, only: list[str]) -> int:
     """Symbian's own tests, each on its own machine and four at once."""
-    listing = (HERE / "rom/e32test.oby").read_text(encoding="utf-8")
-    names = list(only) or re.findall(r"^file=\s+(t_\w+)\.exe(?!.*// (?:helper|waits for))", listing, re.M)
+    listing = (HERE / "rom/e32test.iby").read_text(encoding="utf-8")
+    unfit = "helper|waits for" + ("" if elf.stem == "e32ram" else "|from a file")
+    names = list(only) or re.findall(rf"^(?:##TEST##|file|data)=\s+(t_\w+)\.exe\s+sys\\bin(?!.*// (?:{unfit}))", listing, re.M)
     names.sort(key=lambda name: name not in SLOW_TESTS)         # they decide how long it all takes
 
     def run(name: str) -> tuple[str, str, str | None]:
@@ -355,12 +358,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("program", nargs="?", default="nanokernel",
                         choices=["nanokernel", "selftest", "nktest", "crash", "hello", *ROMS])
-    parser.add_argument("test", nargs="*", help="with e32test: run only these")
+    parser.add_argument("test", nargs="*", help="with e32test and e32ram: run only these")
     parser.add_argument("--debug", action="store_true", help="the debug build")
     parser.add_argument("--stubs", action="store_true", help="list the stubs in the built image")
     parser.add_argument("--check-map", action="store_true", help="compare the stubs with the map")
     parser.add_argument("--show", action="store_true", help="print everything")
-    parser.add_argument("--timeout", type=float, help="seconds (default: 10, nktest and e32test: 120)")
+    parser.add_argument("--timeout", type=float, help="seconds (default: 10, the test suites: 120)")
     args = parser.parse_args()
     timeout = args.timeout or TIMEOUTS.get(args.program, 10)
 
@@ -381,7 +384,7 @@ def main() -> int:
             sys.exit("FAIL: build failed")
         if args.program == "crash":
             return 1 if run_crashes(elf, timeout, args.show) else 0
-        if args.program == "e32test":
+        if args.program in ("e32test", "e32ram"):
             return 1 if run_e32test(elf, timeout, args.test) else 0
         if args.program == "kernelcrash":
             return 1 if run_kernel_crashes(elf, timeout, args.show) else 0

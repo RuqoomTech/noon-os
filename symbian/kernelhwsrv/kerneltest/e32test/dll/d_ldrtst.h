@@ -82,19 +82,19 @@ inline TInt RLdrTest::Open()
 inline TInt RLdrTest::GetCodeSegInfo(TAny* aHandle, TCodeSegCreateInfo& aInfo)
 	{ return DoControl(EControlGetCodeSegInfo, aHandle, &aInfo); }
 inline TAny* RLdrTest::ProcessCodeSeg(TInt aProcessHandle)
-	{ return (TAny*)DoControl(EControlProcessCodeSeg, (TAny*)aProcessHandle); }
+	{ return (TAny*)(T_IntPtr)DoControl(EControlProcessCodeSeg, (TAny*)(T_IntPtr)aProcessHandle); }	// NOON: widened
 inline TAny* RLdrTest::LibraryCodeSeg(TInt aLibraryHandle)
-	{ return (TAny*)DoControl(EControlLibraryCodeSeg, (TAny*)aLibraryHandle); }
+	{ return (TAny*)(T_IntPtr)DoControl(EControlLibraryCodeSeg, (TAny*)(T_IntPtr)aLibraryHandle); }	// NOON: widened
 inline TAny* RLdrTest::ModuleCodeSeg(TModuleHandle aModuleHandle)
-	{ return (TAny*)DoControl(EControlModuleCodeSeg, (TAny*)aModuleHandle); }
+	{ return (TAny*)(T_IntPtr)DoControl(EControlModuleCodeSeg, (TAny*)aModuleHandle); }	// NOON: widened
 inline TInt RLdrTest::GetCodeSegList(SEntry* aList, TInt aMax)
-	{ return DoControl(EControlGetCodeSegList, aList, (TAny*)aMax); }
+	{ return DoControl(EControlGetCodeSegList, aList, (TAny*)(T_IntPtr)aMax); }	// NOON: widened
 inline TAny* RLdrTest::CodeSegFromAddr(TLinAddr aAddr)
-	{ return (TAny*)DoControl(EControlCodeSegFromAddr, (TAny*)aAddr); }
+	{ return (TAny*)(T_IntPtr)DoControl(EControlCodeSegFromAddr, (TAny*)aAddr); }	// NOON: widened
 inline TModuleHandle RLdrTest::ModuleHandleFromAddr(TLinAddr aAddr)
-	{ return (TModuleHandle)DoControl(EControlModuleHandleFromAddr, (TAny*)aAddr); }
+	{ return (TModuleHandle)(T_IntPtr)DoControl(EControlModuleHandleFromAddr, (TAny*)aAddr); }	// NOON: widened
 inline TInt RLdrTest::ProcessSMPUnsafeCount(TInt aProcessHandle)
-	{ return DoControl(EControlProcessSMPUnsafeCount, (TAny*)aProcessHandle); }
+	{ return DoControl(EControlProcessSMPUnsafeCount, (TAny*)(T_IntPtr)aProcessHandle); }	// NOON: widened
 #endif
 
 #endif

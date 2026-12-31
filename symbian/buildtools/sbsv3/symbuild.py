@@ -628,7 +628,7 @@ def preprocess(
         pending, start = "", 0
         if not line.text:
             continue
-        if not line.text.startswith("#"):
+        if not line.text.startswith("#") or line.text.startswith("##"):  # ##NAME## is a name in an .oby file
             if active:
                 out.append(Line(where, line.number, expand_macros(line, line.text, macros)))
             continue
@@ -728,14 +728,23 @@ NO_EFFECT_KEYWORDS = {
 }
 # The same, with values: where Symbian's build put a copy of the program for its own ROMs, and
 # text files for the people who read the source.
-NO_EFFECT_WITH_VALUES = {"ROMTARGET", "RAMTARGET", "DOCUMENT"}
+NO_EFFECT_WITH_VALUES = {"ROMTARGET", "RAMTARGET", "DOCUMENT",
+                         "ARMFPU"}  # the floating-point unit of a 32-bit ARM
 # Kept in ExactMmp.image, for the ROM builder.
 IMAGE_KEYWORDS = {"UID", "VENDORID", "SECUREID", "CAPABILITY", "EPOCSTACKSIZE", "EPOCHEAPSIZE", "EPOCPROCESSPRIORITY",
-                  "DEFFILE", "LINKAS", "NOSTRICTDEF"}
+                  "DEFFILE", "LINKAS", "NOSTRICTDEF", "VERSION"}
 # START blocks for another compiler or system, skipped whole.
 OTHER_COMPILER_BLOCKS = {"ARMCC", "WINS"}
 # Compilers whose OPTION lines are skipped.
 OTHER_COMPILERS = {"ARMCC", "ARMASM", "GCC", "GCCE", "CW", "MSVC"}
+
+
+def version_number(line: Line, text: str) -> int:
+    """A program's version as one number: 1.1 is 0x00010001."""
+    match = re.fullmatch(r"(\d+)\.(\d+)", text)
+    if not match or int(match[1]) > 0x7FFF or int(match[2]) > 0x7FFF:
+        raise line.error(f"not a version: {text}")
+    return int(match[1]) << 16 | int(match[2])
 
 
 def read_mmp_exact(
@@ -792,11 +801,13 @@ def read_mmp_exact(
                 add(mmp.libraries, value)
         elif keyword == "LIBRARY":
             for value in values:
-                add(mmp.imports, value)
+                add(mmp.imports, re.sub(r"\{(\d+\.\d+)\}", lambda m: f"{{{version_number(line, m[1]):08x}}}", value))
         elif keyword in IMAGE_KEYWORDS:
             if keyword in mmp.image:
                 raise line.error(f"a second {keyword}: {line.text}")
             mmp.image[keyword] = values
+            if keyword == "VERSION":
+                version = version_number(line, values[0])
         elif keyword == "FIRSTLIB":
             mmp.first_library = values[0]
         elif keyword == "TARGET":
@@ -826,4 +837,8 @@ def read_mmp_exact(
     for keyword, value in (("TARGET", mmp.target), ("TARGETTYPE", mmp.targettype)):
         if not value:
             raise BuildFileError(f"{rel}: no {keyword}")
+    if "EXPLICIT" in (value.upper() for value in mmp.image.get("VERSION", [])):
+        # Several versions side by side: the file's name has the number, as in t_ver1{00010001}.dll
+        stem, dot, ending = mmp.target.rpartition(".")
+        mmp.target = f"{stem}{{{version:08x}}}{dot}{ending}"
     return mmp

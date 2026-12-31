@@ -452,6 +452,7 @@ at that offset.
 	- 1 means relocate relative to code section.
 	- 2 means relocate relative to data section.
 	- 3 means relocate relative to code or data section; calculate which.
+	- 4 (NOON) means an ADRP instruction in the code, 32 bits, with the distance to the data.
 
 A value of all zeros (0x0000) is ignored. (Used for padding structure to 4 byte alignment).
 */
@@ -709,7 +710,7 @@ TInt E32ImageHeaderV::ValidateHeader(TInt aFileSize, TUint32& aUncompressedSize)
 		{
 		if((iFlags&KImageEptMask)!=KImageEpt_Eka2)
 			RETURN_FAILURE(KErrNotSupported);
-		#if defined(__EABI__)
+		#if defined(__EABI__) || defined(__AARCH64__)	// NOON: the common ABI too
 			if((iFlags&KImageABIMask)!=KImageABI_EABI)
 				RETURN_FAILURE(KErrNotSupported);
 		#elif defined(__GCC32__)
@@ -1044,14 +1045,15 @@ TInt E32ImageHeaderV::ValidateRelocations(TAny* aBufferStart, TUint aBufferSize,
 
 			// check relocation type...
 			TUint entryType = entry&0xf000;
-			if(entryType!=KTextRelocType && entryType!=KDataRelocType && entryType!=KInferredRelocType)
+			if(entryType!=KTextRelocType && entryType!=KDataRelocType && entryType!=KInferredRelocType && entryType!=KAdrpRelocType)	// NOON: the last
 				RETURN_FAILURE(KErrCorrupt);
 
 			// check relocation is within section being relocated...
 			TUint offset = pageOffset+(entry&0x0fff);
-			if(offset>=aRelocatedSectionSize || offset+sizeof(TLinAddr)>aRelocatedSectionSize)	// NOON: was 4
+			TUint size = entryType==KAdrpRelocType ? sizeof(TUint32) : sizeof(TLinAddr);	// NOON: was 4
+			if(offset>=aRelocatedSectionSize || offset+size>aRelocatedSectionSize)	// NOON: was 4
 				RETURN_FAILURE(KErrCorrupt); // not within section
-			if(offset&pointerAlignMask)
+			if(offset&(entryType==KAdrpRelocType ? 3 : pointerAlignMask))	// NOON: an instruction
 				RETURN_FAILURE(KErrCorrupt); // not aligned correctly
 
 			// count each relocation processed...

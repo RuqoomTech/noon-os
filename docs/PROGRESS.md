@@ -11,9 +11,10 @@ All code is under `symbian/`, and originals are updated in place
 ([ADR 0027](decisions/0027-one-source-tree.md)).
 **The full kernel runs a normal Symbian program in QEMU**: `run.py kernel`. Symbian's own tests of
 the user library pass: `run.py e32test`.
-Symbian's file server starts, and its loader runs those tests, 79 of them.
+Symbian's file server starts, and its loader runs those tests, 88 of them, from the ROM or from
+program files (`run.py e32ram`).
 A leave is a C++ exception, as in Symbian on ARM.
-Next: task 4.6, E32Image64, and then straight on.
+Next: task 4.9, a disk in memory, and then straight on.
 
 ## Phase 4 tasks
 
@@ -25,6 +26,9 @@ Next: task 4.6, E32Image64, and then straight on.
 | 4.4 | Messages between processes | Done | `t_svr`, `t_mqueue`, `t_property`, `t_ipccpy` and more; [ADR 0039](decisions/0039-stacks-twice-as-large.md) |
 | 4.5 | Programs from the ROM | Done | Programs, DLLs and drivers; 79 of Symbian's tests pass |
 | 4.5b | Leaves as C++ exceptions | Done | [ADR 0040](decisions/0040-leaves-as-exceptions.md); `run.py e32test t_leave` |
+| 4.6 | E32Image64 | Done | [ADR 0038](decisions/0038-e32image64.md); `elf2e32.py` |
+| 4.7 | Programs from a file | Done | `run.py e32ram`: 89 tests |
+| 4.8 | The loader's tests | Done | Static data, versions, cycles; three tests wait for a drive C: (4.10) |
 
 ## Phase 3 gate review
 

@@ -83,7 +83,9 @@ COMMON_FLAGS = [
 KERNEL_FLAGS = ["-mgeneral-regs-only"]
 # A leave is a C++ exception, but only in user mode (ADR 0040). The compiler puts addresses that a
 # handler needs in .data; -fdata-sections keeps the program's own variables apart from them.
-USER_CXX_FLAGS = ["-fexceptions", "-fdata-sections"]
+# -fPIE: user code can be anywhere and finds what other DLLs have through a table, so that the
+# loader can correct it (ADR 0038). Only in the ROM does the linker take most of that out again.
+USER_CXX_FLAGS = ["-fexceptions", "-fdata-sections", "-fPIE"]
 # The debug build adds Symbian's assertions and trace records. The code is optimised the
 # same way in both, so that a fault shows up in both.
 VARIANT_FLAGS = {"release": ["-DNDEBUG"], "debug": ["-D_DEBUG"]}
@@ -132,7 +134,7 @@ ROM_TYPES = {"exexp": "", "var": "evar.lib", "kext": "eext.lib", "ldd": "edev.li
              "boot": ""}  # ours: the bootstrap, which Symbian built with a makefile
 DLL_STUBS = "edllstub.lib"  # Dll::Tls() and the like. Symbian's build linked it to every DLL too
 USER_TYPES = ("lib", "exe", "dll", "fsy")  # code that runs in user mode, as does the file server (below)
-ROM_BUILDER = ("symbian/buildtools/rom/rombuild.py", "symbian/buildtools/rom/romformat.py")
+ROM_BUILDER = tuple(f"symbian/buildtools/rom/{name}.py" for name in ("rombuild", "programs", "elf2e32", "romformat"))
 STANDALONE = "standalone"  # ours: a program that runs without the full kernel and a ROM
 TARGET_TYPES = (*LIBRARY_TYPES, STANDALONE, *ROM_TYPES)
 RULES = {".cpp": "cxx", ".s": "as"}  # by lower-case extension

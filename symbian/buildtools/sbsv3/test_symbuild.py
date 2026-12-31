@@ -117,6 +117,15 @@ class ExactTest(unittest.TestCase):
         self.assertEqual(mmp.image, {"EPOCHEAPSIZE": ["0x1000", "0x2000"], "EPOCPROCESSPRIORITY": ["fileserver"],
                                      "SECUREID": ["5"]})
 
+    def test_versions(self) -> None:
+        """Versions of one DLL can stand side by side: the number is in the file's name, and in that
+        of the library which names it."""
+        text = "TARGET a.dll\nTARGETTYPE dll\nLIBRARY b{1.1}.lib c.lib\nVERSION 2.16"
+        mmp = self.read(text + " explicit\n")
+        self.assertEqual((mmp.target, mmp.imports), ("a{00020010}.dll", ["b{00010001}.lib", "c.lib"]))
+        self.assertEqual(self.read(text + "\n").target, "a.dll")
+        self.fails(self.HEAD + "VERSION 2\n", "group/x.mmp:3: not a version: 2")
+
     def test_options(self) -> None:
         mmp = self.read(self.HEAD + "option clang -a -b\nLINKEROPTION CLANG --c\nOPTION CLANG -d\n")
         self.assertEqual((mmp.options, mmp.linker_options), (["-a", "-b", "-d"], ["--c"]))

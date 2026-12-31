@@ -25,7 +25,6 @@ import datetime
 import json
 import re
 import struct
-import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -35,6 +34,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sbsv3"))
 
 import romformat as rom  # noqa: E402
 import symbuild  # noqa: E402
+from programs import (EXCEPTION_DESCRIPTOR, EXCEPTION_TABLES, INIT_ARRAY, KEPT, Elf, Known, Program,  # noqa: E402
+                      RomError, align, by_library, code_align, code_of, code_size, data_align, data_size, data_start,
+                      find_library, link, memory, one_segment_elf, priority, security, uid_checksum, uids, undefined, version)
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -50,90 +52,9 @@ KINDS = {"primary": FLAG_PRIMARY, "variant": FLAG_VARIANT, "extension": FLAG_EXT
          "secondary": FLAG_SECONDARY, "file": 0}
 KERNEL_KINDS = ("primary", "variant", "extension", "device")
 ALL_HARDWARE = 0x01000000  # for every variant (THardwareVariant)
-EXCEPTION_DESCRIPTOR = "Symbian$$CPP$$Exception$$Descriptor"  # in Symbian's entry points
-ENTRY_POINTS = ("_E32Startup_Body", "_E32Startup", "_E32Dll", "_start")
 
 # Attributes of a file, from f32file.h
 ATT_READ_ONLY, ATT_DIR, ATT_XIP = 0x01, 0x10, 0x80
-KDLL_UID, KEXE_UID = 0x10000079, 0x1000007A  # KDynamicLibraryUidValue, KExecutableImageUidValue
-# The second UID, if the .mmp file does not say it: KLogicalDeviceDriverUidValue and
-# KPhysicalDeviceDriverUidValue of e32uid.h. The loader refuses a driver without it.
-SECOND_UIDS = {"ldd": 0x100000AF, "pdd": 0x100039D0}
-CAPABILITIES = """TCB CommDD PowerMgmt MultimediaDD ReadDeviceData WriteDeviceData DRM TrustedUI ProtServ DiskAdmin
-    NetworkControl AllFiles SwEvent NetworkServices LocalServices ReadUserData WriteUserData Location SurroundingsDD
-    UserEnvironment""".split()  # TCapability, in this order
-
-
-class RomError(Exception):
-    """The ROM cannot be made; the message says why."""
-
-
-def align(value: int, step: int) -> int:
-    return -(-value // step) * step
-
-
-# --- ELF files -----------------------------------------------------------------------
-@dataclass
-class Symbol:
-    name: str
-    value: int
-    size: int
-    section: int  # 0: not defined here
-    kind: int  # 0 none, 1 object, 2 function
-    bind: int  # 0 local, 1 global, 2 weak
-    visible: bool
-
-
-@dataclass
-class Section:
-    name: str
-    address: int
-    size: int
-    data: bytes  # empty for .bss
-    align: int
-
-
-class Elf:
-    """The sections and symbols of a 64-bit little-endian ELF file."""
-
-    def __init__(self, data: bytes) -> None:
-        if data[:6] != b"\x7fELF\x02\x01":
-            raise RomError("not a 64-bit ELF file")
-        self.entry, = struct.unpack_from("<Q", data, 24)
-        at, = struct.unpack_from("<Q", data, 40)
-        size, count, names = struct.unpack_from("<3H", data, 58)
-        heads = [struct.unpack_from("<IIQQQQIIQQ", data, at + size * i) for i in range(count)]
-
-        def text(table: int, offset: int) -> str:
-            start = heads[table][4] + offset
-            return data[start:data.index(b"\0", start)].decode()
-
-        self.sections = [Section(text(names, h[0]), h[3], h[5], b"" if h[1] == 8 else data[h[4]:h[4] + h[5]], h[8])
-                         for h in heads]
-        self.symbols: list[Symbol] = []
-        for h in heads:
-            if h[1] != 2:  # SHT_SYMTAB
-                continue
-            for offset in range(h[4], h[4] + h[5], 24):
-                name, info, other, section, value, length = struct.unpack_from("<IBBHQQ", data, offset)
-                self.symbols.append(Symbol(text(h[6], name), value, length, section, info & 15, info >> 4, not other & 3))
-
-    def address(self, name: str) -> int | None:
-        """Where a function or variable is. A hidden one is local after the last link, and a
-        static one of another file may have its name; but the ones a program exports are not
-        static, and one that is not hidden wins."""
-        found = [s for s in self.symbols if s.name == name and s.section]
-        return max(found, key=lambda s: s.bind).value if found else None
-
-    def section(self, name: str) -> Section:
-        return next((s for s in self.sections if s.name == name), Section(name, 0, 0, b"", 1))
-
-
-def one_segment_elf(data: bytes, address: int) -> bytes:
-    """An ELF file that puts data at this address in RAM and starts at its first byte."""
-    head = struct.pack("<16sHHIQQQIHHHHHH", b"\x7fELF\x02\x01\x01", 2, 183, 1, address, 64, 0, 0, 64, 56, 1, 0, 0, 0)
-    segment = struct.pack("<IIQQQQQQ", 1, 7, 0x1000, address, address, len(data), len(data), 0x1000)
-    return (head + segment).ljust(0x1000, b"\0") + data
 
 
 # --- The description -----------------------------------------------------------------
@@ -223,78 +144,22 @@ def read_description(root: Path, rel: str) -> Description:
     return result
 
 
-# --- Programs ------------------------------------------------------------------------
-@dataclass(eq=False)
-class Program:
-    name: str  # of its file
-    facts: dict
-    object: Path
-    file: File | None = None  # None for the bootstrap
-    elf: Elf | None = None
-    header: int = 0  # addresses, in the ROM and in memory
-    code: int = 0
-    data: int = 0
-    exports: list[str | None] = field(default_factory=list)  # by number, from 1; None is a gap
-    uses: list[Program] = field(default_factory=list)
-
-    @property
-    def kernel(self) -> bool:
-        return self.file is None or self.file.kind in KERNEL_KINDS
-
-    @property
-    def executable(self) -> bool:
-        return self.facts["type"] in ("exexp", "exe")
-
-    @staticmethod
-    def with_all(programs: list[Program]) -> list[Program]:
-        """These programs, those they load, and so on."""
-        found: list[Program] = []
-        waiting = list(programs)
-        while waiting:
-            program = waiting.pop()
-            if program not in found:
-                found.append(program)
-                waiting += program.loads
-        return found
-
-    @property
-    def loads(self) -> list[Program]:
-        """What must be loaded with it. The kernel, the variant and the extensions are always there."""
-        return [used for used in self.uses if used.file.kind not in ("primary", "variant", "extension")]
-
-
-# Not part of the ROM. The .elf file keeps them, so that an address can be turned into a name.
-KEPT = [f".debug_{name}" for name in ("abbrev", "addr", "aranges", "frame", "info", "line", "line_str", "loclists",
-                                      "rnglists", "str", "str_offsets")] + [".symtab", ".strtab", ".shstrtab"]
-
-
 def link_script(program: Program, imports: dict[str, int]) -> str:
     """Code, then constants, at one address; data, then .bss, at another."""
     lines = [f'"{name}" = {address:#x};' for name, address in sorted(imports.items())]
     kept = "\n    ".join(f"{name} 0 : {{ *({name}) }}" for name in KEPT)
-    # What an exception needs, only in user programs: the compiler's tables, and addresses that it
-    # put in .data because it cannot know that they never change.
-    tables = "" if program.kernel else """    .gcc_except_table : ALIGN(8) { *(.data .data.DW.ref.*) *(.gcc_except_table .gcc_except_table.*) }
-    .eh_frame : { *(.eh_frame) }
-    .eh_frame_hdr : { *(.eh_frame_hdr) }
-    __code_start = ADDR(.text);
-    __exception_index_start = ADDR(.eh_frame_hdr);
-    __exception_index_end = ADDR(.eh_frame_hdr) + SIZEOF(.eh_frame_hdr);
-    __code_end = .;
-"""
+    tables = "" if program.kernel else f"""    .data.rel.ro : ALIGN(8) {{ *(.data.rel.ro .data.rel.ro.*) }}
+    .got : {{ *(.got) }}
+{EXCEPTION_TABLES}"""
     unwanted = "*(.comment) *(.note*) *(.ARM.*) *(.llvm_addrsig)" + (" *(.eh_frame*)" if program.kernel else "")
     return "\n".join(lines) + f"""
 SECTIONS {{
     . = {program.code:#x};
     .text : {{ *(.text .text.*) }}
     .rodata : {{ *(.rodata .rodata.*) }}
-    .init_array : ALIGN(8) {{
-        __init_array_start = .;
-        KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*)))
-        KEEP(*(.init_array))
-        __init_array_end = .;
-    }}
-{tables}    . = {program.data:#x};
+{INIT_ARRAY}
+{tables}
+    . = {program.data:#x};
     .data : {{ {"*(.data)" if program.kernel else ""} *(.data.*) }}
     .bss : ALIGN(16) {{ *(.bss .bss.*) *(COMMON) }}
     {kept}
@@ -303,133 +168,16 @@ SECTIONS {{
 """
 
 
-def link(linker: str, program: Program, imports: dict[str, int], out: Path) -> Elf:
-    script = out.with_suffix(".ld")
-    script.write_text(link_script(program, imports), encoding="utf-8", newline="\n")
-    elf = Elf(program.object.read_bytes())
-    defined = {s.name for s in elf.symbols if s.section and s.bind}
-    if not program.kernel:  # .data goes into the ROM's code there, see link_script
-        for symbol in elf.symbols:
-            if symbol.kind == 1 and 0 < symbol.section < len(elf.sections) and elf.sections[symbol.section].name == ".data":
-                raise RomError(f"{program.name}: {symbol.name} is in .data: compile with -fdata-sections")
-    entry = next((name for name in ENTRY_POINTS if name in defined), None)
-    if entry is None:
-        raise RomError(f"{program.name}: no entry point: none of {', '.join(ENTRY_POINTS)}")
-    run = subprocess.run([linker, "--fatal-warnings", "--orphan-handling=error", "-z", "max-page-size=4096",
-                          "--eh-frame-hdr", "-e", entry, "-T", str(script), "-o", str(out), str(program.object)],
-                         capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if run.returncode:
-        raise RomError(f"{program.name}: {run.stderr.strip()}")
-    return Elf(out.read_bytes())
-
-
-def loose(name: str) -> str:
-    """A C++ name with long made int. A .def file has the 32-bit name of a function; here some
-    of its parameters became as wide as an address, and that changes one letter each (ADR 0033)."""
-    if not name.startswith("_Z"):
-        return name
-    out, at = [], 2
-    while at < len(name):
-        if match := re.match(r"\d+", name[at:]):  # the length of an identifier, then the identifier
-            end = at + len(match[0]) + int(match[0])
-            out.append(name[at:end])
-            at = end
-        else:
-            out.append({"m": "j", "l": "i"}.get(name[at], name[at]))
-            at += 1
-    return "_Z" + "".join(out)
-
-
-def read_def(text: str) -> dict[int, str]:
-    """The functions of a DLL by number, from its .def file. An ABSENT one is left out."""
-    found = {}
-    for line in text.splitlines():
-        match = re.match(r"\s*(\S+)\s*@\s*(\d+)\s*(.*)", line.split(";")[0])
-        if match and "ABSENT" not in match[3].split():
-            found[int(match[2])] = match[1].split("=")[0]
-    return found
-
-
-def number_exports(symbols: list[Symbol], numbers: dict[int, str]) -> list[str | None]:
-    """The names of the functions a program exports, in the order of their numbers.
-
-    Those are the ones marked EXPORT_C, the ones its .def file names, and the tables of its
-    classes, which a class derived from one of them needs. What the .def file does not have
-    comes after its last number, in the order of the names."""
-    defined = {s.name: s for s in symbols if s.section and s.bind}
-    by_loose: dict[str, list[str]] = {}
-    for name in defined:
-        by_loose.setdefault(loose(name), []).append(name)
-    result: list[str | None] = [None] * max(numbers, default=0)
-    for number, name in numbers.items():
-        candidates = [name] if name in defined else by_loose.get(loose(name), [])
-        if len(candidates) == 1:
-            result[number - 1] = candidates[0]
-    taken = set(result)
-    return result + sorted(name for name, s in defined.items()
-                           if name not in taken and (s.visible or name.startswith("_ZTV")))
-
-
-def undefined(symbols: list[Symbol]) -> list[str]:
-    """What a program needs from others. The linker and its script supply seven symbols."""
-    return [s.name for s in symbols if s.name and not s.section and s.bind == 1
-            and s.name not in ("__dso_handle", "__init_array_start", "__init_array_end",
-                               "__exception_index_start", "__exception_index_end", "__code_start", "__code_end")]
-
-
-def capability_words(values: list[str]) -> list[int]:
-    """The two words of a CAPABILITY line, such as "all -tcb"."""
-    bits = 0
-    known = {name.lower(): 1 << number for number, name in enumerate(CAPABILITIES)}
-    everything = (1 << len(CAPABILITIES)) - 1
-    for value in values:
-        name = value.lower().lstrip("+-")
-        if name == "none":
-            continue
-        if name != "all" and name not in known:
-            raise RomError(f"no capability is called {value}")
-        change = everything if name == "all" else known[name]
-        bits = bits & ~change if value.startswith("-") else bits | change
-    return [bits, 0]
-
-
-PRIORITIES = {"low": 150, "background": 250, "foreground": 350, "high": 450, "windowserver": 650,
-              "fileserver": 750, "realtimeserver": 850, "supervisor": 950}  # TProcessPriority
-
-
-def priority(facts: dict) -> int:
-    word = facts.get("epocprocesspriority", ["foreground"])[0].lower()
-    if word not in PRIORITIES and not word.isdigit():
-        raise RomError(f"no process priority is called {word}")
-    return PRIORITIES.get(word) or int(word)
-
-
-def uid_checksum(uids: list[int]) -> int:
-    """TCheckedUid: a CRC of the odd bytes and one of the even bytes."""
-    data = struct.pack("<3I", *uids)
-
-    def crc(part: bytes) -> int:
-        value = 0
-        for byte in part:
-            value ^= byte << 8
-            for _ in range(8):
-                value = (value << 1 ^ (0x1021 if value & 0x8000 else 0)) & 0xFFFF
-        return value
-
-    return crc(data[1::2]) << 16 | crc(data[::2])
-
-
 # --- The ROM -------------------------------------------------------------------------
 class Builder:
-    def __init__(self, description: Description, programs: dict[str, dict], folder: Path, linker: str, out: Path,
+    def __init__(self, description: Description, facts: dict[str, dict], folder: Path, linker: str, out: Path,
                  root: Path = REPO) -> None:
         self.description, self.linker, self.out, self.root = description, linker, out, root
         self.elf_folder = out.parent / out.stem
         self.base = description.values["romlinearbase"]
         self.step = max(description.values.get("romalign", 16), 16)
         self.image = bytearray(rom.ROM_HEADER_SIZE)
-        self.folder = folder
-        self.known = programs
+        self.known = Known(facts, folder, root)
         self.programs: list[Program] = []
         self.entries: dict[str, int] = {}  # address of the TRomEntry by path, in small letters
 
@@ -442,16 +190,13 @@ class Builder:
         return address
 
     def program(self, source: str, file: File | None) -> Program:
-        name = PurePosixPath(source).name
-        if name not in self.known:
-            raise RomError(f"{source}: no .mmp file makes it")
-        return Program(name, self.known[name], self.folder / name, file)
+        return self.known.program(PurePosixPath(source).name, file is None or file.kind in KERNEL_KINDS, file)
 
     def link(self, program: Program, imports: dict[str, int]) -> Elf:
         name = program.file.target.replace("\\", ".") if program.file else program.name
         path = self.elf_folder / f"{name}.elf"
         path.parent.mkdir(parents=True, exist_ok=True)
-        return link(self.linker, program, imports, path)
+        return link(self.linker, program, link_script(program, imports), path)
 
     def boot(self) -> None:
         """The bootstrap comes right after the header. It runs before the MMU is on, so it is
@@ -479,22 +224,13 @@ class Builder:
             raise RomError(f"twice in the ROM: {', '.join(sorted(twice))}")
         if sum(program.file.kind == "primary" for program in self.programs) != 1:
             raise RomError("a ROM needs one primary file, the kernel")
-        by_name: dict[str, Program] = {}
-        for program in self.programs:
-            for name in (program.name, *program.facts.get("linkas", [])):
-                by_name[PurePosixPath(name).stem.lower()] = program
+        libraries = by_library(self.programs)
         for program in self.programs:
             program.code, program.data = self.base, self.description.values["kerneldataaddress"]
             symbols = Elf(program.object.read_bytes()).symbols
             program.elf = self.link(program, dict.fromkeys(undefined(symbols), program.code))
-            path = program.facts["def"]
-            numbers = read_def((self.root / path).read_text(encoding="latin-1")) if path else {}
-            program.exports = number_exports(symbols, numbers)
-            for library in program.facts["libraries"]:
-                used = by_name.get(PurePosixPath(library).stem.lower())
-                if not used:
-                    raise RomError(f"{program.name}: {library} is not in this ROM")
-                program.uses.append(used)
+            self.known.number(program)
+            program.uses = [find_library(program, library, libraries) for library in program.facts["libraries"]]
 
     def place(self) -> None:
         """Give every program its addresses. The kernel's data comes first in kernel memory,
@@ -516,7 +252,12 @@ class Builder:
             if program.executable:
                 program.data = USER_DATA_START
             else:
-                end = program.data = (end - data_size(program.elf)) // PAGE_SIZE * PAGE_SIZE
+                # The kernel gives data the smallest block of 1, 2, 4... pages that holds it, and no
+                # two programs may share one (RVirtualAllocator::AdjustRegion).
+                block = PAGE_SIZE
+                while block < data_size(program.elf):
+                    block *= 2
+                end = program.data = (end - block) // block * block
         self.user_data = USER_DATA_END - end
         for program in self.programs:
             # The code comes right after the header: what looks for exception tables counts on it
@@ -559,8 +300,7 @@ class Builder:
         entry = elf.entry
         file, facts = program.file, program.facts
         exe = program.executable
-        uids = [int(value, 0) for value in facts.get("uid", [])] or [SECOND_UIDS.get(facts["type"], 0)]
-        uids = [KEXE_UID if exe else KDLL_UID, *uids, 0, 0][:3]
+        ids = uids(program)
         flags = (KINDS[file.kind] | FLAG_ABI | FLAG_ENTRY | FLAG_CODE_UNPAGED | FLAG_DATA_UNPAGED
                  | (0 if exe else FLAG_DLL))
         if data_size(elf):
@@ -582,21 +322,20 @@ class Builder:
                 data_size(elf) and data_start(elf) != program.data):
             raise RomError(f"{program.name}: it is not where it should be")
         primary = file.kind == "primary"
-        heap = [int(value, 0) for value in facts.get("epocheapsize", ["0x1000", "0x100000"])]
-        secure = int(facts["secureid"][0], 0) if "secureid" in facts else uids[2]
-        values = self.description.values
+        sizes = memory(facts)
+        if primary:
+            values = self.description.values
+            sizes |= {"iHeapSizeMin": values.get("kernelheapmin", 0), "iHeapSizeMax": values.get("kernelheapmax", 0)}
         self.image[header - self.base:header - self.base + rom.ROM_IMAGE_HEADER.size] = rom.ROM_IMAGE_HEADER.pack(
-            iUid1=uids[0], iUid2=uids[1], iUid3=uids[2], iUidChecksum=uid_checksum(uids), iEntryPoint=entry,
+            iUid1=ids[0], iUid2=ids[1], iUid3=ids[2], iUidChecksum=uid_checksum(ids), iEntryPoint=entry,
             iCodeAddress=code, iDataAddress=data, iCodeSize=code_size(elf), iTextSize=elf.section(".text").size,
             iDataSize=len(elf.section(".data").data), iBssSize=data_size(elf) - len(elf.section(".data").data),
-            iHeapSizeMin=values.get("kernelheapmin", 0) if primary else heap[0],
-            iHeapSizeMax=values.get("kernelheapmax", 0) if primary else heap[1],
-            iStackSize=int(facts.get("epocstacksize", ["0x2000"])[0], 0), iDllRefTable=references,
+            **sizes, iDllRefTable=references,
             iExportDirCount=len(program.exports), iExportDir=table if program.exports else 0,
-            iS=[secure, int(facts.get("vendorid", ["0"])[0], 0), *capability_words(facts.get("capability", []))],
+            iS=security(program),
             iToolsVersion=[3, 0], iFlags=flags, iPriority=priority(facts), iDataBssLinearBase=program.data if data_size(elf) else 0,
             iExceptionDescriptor=0 if program.kernel else at.get(EXCEPTION_DESCRIPTOR, 0),
-            iHardwareVariant=file.hardware, iTotalDataSize=data_size(elf), iModuleVersion=0x000A0000)
+            iHardwareVariant=file.hardware, iTotalDataSize=data_size(elf), iModuleVersion=version(facts))
         self.sizes[file.target.lower()] = self.base + len(self.image) - header
 
     def write_files(self) -> None:
@@ -610,9 +349,15 @@ class Builder:
         for file in self.description.files:
             if file.kind == "data":
                 path = self.root / file.source
-                if not path.is_file():
+                if file.source in self.known.facts:  # a program that the loader copies to RAM
+                    import elf2e32
+
+                    data = elf2e32.make(self.known.with_exports(file.source), self.linker,
+                                        self.elf_folder / f"ram.{file.target.replace(chr(92), '.')}.elf")
+                elif path.is_file():
+                    data = path.read_bytes()
+                else:
                     raise file.where.error(f"{file.source}: no such file")
-                data = path.read_bytes()
                 self.sizes[file.target.lower()] = len(data)
                 found[file.target.lower()] = (file.target, self.put(data, 16), ATT_READ_ONLY)
         self.root_dir = self.write_folder("", found)
@@ -709,46 +454,6 @@ class Builder:
 # KUserLocalDataBase and KUserLocalDataEnd in mmboot.h; the kernel checks that they agree
 USER_DATA_START, USER_DATA_END = 0x00400000, 0x7F000000
 PAGE_SIZE = 4096
-
-
-CODE_SECTIONS = (".text", ".rodata", ".init_array", ".gcc_except_table", ".eh_frame", ".eh_frame_hdr")
-
-
-def code_of(elf: Elf) -> bytes:
-    """Code and constants, with the gaps between them."""
-    start = elf.section(".text").address
-    out = bytearray(code_size(elf))
-    for name in CODE_SECTIONS:
-        section = elf.section(name)
-        if section.size:
-            out[section.address - start:section.address - start + section.size] = section.data
-    return bytes(out)
-
-
-def code_align(elf: Elf) -> int:
-    """The largest step that a part of the code needs. The kernel's vector table needs 2 KB."""
-    return max(16, *(elf.section(name).align for name in CODE_SECTIONS))
-
-
-def data_align(elf: Elf) -> int:
-    return max(16, elf.section(".data").align, elf.section(".bss").align)
-
-
-def code_size(elf: Elf) -> int:
-    start = elf.section(".text").address
-    ends = [s.address + s.size for name in CODE_SECTIONS if (s := elf.section(name)).size]
-    return max(ends, default=start) - start
-
-
-def data_size(elf: Elf) -> int:
-    parts = [s for name in (".data", ".bss") if (s := elf.section(name)).size]
-    return max(s.address + s.size for s in parts) - data_start(elf) if parts else 0
-
-
-def data_start(elf: Elf) -> int:
-    """.data is empty in a program that has only .bss, and then has no address of its own."""
-    data = elf.section(".data")
-    return data.address if data.size else elf.section(".bss").address & ~15
 
 
 # --- Reading a ROM back --------------------------------------------------------------

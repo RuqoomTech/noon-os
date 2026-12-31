@@ -293,7 +293,7 @@ All architectures. An `asm` statement is roughly one hand-written instruction (a
 | Construct | Occurrences | Files |
 | --- | --- | --- |
 | `__NAKED__` | 4164 | 187 |
-| `asm` / `__asm` statements | 36927 | 245 |
+| `asm` / `__asm` statements | 36928 | 246 |
 | `.cia` files | 159 | 159 |
 | `#pragma arm` / `thumb` | 1 | |
 | armcc keywords (`__value_in_regs`, `__packed`, `__swi`, ...) | 7 | |
@@ -305,7 +305,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 
 | Architecture | Files | `__NAKED__` | `asm` statements | `.cia` files | Pointer casts | Address-type uses |
 | --- | --- | --- | --- | --- | --- | --- |
-| generic | 3064 | 2456 | 6501 | 39 | 765 | 3759 |
+| generic | 3064 | 2456 | 6502 | 39 | 765 | 3759 |
 | arm | 173 | 1075 | 20193 | 77 | 46 | 979 |
 | emulator | 72 | 192 | 2759 | 0 | 24 | 119 |
 | x86 | 128 | 441 | 7474 | 43 | 36 | 529 |
@@ -326,7 +326,7 @@ Architecture comes from folder names (`arm`, `bmarm`; `x86`, `bx86`; `win32`, `e
 | `kernel/eka/common` | 4972 | 0 | 6 |
 | `kernel/eka/nkernsmp` | 3918 | 18 | 70 |
 | `kernel/eka/nkern` | 2963 | 13 | 55 |
-| `kernel/eka/kernel` | 2735 | 24 | 288 |
+| `kernel/eka/kernel` | 2736 | 24 | 288 |
 | `kernel/eka/include` | 1553 | 13 | 1176 |
 | `kernel/eka/memmodel` | 1521 | 61 | 2364 |
 | `kerneltest/e32test/mmu` | 1532 | 21 | 181 |

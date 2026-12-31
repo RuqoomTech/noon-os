@@ -25,6 +25,7 @@ extern void InvalidExecHandler();
 TInt CompareCodeSegsByName(const DCodeSeg& aA, const DCodeSeg& aB)
 	{
 	TLinAddr aa = (TLinAddr)&aA;
+	__asm__("" : "+r"(aa));	// NOON: or Clang removes the test below: an object is aligned
 	const TDesC8* pA = (aa & 1) ? (const TDesC8*)(aa&~3) : &aA.iRootName;
 	return pA->CompareF(aB.iRootName);
 	}

@@ -382,6 +382,11 @@ const TUint16 KDataRelocType            = (TUint16)0x2000;
 @released
 */
 const TUint16 KInferredRelocType        = (TUint16)0x3000;
+/**
+An ADRP instruction in the code, which holds the distance to an address in the data, in pages.
+@internalTechnology
+*/
+const TUint16 KAdrpRelocType            = (TUint16)0x4000;	// NOON: new, for AArch64 (ADR 0038)
 
 // Compression types
 
