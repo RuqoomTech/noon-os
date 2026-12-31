@@ -1,0 +1,19 @@
+# The components of Symbian that are here besides kernelhwsrv (ADR 0044).
+#
+# symbian/buildtools/import/component.py copies them from the mirror, and the build tool exports the headers
+# of the bld.inf file. A - says that no header of the component is exported.
+#
+# Package        Component                                         bld.inf in it
+
+# Services
+ossrv            lowlevellibsandfws/apputils                       group/bld.inf
+ossrv            lowlevellibsandfws/pluginfw                       Group/bld.inf
+persistentdata   persistentstorage/store                           group/bld.inf
+persistentdata   persistentstorage/centralrepository               group/bld.inf
+textandloc       charconvfw/charconv_fw                            group/bld.inf
+ossrv            lowlevellibsandfws/pluginfw/Test_Bed/inc          -
+ossrv            genericopenlibs/cstdlib                           group/bld.inf
+ossrv            genericservices/activebackupclient                group/bld.inf
+security         crypto/weakcrypto/inc                             -
+devicesrv        sysstatemgmt/systemstatemgr/dompolicy             group/bld.inf
+devicesrv        systemhealthmanagement/systemhealthmgr            group/bld.inf

@@ -1,0 +1,25 @@
+<!--
+SPDX-FileCopyrightText: 2026 RuqoomTech
+SPDX-License-Identifier: Apache-2.0
+-->
+
+# ossrv — upstream record
+
+Parts of a Symbian^3 package, copied byte for byte by `symbian/buildtools/import/component.py`
+(ADR 0044). Changes of Noon OS are marked `NOON:` in each file; `git log` shows them.
+
+| Field | Value |
+| --- | --- |
+| Repository | https://github.com/SymbianSource/oss.FCL.sf.os.ossrv |
+| Branch | `master` |
+| Commit | `1e9520caca186c601dd9768449b86bc72be39a22` |
+| Commit date | 2010-11-02T19:23:22+05:30 |
+| License | Eclipse Public License v1.0, or as a file's own header says |
+
+Components, without their tests and documents:
+
+- `lowlevellibsandfws/apputils`
+- `lowlevellibsandfws/pluginfw`
+- `lowlevellibsandfws/pluginfw/Test_Bed/inc`
+- `genericopenlibs/cstdlib`
+- `genericservices/activebackupclient`
