@@ -31,3 +31,4 @@ Components, without their tests and documents:
 - `genericservices/mimerecognitionfw`
 - `genericservices/s60compatibilityheaders/commonengine`
 - `genericservices/s60compatibilityheaders/commonengineresources`
+- `compressionlibs/ziplib`
