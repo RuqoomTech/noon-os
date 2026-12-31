@@ -21,3 +21,5 @@ Components, without their tests and documents:
 - `appfw/apparchitecture`
 - `appfw/viewserver`
 - `commonappservices/alarmserver`
+- `appsupport_pub`
+- `appsupport_plat`

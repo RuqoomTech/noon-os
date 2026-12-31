@@ -25,3 +25,7 @@ Components, without their tests and documents:
 - `sysstatemgmt/systemstatemgr/localsrc`
 - `sysstatemgmt/systemstatemgr/localinc`
 - `sysstatemgmt/systemstatemgr/inc`
+- `devicesrv_pub`
+- `devicesrv_plat`
+- `commonservices/commonengineresources`
+- `resourcemgmt/powerandmemorynotificationservice`

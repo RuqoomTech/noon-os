@@ -24,5 +24,8 @@ Components, without their tests and documents:
 - `lafagnosticuifoundation/clockanim`
 - `lafagnosticuifoundation/bmpanimation`
 - `commonuisupport/uikon`
+- `commonuisupport/uikon`
 - `commonuisupport/errorresolverdata`
 - `commonuisupport/grid`
+- `classicui_pub`
+- `classicui_plat`
