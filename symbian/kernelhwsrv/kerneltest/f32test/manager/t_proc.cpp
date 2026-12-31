@@ -41,7 +41,7 @@ LOCAL_C TInt ThreadMain(TAny* /*aPtr*/)
 
 	TInt count;
 	RFormat f;
-#if defined(__MARM__)
+#if defined(__MARM__) || defined(__AARCH64__)	// NOON: __AARCH64__
 	TBuf<4> dirBuf=_L("?:\\");
 	dirBuf[0] = (TText)gDriveToTest;
 	r=f.Open(localFs,dirBuf,EQuickFormat,count);
@@ -83,7 +83,7 @@ LOCAL_C void testThreads()
 	thread.Close();
 	User::WaitForRequest(reqStat);
 //
-#if defined(__MARM__)
+#if defined(__MARM__) || defined(__AARCH64__)	// NOON: __AARCH64__
 	TBuf<13> dirBuf=_L("?:\\F32-TST\\");
 	dirBuf[0] = (TText)gDriveToTest;
 	r=TheFs.MkDir(dirBuf);

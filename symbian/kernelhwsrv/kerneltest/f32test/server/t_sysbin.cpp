@@ -346,7 +346,7 @@ GLDEF_C TInt E32Main()
 
 	// All files on the emulator's Z: drive have the KEntryAttReadOnly flag set
 	// This flag will have been copied to the C: drive, so we need to remove this before calling CFileMan::RmDir()
-#ifdef __WINS__
+#if defined(__WINS__) || defined(__AARCH64__)	// NOON: __AARCH64__, its ROM's files are read-only too
 	r = TheFs.SetAtt(KDllCInCTest, 0, KEntryAttReadOnly);
 	test_KErrNone(r);
 #endif
@@ -391,7 +391,7 @@ GLDEF_C TInt E32Main()
 
 	// All files on the emulator's Z: drive have the KEntryAttReadOnly flag set
 	// This flag will have been copied to the C: drive, so we need to remove this before calling CFileMan::RmDir()
-#ifdef __WINS__
+#if defined(__WINS__) || defined(__AARCH64__)	// NOON: __AARCH64__, its ROM's files are read-only too
 	r = TheFs.SetAtt(KDllDInCSysBinTest, 0, KEntryAttReadOnly);
 	test_KErrNone(r);
 #endif

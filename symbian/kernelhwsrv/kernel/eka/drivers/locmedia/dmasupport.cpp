@@ -386,7 +386,7 @@ TInt DDmaHelper::RequestStart()
 
 	TLinAddr firstPageStart = PageAlign(startAddr);
 	TLinAddr lastPageStart = PageAlign(startAddr + length + iPageSize - 1);
-	iPageArrayCount = (lastPageStart - firstPageStart + 1) >> iPageSizeLog2;
+	iPageArrayCount = (TInt)((lastPageStart - firstPageStart + 1) >> iPageSizeLog2);	// NOON: 64-bit
 
 	iMemoryType = EUnknown;
 	iPhysAddr = KPhysMemFragmented; // Default - Mark memory as fragmented
@@ -647,7 +647,7 @@ void DDmaHelper::BuildPageList()
 		OstTrace0( TRACE_DMASUPPORT, DDMAHELPER_BUILDPAGELIST2, "Dis-Contiguous Memory");
 		TInt offset;
 		
-		offset = PageOffset(iChunkOffset + iReqRemoteDesOffset+ iLenConsumed);
+		offset = (TInt)PageOffset(iChunkOffset + iReqRemoteDesOffset+ iLenConsumed);	// NOON: 64-bit
 		iPageList[0].iAddress = iPageArray[0]+offset;
 		iPageList[0].iLength  = iPageSize-offset;
 		
@@ -793,7 +793,7 @@ TInt DDmaHelper::GetPhysicalAddress(TLocDrvRequest& aReq, TPhysAddr& aAddr, TInt
     
         __ASSERT_DEBUG(aLen > 0,  PHYSADDR_FAULT());
         
-        TPhysAddr currPhysPageAddr = PageAlign((TLinAddr) aAddr);
+        TPhysAddr currPhysPageAddr = (TPhysAddr)PageAlign((TLinAddr) aAddr);	// NOON: 64-bit
     
         offset+= aLen;
     

@@ -80,8 +80,9 @@ class NanokernelTest(unittest.TestCase):
 
     def test_ninja_file_lists_every_source_and_ninja_accepts_it(self) -> None:
         plan = generate.make_plan(REPO, BOARD, "out/test", generate.DEFINES)
-        tests = [lib.target for lib in plan.libs if lib.path.startswith("symbian/kernelhwsrv/kerneltest/e32test/group/")]
-        self.assertEqual(len(tests), 182)
+        tests = [lib.target for lib in plan.libs if lib.path.startswith("symbian/kernelhwsrv/kerneltest/")
+                 and "/group/" in lib.path]
+        self.assertEqual(len(tests), 263)
         self.assertEqual([lib.target for lib in plan.libs], ["_virt_nk_exe.lib", "_virt_nkern.lib", "_virt_nanokernel.elf",
                                                              "_virt_text.lib", "_virt_selftest.elf", "_virt_crash.elf",
                                                              "_virt_nktest_lib.lib", "_virt_nktest.elf", "_virt_hello.elf",
@@ -90,7 +91,8 @@ class NanokernelTest(unittest.TestCase):
                                                              "_virt_ecust.dll", "_virt_power.dll", "_virt_options.dll",
                                                              "_virt_kerneltest.dll", "exstart.dll",
                                                              "eexe.lib", "edll.lib", "edllstub.lib", "euser.dll",
-                                                             "_virt_hal.dll", "efsrv.dll", "efile.exe", "_virt_ustart.lib",
+                                                             "_virt_hal.dll", "efsrv.dll", "efile.exe", "elocd.ldd",
+                                                             "_virt_medint.pdd", "efat32.fsy", "_virt_ustart.lib",
                                                              "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe",
                                                              "t_files.exe", "_virt_runner.exe", *tests])
         text = generate.ninja_text(plan, TOOLS)
@@ -306,6 +308,11 @@ class SmallTreeTest(unittest.TestCase):
         # Symbian adds a u to the name of the file, unless the .mmp says NOSTRICTDEF
         self.assertEqual((programs["r.dll"]["def"], programs["s.dll"]["def"]), ("eabi/r.def", "eabi/su.def"))
         self.assertNotIn("nostrictdef", programs["r.dll"])
+        # and the version, if the DLL's own name has it
+        self.write("board/s.mmp", "TARGET s.dll\nTARGETTYPE dll\nSOURCE main.cpp\nVERSION 1.2 explicit\nDEFFILE s.def\n")
+        self.write("eabi/s{00010002}u.def", "")
+        programs = json.loads(generate.programs_json(self.root, self.plan()))
+        self.assertEqual(programs["s{00010002}.dll"]["def"], "eabi/s{00010002}u.def")
 
     def test_link_errors(self) -> None:
         self.add_program("STATICLIBRARY y.lib")

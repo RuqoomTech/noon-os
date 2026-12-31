@@ -1,0 +1,105 @@
+// Symbian's own tests of the file server and FAT, on the disk in memory: run.py f32test.
+
+#include "header.iby"
+#include "testsystem.iby"
+
+file=       t_rename.exe            sys\bin\t_rename.exe
+file=       t_vfat.exe              sys\bin\t_vfat.exe
+file=       t_gen.exe               sys\bin\t_gen.exe
+file=       t_gen32.exe             sys\bin\t_gen32.exe
+file=       b_file.exe              sys\bin\b_file.exe
+file=       b_gen.exe               sys\bin\b_gen.exe    // waits for task 4.18
+file=       b_mtst.exe              sys\bin\b_mtst.exe
+file=       b_open.exe              sys\bin\b_open.exe
+file=       b_osfil.exe             sys\bin\b_osfil.exe
+file=       b_rand.exe              sys\bin\b_rand.exe
+file=       b_rep.exe               sys\bin\b_rep.exe
+file=       t_chkuid.exe            sys\bin\t_chkuid.exe
+file=       t_dirs.exe              sys\bin\t_dirs.exe
+file=       t_file.exe              sys\bin\t_file.exe    // waits for task 4.18
+file=       t_fman.exe              sys\bin\t_fman.exe
+file=       t_fnames.exe            sys\bin\t_fnames.exe
+file=       t_format.exe            sys\bin\t_format.exe
+data=       t_dctcb.exe             sys\bin\t_dctcb.exe
+data=       t_dctcballfiles.exe     sys\bin\t_dctcballfiles.exe
+file=       t_dctcbdiskadmin.exe    sys\bin\t_dctcbdiskadmin.exe
+data=       t_dcdiskadminallfiles.exe sys\bin\t_dcdiskadminallfiles.exe
+data=       t_dcallfiles.exe        sys\bin\t_dcallfiles.exe
+data=       t_dcallcaps.exe         sys\bin\t_dcallcaps.exe
+data=       t_dcdiskadmin.exe       sys\bin\t_dcdiskadmin.exe
+data=       t_dcnone.exe            sys\bin\t_dcnone.exe
+file=       t_fsrv.exe              sys\bin\t_fsrv.exe
+file=       t_gdir.exe              sys\bin\t_gdir.exe
+file=       t_locate.exe            sys\bin\t_locate.exe
+file=       t_lock.exe              sys\bin\t_lock.exe
+file=       t_misc.exe              sys\bin\t_misc.exe    // waits for task 4.18
+file=       t_nmbs.exe              sys\bin\t_nmbs.exe
+file=       t_notify.exe            sys\bin\t_notify.exe
+file=       t_dspace.exe            sys\bin\t_dspace.exe
+file=       t_open.exe              sys\bin\t_open.exe
+file=       t_parse.exe             sys\bin\t_parse.exe
+file=       t_rand.exe              sys\bin\t_rand.exe
+file=       t_rdsect.exe            sys\bin\t_rdsect.exe
+file=       t_resize.exe            sys\bin\t_resize.exe
+file=       t_rcount.exe            sys\bin\t_rcount.exe
+file=       t_scan.exe              sys\bin\t_scan.exe
+file=       t_sess.exe              sys\bin\t_sess.exe
+file=       t_fsy2k.exe             sys\bin\t_fsy2k.exe
+file=       t_appins.exe            sys\bin\t_appins.exe
+file=       t_proc.exe              sys\bin\t_proc.exe
+file=       t_oom.exe               sys\bin\t_oom.exe
+file=       t_clobbr.exe            sys\bin\t_clobbr.exe
+file=       t_cfssimple.exe         sys\bin\t_cfssimple.exe
+file=       t_cfstest.exe           sys\bin\t_cfstest.exe
+file=       t_falsespace.exe        sys\bin\t_falsespace.exe
+file=       t_filematch.exe         sys\bin\t_filematch.exe
+file=       t_pwstr.exe             sys\bin\t_pwstr.exe
+file=       t_fsys.exe              sys\bin\t_fsys.exe
+file=       t_blockmap.exe          sys\bin\t_blockmap.exe
+file=       t_fsched.exe            sys\bin\t_fsched.exe
+file=       t_rcache.exe            sys\bin\t_rcache.exe
+file=       t_wcache.exe            sys\bin\t_wcache.exe
+file=       t_loader_delete.exe     sys\bin\t_loader_delete.exe
+file=       t_clamp.exe             sys\bin\t_clamp.exe
+file=       t_notifydismount.exe    sys\bin\t_notifydismount.exe
+file=       t_localtime.exe         sys\bin\t_localtime.exe
+file=       t_findcapall.exe        sys\bin\t_findcapall.exe
+file=       t_findcapnone.exe       sys\bin\t_findcapnone.exe
+file=       t_denyclamp.exe         sys\bin\t_denyclamp.exe
+
+// Used by them
+data=       clean_prepdc.exe        sys\bin\clean_prepdc.exe    // helper
+file=       cfafsdly.fsy            sys\bin\cfafsdly.fsy
+file=       t_tfsys.fsy             sys\bin\t_tfsys.fsy
+file=       t_tfsys2.fsy            sys\bin\t_tfsys2.fsy
+file=       t_tfsys3.fsy            sys\bin\t_tfsys3.fsy
+file=       t_tfsys_notify.fsy      sys\bin\t_tfsys_notify.fsy
+file=       t_logext.fxt            sys\bin\t_logext.fxt
+file=       t_ext1.exe              sys\bin\t_ext1.exe
+file=       fattest.fxt             sys\bin\fattest.fxt
+file=       t_bitext.fxt            sys\bin\t_bitext.fxt
+file=       t_emptyext.fxt          sys\bin\t_emptyext.fxt
+file=       t_corruptlog.exe        sys\bin\t_corruptlog.exe
+data=       tld_helper.exe          sys\bin\tld_helper.exe    // helper
+
+// The files they read, as in Symbian's kerneltest/f32test/group/romstuff.mke
+data=       symbian/kernelhwsrv/kerneltest/f32test/server/t_file.cpp  Test\T_file.cpp
+data=       symbian/kernelhwsrv/kerneltest/f32test/server/t_fsrv.cpp  Test\T_FSRV.cpp
+data=       symbian/kernelhwsrv/kerneltest/f32test/server/t_rdsect.txt  Test\T_RDSECT.txt
+data=       symbian/kernelhwsrv/kerneltest/f32test/server/preload.lst  System\Data\preload.lst
+data=       symbian/kernelhwsrv/kerneltest/f32test/server/corruptTest/CorruptFileNames.lst  System\Data\CorruptFileNames.lst
+data=       symbian/kernelhwsrv/kerneltest/f32test/server/corruptTest/BadFile1.txt  System\Data\BadFile1.txt
+data=       symbian/kernelhwsrv/kerneltest/f32test/server/corruptTest/BadFile2.txt  System\Data\BadFile2.txt
+data=       symbian/kernelhwsrv/kerneltest/f32test/server/t_findcaptestfile.txt  sys\bin\t_findcaptestfile.txt
+data=       symbian/kernelhwsrv/kerneltest/e32test/buffer/UnicodeData.txt  Test\UnicodeData.txt
+file=       setcap.exe              sys\bin\setcap.exe    // helper
+
+// One program under several names. Its .mmp puts the "b" ones in \system, which Symbian's ROM tool
+// changed to \sys\bin when only that folder may hold programs, as here.
+data=       t_sysbin.exe            sys\bin\t_sysbin.exe
+data=       t_sysbin.exe            sys\bin\t_sysbina.exe    // helper
+data=       t_sysbin.exe            sys\bin\t_sysbinb.exe    // helper
+data=       t_sysbin.exe            sys\bin\t_sysbin_ram.exe    // helper
+data=       t_sysbin_dll.dll        sys\bin\t_sysbin_dlla.dll
+data=       t_sysbin_dll.dll        sys\bin\t_sysbin_dllb.dll
+data=       t_sysbin_dll.dll        sys\bin\t_sysbin_dll_ram.dll

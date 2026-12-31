@@ -2,6 +2,32 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2026-12-31 — Tasks 4.9 and 4.10, a disk in memory with the FAT file system.
+  - `elocd.ldd`, `medint.pdd` and `efat32.fsy` are built from Symbian's own files. The disk is local
+    drive 1; local drive 0 is kept for QEMU's virtual disk (4.11). Our runner makes it drive C:,
+    formats it, and tells the loader that the start-up is complete, as Symbian's `estart` does.
+  - `run.py f32test` is new, with a ROM of its own: 63 of Symbian's tests of the file server, FAT and
+    file notes. `b_gen`, `t_file` and `t_misc` read `eshell.exe` and wait for 4.18.
+  - The tests of `e32test` that waited for drive C: pass: `t_sserver`, `t_polsvr`, `t_sprocess`,
+    `t_sthread`, `t_capsup`, `t_env`, `t_loadfail`, `t_xxver2`, `t_sobject`. `t_suser` is new.
+  - Found, in Symbian's code: `TSecurityInfo` gave a program's identity as a reference to a value
+    that was already gone, so Clang made it 0 (`e32cmn.inl`).
+  - Found, in the port: the storage driver kept the address of a kernel buffer in 32 bits.
+  - Found, in our tools: `uid 0` in an `.mmp` file means the default; a DLL's list of exports has the
+    version of its name (`s{00010002}u.def`).
+  - Changed in Symbian's tests: `t_xxver2` and `t_sysbin` clear "read-only" on a file copied from the
+    ROM, as they did on Windows; `t_dcallcaps` and `t_suser` accept "path not found" where they
+    accepted "not found", because the disk and the ROM have no such folder; `t_proc` uses its drive
+    letter as on ARM.
+  - Changed in ours: the build tool's test lists `elocd`, `medint` and `efat32`, and counts 263 test
+    programs in place of 182, now with those of `f32test`; the 64-bit audit has three reviewed places
+    more, in `locmedia.h`. Two kinds of warnings are accepted in `sfat32`.
+  - Check: `e32test` 98 of 98, `e32ram` 100 of 100, `f32test` 63 of 63, in release and debug; the
+    kernel's own tests as before.
+  - Not covered: `t_dlocl` and `t_shal` want the console (4.15); `t_locchange` wants a DLL with another
+    language; `t_dircache` wants demand paging; tests of removable and several drives.
+  - Next: task 4.11, QEMU's virtual disk.
+
 - 2026-12-31 — Tasks 4.6, 4.7 and 4.8, programs from a file (ADR 0038).
   - `elf2e32.py` writes program files in Symbian's format with 64-bit addresses. What it shares with
     `rombuild.py` is in `programs.py`.

@@ -92,7 +92,7 @@ IMPORT_C TUint32 DebugRegister();
 
 //-----------------------------------------------------------------------------
 
-typedef TUint32 TLinAddr;
+typedef T_UintPtr TLinAddr;	// NOON: was TUint32
 typedef TUint32 TFat32Entry;
 typedef TUint16 TFat16Entry;
 

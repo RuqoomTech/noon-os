@@ -291,7 +291,7 @@ LOCAL_C void Test4()
 	TheFs.Parse(_L("\\F32-TST\\SCANTEST\\MAT??.EXT"),dirName); // is MATCHT~1.EXT !!!
 	scanner->SetScanDataL(dirName.FullName(),KEntryAttNormal,ESortByName);
 	scanner->NextL(entryList);
-	test((TInt)entryList);
+	test(entryList!=NULL);	// NOON: was (TInt)
 	test(entryList->Count()==1);
 	test((*entryList)[0].iName.MatchF(_L("MATCH.EXT"))!=KErrNotFound);
 	test(scanner->AbbreviatedPath()==_L("\\"));
@@ -311,7 +311,7 @@ LOCAL_C void Test4()
 	TheFs.Parse(_L("\\F32-TST\\SCANTEST\\*.EXTENSION"),dirName);
 	scanner->SetScanDataL(dirName.FullName(),KEntryAttNormal,ESortByName);
 	scanner->NextL(entryList);
-	test((TInt)entryList);
+	test(entryList!=NULL);	// NOON: was (TInt)
 	test(entryList->Count()==1);
 	test((*entryList)[0].iName.MatchF(_L("MATCHTEST.EXTENSION"))!=KErrNotFound);
 	test(scanner->AbbreviatedPath()==_L("\\"));
@@ -320,7 +320,7 @@ LOCAL_C void Test4()
 	do {
 		delete entryList;
 		scanner->NextL(entryList);
-		test((TInt)entryList);
+		test(entryList!=NULL);	// NOON: was (TInt)
 		} while (entryList->Count()==0);
 	test(entryList->Count()==2);
 	test((*entryList)[0].iName.MatchF(_L("ANOTHERTEST.EXTENSION"))!=KErrNotFound);
@@ -331,7 +331,7 @@ LOCAL_C void Test4()
 	do {
 		delete entryList;
 		scanner->NextL(entryList);
-		test((TInt)entryList);
+		test(entryList!=NULL);	// NOON: was (TInt)
 		} while (entryList->Count()==0);
 	test(entryList->Count()==1);
 	test((*entryList)[0].iName.MatchF(_L("MATCHTEST.EXTENSION"))!=KErrNotFound);
@@ -356,7 +356,7 @@ LOCAL_C void Test4()
 		scanner->NextL(entryList);
 		if (entryList->Count()!=0)
 			break;
-		test((TInt)entryList);
+		test(entryList!=NULL);	// NOON: was (TInt)
 		delete entryList;
 		}
 	test(entryList->Count()==1);

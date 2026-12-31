@@ -108,6 +108,8 @@ section.
 | `euser/`: `us_decode`, `us_exec`, `us_func`, `us_htab`, `us_ksvr`, `us_regn`, `cbase/ub_act`, `ub_array`, `ub_circ`, `ub_cln`, `ub_cons`, `ub_obj`, `epoc/up_utl`, `maths/um_dtor` and `unicode/collate.cpp` | 3.35, 3.36 | Whole addresses; distances are cut to 32 bits on purpose |
 | `euser/us_test.cpp`, `include/e32test.h` | 3.35, 3.41, 4.3 | Whole addresses; `RTest` prints to the debug port without a console, looks for it once, and goes on without a loader |
 | `include/e32ldr_private.h` | 4.6 | `KAdrpRelocType`, a new kind of relocation (ADR 0038) |
+| `drivers/locmedia/locmedia.cpp`, `drivers/locmedia/dmasupport.cpp`, `include/drivers/locmedia.h` | 4.9 | Buffer addresses are whole; `BaseRead` and `BaseWrite` take a `TLinAddr` |
+| `include/e32cmn.h`, `include/e32cmn.inl` | 4.10 | `Min` and `Max` of two `TUint`s; an identity is no longer a reference to a value that is gone |
 | `kernel/scodeseg.cpp` | 4.7 | The compiler may not take an address with a mark in its lowest bit for an aligned one |
 | `kernel/scodeseg.cpp` | 4.3 | The search by address uses an aligned stand-in object, because the compiler removes a check for an odd address |
 | `memmodel/epoc/flexible/mprocess.cpp`, `mkernel.cpp` | 4.4 | Reading a descriptor of 16 bytes; stacks are doubled (ADR 0039) |
@@ -148,6 +150,7 @@ section.
 | `sfile/`: `sf_cache`, `sf_cache_man`, `sf_dat`, `sf_debug`, `sf_ext`, `sf_inflate`, `sf_ldr`, `sf_memory_man`, `sf_notifier` and `sf_ses.cpp`, `sf_cache.h`; `sfsrv/cl_ftext.cpp`; `inc/`: `f32file.h`, `f32fsys.h` and `.inl` | 4.2 | Whole addresses |
 | `inc/f32image.h`, `sfile/sf_image.h`, `sfile/sf_lepoc.cpp` | 4.2 | The format of a program file on AArch64: 64-bit addresses in the header, the export directory, the imports and the relocations |
 | `inc/f32image.h`, `sfile/sf_lepoc.cpp` | 4.6, 4.7 | The new kind of relocation; the common ABI is accepted (ADR 0038) |
+| `fs_utils/bit_vector.h`, `sfat32/`: `common_constants.h`, `inc/sl_std.h`, `fat_table32.cpp`, `ram_fat_table32.cpp`, `sl_fatcache.cpp`, `sl_mnt.cpp` | 4.10 | Whole addresses; `operator new` takes `T_Size` |
 | `sfile/sf_utl.cpp`, `sfsrv/cl_notification.cpp` | 4.2 | No reading of more bytes at once than the address allows (ADR 0024) |
 | `srom/sr_rom.cpp`, `sfile/sf_lepoc.cpp` | 4.3 | Entries of a ROM folder end at a multiple of 8 (ADR 0033) |
 
@@ -161,6 +164,8 @@ section.
 | `bench/`: `t_svr`, `t_svr2`, `t_svr5`; `buffer/t_match`, `dll/t_staticdata`; `misc/`: `d_ipccpy`, `t_cputime`, `t_destruct_slave`; `mmu/d_gobble`; `secure/`: `d_sldd`, `t_ipcsafety`, `t_smessage`, `t_sobject`, `t_sserver`, `t_sthread`; `system/`: `d_kucopy`, `t_kucopy` | 4.4 | Whole addresses |
 | `misc/t_ipccpy.cpp`, `bench/t_svr.cpp`, `random/t_securerng.cpp`, `stack/t_stacksize.cpp` | 4.4 | Sizes on 64-bit: descriptors, a small heap, doubled stacks |
 | `dll/`: `d_export`, `d_import`, `d_ldrtst` (`.cpp` and `.h`); `mmu/t_wsd_dl3.cpp`, `t_wsd_tst.cpp` | 4.8 | Whole addresses |
+| `dll/t_xxver2.cpp`, `misc/testexclusions.h`, `secure/t_suser.cpp` | 4.10 | Versions on AArch64; a copy from the ROM is read-only; whole addresses |
+| `../f32test/`: `ext/t_testext.cpp`, `manager/t_proc.cpp`, `server/`: `t_blockmap`, `t_corruptlog`, `t_dcallcaps`, `t_file`, `t_fman`, `t_scan`, `t_sysbin` | 4.10 | Whole addresses; what an empty disk and a read-only ROM answer |
 | `heap/t_heap.cpp`, `t_heapstress.cpp` | 3.41 | A heap starts at a multiple of 16; a tenth of the time |
 | `group/t_messge.mmp` | 3.41 | Local variables start at zero: the test compares some that nothing has set |
 

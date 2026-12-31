@@ -4137,10 +4137,10 @@ void TestStackUsage(TInt aLevel, TThreadStackInfo& aStack)
 	char* start = NULL;
 	char* end = NULL;
 	TInt available = 0;
-	TInt stacksize = aStack.iBase - aStack.iLimit;
+	TInt stacksize = (TInt)(aStack.iBase - aStack.iLimit);	// NOON: 64-bit
 	start = (char*)aStack.iLimit;
 	end = (char*)&stacksize;
-	available = (TInt)end - (TInt)start;
+	available = (TInt)(end - start);
 #ifdef __X86__
 	if(available > 6 * 1024) // X86 uses about twice as much stack as ARM in debug mode, so double the number.
 #else

@@ -6992,7 +6992,7 @@ inline TSecureId::operator TUid() const
 inline const TSecureId* SSecureId::operator&() const
 	{ return (const TSecureId*)this; }
 inline SSecureId::operator const TSecureId&() const
-	{ /* coverity[return_local_addr] */ return (const TSecureId&)iId; }
+	{ return *(const TSecureId*)this; }	// NOON: the cast of iId made a temporary, and a reference to that
 inline SSecureId::operator TUint32() const
 	{ return iId; }
 inline SSecureId::operator TUid() const
@@ -7032,7 +7032,7 @@ inline TVendorId::operator TUid() const
 inline const TVendorId* SVendorId::operator&() const
 	{ return (const TVendorId*)this; }
 inline SVendorId::operator const TVendorId&() const
-	{ /* coverity[return_local_addr] */ return (const TVendorId&)iId; }
+	{ return *(const TVendorId*)this; }	// NOON: the cast of iId made a temporary, and a reference to that
 inline SVendorId::operator TUint32() const
 	{ return iId; }
 inline SVendorId::operator TUid() const

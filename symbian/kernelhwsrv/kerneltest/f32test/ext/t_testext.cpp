@@ -56,19 +56,19 @@ TInt CTestProxyDrive::ControlIO(const RMessagePtr2& aMessage,TInt aCommand,TAny*
     switch(aCommand+EExtCustom)
         {
         case ESetEvent:
-            r = SetEvent((TInt)aParam1, (TInt)aParam2);
+            r = SetEvent((TInt)(T_IntPtr)aParam1, (TInt)(T_IntPtr)aParam2);	// NOON: widened
             break;
         
         case EMark:
             //-- mark given sector as bad
             __PRINT1(_L("CTestProxyDrive: marking sector:%d as bad"), (TInt)aParam1);
-            r = Mark((TInt)aParam1);
+            r = Mark((TInt)(T_IntPtr)aParam1);	// NOON: widened
             break;
         
         case EUnmark:
             //-- mark given sector as good
             __PRINT1(_L("CTestProxyDrive: Unmarking sector:%d"), (TInt)aParam1);
-            r = Unmark((TInt)aParam1);
+            r = Unmark((TInt)(T_IntPtr)aParam1);	// NOON: widened
             break;
         
         case EUnmarkAll:
@@ -76,7 +76,7 @@ TInt CTestProxyDrive::ControlIO(const RMessagePtr2& aMessage,TInt aCommand,TAny*
             break;
         
         case EIsMarked:
-            if (IsMarked((TInt)aParam1))
+            if (IsMarked((TInt)(T_IntPtr)aParam1))	// NOON: widened
                 r = aMessage.Write(3, TPckgBuf<TBool>(ETrue));
             else
                 r = aMessage.Write(3, TPckgBuf<TBool>(EFalse));

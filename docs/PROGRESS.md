@@ -11,10 +11,12 @@ All code is under `symbian/`, and originals are updated in place
 ([ADR 0027](decisions/0027-one-source-tree.md)).
 **The full kernel runs a normal Symbian program in QEMU**: `run.py kernel`. Symbian's own tests of
 the user library pass: `run.py e32test`.
-Symbian's file server starts, and its loader runs those tests, 88 of them, from the ROM or from
+Symbian's file server starts, and its loader runs those tests, 98 of them, from the ROM or from
 program files (`run.py e32ram`).
+Drive C: is a FAT disk in memory; 63 of Symbian's tests of the file server pass on it
+(`run.py f32test`).
 A leave is a C++ exception, as in Symbian on ARM.
-Next: task 4.9, a disk in memory, and then straight on.
+Next: task 4.11, QEMU's virtual disk, and then straight on.
 
 ## Phase 4 tasks
 
@@ -28,7 +30,9 @@ Next: task 4.9, a disk in memory, and then straight on.
 | 4.5b | Leaves as C++ exceptions | Done | [ADR 0040](decisions/0040-leaves-as-exceptions.md); `run.py e32test t_leave` |
 | 4.6 | E32Image64 | Done | [ADR 0038](decisions/0038-e32image64.md); `elf2e32.py` |
 | 4.7 | Programs from a file | Done | `run.py e32ram`: 89 tests |
-| 4.8 | The loader's tests | Done | Static data, versions, cycles; three tests wait for a drive C: (4.10) |
+| 4.8 | The loader's tests | Done | Static data, versions, cycles |
+| 4.9 | Drivers for storage | Done | `elocd.ldd` and `medint.pdd`, a disk in memory; it is drive C: |
+| 4.10 | The FAT file system | Done | `efat32.fsy`; `run.py f32test`: 63 tests |
 
 ## Phase 3 gate review
 

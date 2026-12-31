@@ -1613,7 +1613,7 @@ static void testIsRomAddress()
 	r=f.Seek(ESeekAddress, anAddress);
 	test_KErrNone(r);
 #if !defined(__WINS__)
-	test(RFs::IsRomAddress((TAny *)anAddress)); // Always returns EFalse if WINS
+	test(RFs::IsRomAddress((TAny *)(T_IntPtr)anAddress)); // Always returns EFalse if WINS (NOON: a whole address)
 #endif
 	test(RFs::IsRomAddress(NULL)==FALSE);
 	f.Close();

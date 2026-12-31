@@ -2,11 +2,6 @@
 # left out: the pointer warnings are errors everywhere else. Remove a line when its file is
 # fixed. Format: https://clang.llvm.org/docs/WarningSuppressionMappings.html
 
-# Symbian's own bug, in 32-bit builds too: SSecureId and SVendorId return a reference to a
-# temporary object. Phase 3.
-[return-stack-address]
-src:*e32cmn.inl
-
 # Symbian's string classes define how they are assigned but not how they are copied, which
 # newer C++ discourages. Only our own files (-Wextra) see this warning.
 [deprecated-copy-with-user-provided-copy]
@@ -54,6 +49,8 @@ src:*mptalloc.cpp
 src:*mslaballoc.h
 [tautological-constant-out-of-range-compare]
 src:*mpager.h
+[parentheses]
+src:*f32test/server/t_fsrv.cpp
 [logical-op-parentheses]
 src:*ramalloc.cpp
 src:*/fileserver/*
@@ -96,3 +93,10 @@ src:*/fileserver/*
 src:*/fileserver/sfsrv/cl_notification.cpp
 [dynamic-class-memaccess]
 src:*/fileserver/sfile/sf_notify.cpp
+
+# */sfat32/*, read in task 4.10: each file table has its own InitialiseL, and flags of one bit are
+# -1 when they are true. Nothing compares them with ETrue.
+[overloaded-virtual]
+src:*/fileserver/sfat32*
+[single-bit-bitfield-constant-conversion]
+src:*/fileserver/sfat32*

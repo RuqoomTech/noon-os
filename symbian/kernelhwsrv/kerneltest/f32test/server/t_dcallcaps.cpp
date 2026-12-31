@@ -833,15 +833,15 @@ GLDEF_C void CallTestsL(/*TChar aDriveLetter*/)
 	delDir=KResourcePath;
 	delDir[0]=(TText)gDriveToTest;
 	r=fMan->RmDir(delDir);
-	test_Value(r, r == KErrNone || r == KErrNotFound);
+	test_Value(r, r == KErrNone || r == KErrNotFound || r == KErrPathNotFound);	// NOON: KErrPathNotFound, on an empty disk
 	delDir=KSystemPath;
 	delDir[0]=(TText)gDriveToTest;
 	r=fMan->RmDir(delDir);
-	test_Value(r, r == KErrNone || r == KErrNotFound);
+	test_Value(r, r == KErrNone || r == KErrNotFound || r == KErrPathNotFound);	// NOON: KErrPathNotFound, on an empty disk
 	delDir=KPrivatePath;
 	delDir[0]=(TText)gDriveToTest;
 	r=fMan->RmDir(delDir);
-	test_Value(r, r == KErrNone || r == KErrNotFound);
+	test_Value(r, r == KErrNone || r == KErrNotFound || r == KErrPathNotFound);	// NOON: KErrPathNotFound, on an empty disk
 	delete fMan;
 
 	//check double mode ie that Defpath still works	

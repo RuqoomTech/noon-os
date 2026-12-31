@@ -28,6 +28,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -45,12 +46,14 @@ REPO = Path(__file__).resolve().parents[3]
 KERNEL = "symbian/kernelhwsrv/kernel/eka"  # its bld.inf exports the kernel's headers
 # Other folders whose files a board's bld.inf may name.
 MORE_FOLDERS = ("symbian/kernelhwsrv/halservices/hal", "symbian/kernelhwsrv/userlibandfileserver",
-                "symbian/kernelhwsrv/kerneltest/e32test")
+                "symbian/kernelhwsrv/kerneltest/e32test", "symbian/kernelhwsrv/kerneltest/e32utils/group",
+                "symbian/kernelhwsrv/kerneltest/e32utils/setcap", "symbian/kernelhwsrv/kerneltest/f32test")
 # The bld.inf files in them whose headers are exported too.
 MORE_EXPORTS = ("symbian/kernelhwsrv/halservices/hal/bld.inf",
                 "symbian/kernelhwsrv/userlibandfileserver/domainmgr/group/bld.inf",
                 "symbian/kernelhwsrv/userlibandfileserver/fileserver/group/bld.inf",
-                "symbian/kernelhwsrv/userlibandfileserver/fileserver/sfat32/bld.inf")
+                "symbian/kernelhwsrv/userlibandfileserver/fileserver/sfat32/bld.inf",
+                "symbian/kernelhwsrv/kerneltest/f32test/group/bld.inf")
 
 # What the .mmp files test. AARCH64 is ours, as MARM and X86 were for ARM and x86. EPOC32 means a
 # real device, not the emulator.
@@ -262,12 +265,14 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
 def def_file(root: Path, mmp: symbuild.ExactMmp) -> str:
     """The file that numbers a DLL's functions, or "" if it has none. For the compilers with
     the common ABI, Symbian adds a u to the name, unless the .mmp says NOSTRICTDEF, and puts
-    EABI in the place of ~."""
+    EABI in the place of ~. A DLL whose name has its version has it in this name too."""
     values = mmp.image.get("DEFFILE") or [f"{PurePosixPath(mmp.target).stem}.def"]
     path = PurePosixPath(values[0].replace("\\", "/"))
     folder = "../eabi" if str(path.parent) == "." else str(path.parent).replace("~", "eabi")
+    version = re.search(r"\{\w+}(?=\.\w+$)", mmp.target)
+    stem = path.stem if version is None or version[0] in path.stem else path.stem + version[0]
     for letter in ("", "u") if "NOSTRICTDEF" in mmp.image else ("u",):
-        found = symbuild.join(str(PurePosixPath(mmp.path).parent), f"{folder}/{path.stem}{letter}{path.suffix}")
+        found = symbuild.join(str(PurePosixPath(mmp.path).parent), f"{folder}/{stem}{letter}{path.suffix}")
         if (root / found).is_file():
             return found
     return ""

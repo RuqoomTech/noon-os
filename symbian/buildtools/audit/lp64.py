@@ -101,6 +101,7 @@ SILENT = {  # name -> (what it means, clang-query matcher that binds the name)
 # (kind, file) -> how many. The other kinds have too many harmless places to list.
 CHECKED = ("half-mask", "half-view", "unsigned-offset", "four-byte-size")
 REVIEWED: dict[tuple[str, str], int] = {
+    ("half-view", "include/drivers/locmedia.h"): 3,  # small numbers, written and read in the same half
     ("four-byte-size", "euser/us_exec.cpp"): 1,  # four characters of two bytes each
     ("four-byte-size", "kernel/sha256.cpp"): 1,  # 32-bit words
     ("four-byte-size", "kernel/srandombuff.cpp"): 2,  # 32-bit words

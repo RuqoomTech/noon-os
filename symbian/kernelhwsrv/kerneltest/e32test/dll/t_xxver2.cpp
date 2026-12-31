@@ -570,7 +570,7 @@ void TestExeInfo(TInt aN)
 		test.Printf(_L("VID  %08x\n"), (TUint32)info.iSecurityInfo.iVendorId);
 		test.Printf(_L("CAP0 %08x\n"), ((SSecurityInfo&)info.iSecurityInfo).iCaps[0]);
 		test.Printf(_L("CAP1 %08x\n"), ((SSecurityInfo&)info.iSecurityInfo).iCaps[1]);
-	#if defined(__EABI__) && !defined(__X86__)
+	#if (defined(__EABI__) || defined(__AARCH64__)) && !defined(__X86__)	// NOON: __AARCH64__
 		test(info.iModuleVersion == 0x000a0000);
 	#else
 		test(info.iModuleVersion == 0x00010000);
@@ -628,6 +628,7 @@ void TestCompression(void)
 	r = gFileMan->Copy(src, fn2);
 	test.Printf(_L("%S->%S (%d)\n"), &src, &fn2, r);
 	test(r == KErrNone);
+	test(gFs.SetAtt(fn2, 0, KEntryAttReadOnly) == KErrNone);	// NOON: a copy from the ROM is read-only, and we write to it below
 	
 	
 	// Check RLibrary::GetInfoFromHeader  on a correct executable

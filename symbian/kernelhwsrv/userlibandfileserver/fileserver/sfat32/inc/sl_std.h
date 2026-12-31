@@ -116,8 +116,8 @@ protected:
     //-- outlawed
     TDriveInterface(const TDriveInterface&);
     TDriveInterface& operator=(const TDriveInterface&);
-    void* operator new(TUint); //-- disable creating objets of this class on the heap.
-    void* operator new(TUint, void*);
+    void* operator new(T_Size); //-- disable creating objets of this class on the heap. (NOON: was TUint)
+    void* operator new(T_Size, void*);
 
     TBool Init(CFatMountCB* aMount);
     void Close(); 

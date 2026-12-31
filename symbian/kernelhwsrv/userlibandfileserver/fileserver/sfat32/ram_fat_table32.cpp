@@ -315,7 +315,7 @@ TUint8* CRamFatTable::MemCopyFillZ(TAny* aTrg, TAny* aSrc,TInt aLength)
         }
         else
         {//-- target and source areas overlap, try not to corrupt the target area
-         zFillLen = pSrc-pTrg;
+         zFillLen = (TInt)(pSrc-pTrg);	// NOON: 64-bit
          pZFill = pTrg+aLength;
         }
     }
@@ -328,7 +328,7 @@ TUint8* CRamFatTable::MemCopyFillZ(TAny* aTrg, TAny* aSrc,TInt aLength)
         }
         else
         {//-- target and source areas overlap, try not to corrupt the target area
-         zFillLen = pSrc+aLength-pTrg;
+         zFillLen = (TInt)(pSrc+aLength-pTrg);	// NOON: 64-bit
          pZFill = pSrc;
         }
     }
@@ -528,7 +528,7 @@ void CRamFatTable::FreeClusterListL(TUint32 aCluster)
         ASSERT(srcEnd >= srcStart);
         if(srcEnd-srcStart > 0)
             { 
-            MemCopyFillZ(iRamDiskBase+trg,iRamDiskBase+srcStart,srcEnd-srcStart);
+            MemCopyFillZ(iRamDiskBase+trg,iRamDiskBase+srcStart,(TInt)(srcEnd-srcStart));	// NOON: 64-bit
             }
         else
             {//-- we are freeing the cluster chain at the end of the RAM drive; Nothing to copy to the drive space that has become free,
@@ -539,7 +539,7 @@ void CRamFatTable::FreeClusterListL(TUint32 aCluster)
 
             totalFreed+=num;
             startCluster=endCluster;
-            UpdateIndirectionTable(srcStart>>clusterShift,srcEnd>>clusterShift,totalFreed);
+            UpdateIndirectionTable((TUint32)(srcStart>>clusterShift),(TUint32)(srcEnd>>clusterShift),totalFreed);	// NOON: 64-bit
             }
         }
     else
@@ -580,7 +580,7 @@ void CRamFatTable::FreeClusterListL(TUint32 aCluster)
         ASSERT(srcEnd >= srcStart);
         if(srcEnd-srcStart > 0)
             { 
-            MemCopyFillZ(iRamDiskBase+trg,iRamDiskBase+srcStart,srcEnd-srcStart);
+            MemCopyFillZ(iRamDiskBase+trg,iRamDiskBase+srcStart,(TInt)(srcEnd-srcStart));	// NOON: 64-bit
             }    
         else
             {//-- we are freeing the cluster chain at the end of the RAMdrive; Nothing to copy to the drive space that has become free,
@@ -590,7 +590,7 @@ void CRamFatTable::FreeClusterListL(TUint32 aCluster)
         
             totalFreed+=num;
             startCluster=endCluster;
-            UpdateIndirectionTable(srcStart>>clusterShift,srcEnd>>clusterShift,totalFreed);
+            UpdateIndirectionTable((TUint32)(srcStart>>clusterShift),(TUint32)(srcEnd>>clusterShift),totalFreed);	// NOON: 64-bit
             }
         }
     TInt bytesFreed=totalFreed<<clusterShift;
@@ -598,7 +598,7 @@ void CRamFatTable::FreeClusterListL(TUint32 aCluster)
 //  First free the cluster list
     CFatTable::FreeClusterListL(aCluster);
 //  Now reduce the size of the RAM drive
-    iOwner->ReduceSizeL(srcEnd-bytesFreed,bytesFreed);
+    iOwner->ReduceSizeL((TInt)(srcEnd-bytesFreed),bytesFreed);	// NOON: 64-bit
     }
 
 /**

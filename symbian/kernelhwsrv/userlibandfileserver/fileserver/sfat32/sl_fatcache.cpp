@@ -336,7 +336,7 @@ void CFat16FixedCache::InitialiseL(CFatMountCB* aOwner, TUint32 aFatSize, TUint3
     ASSERT(FatType() == EFat16);
 
     //-- See FAT specs, and round up the limit to the FAT sector boundary
-    const TUint32 KMaxFat16Size = ((65524*sizeof(TFat16Entry)+FAT_SectorSz()-1) >> FAT_SectorSzLog2()) << FAT_SectorSzLog2(); 
+    const TUint32 KMaxFat16Size = (TUint32)(((65524*sizeof(TFat16Entry)+FAT_SectorSz()-1) >> FAT_SectorSzLog2()) << FAT_SectorSzLog2());	// NOON: 64-bit
     const TUint32 KMinFat16Size = 4086*sizeof(TFat16Entry);  //-- See FAT specs
     
     bParamsValid = aFatSize >= KMinFat16Size && aFatSize <= KMaxFat16Size;

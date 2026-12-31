@@ -668,12 +668,12 @@ TInt DLocalDrive::Request(TInt aFunction, TAny* a1, TAny* a2)
 			break;
 			}
 		case RLocalDrive::EControlEnlarge:
-			if ((TInt)a1<0)
+			if ((TInt)(T_IntPtr)a1<0)	// NOON: widened
 				{
 				r=KErrArgument;
 				break;
 				}
-			m.Length()=(TInt)a1;
+			m.Length()=(TInt)(T_IntPtr)a1;	// NOON: widened
 			m.Id()=EEnlarge;
 			OstTraceDef1(OST_TRACE_CATEGORY_RND, TRACE_REQUEST, DLOCALDRIVE_REQUEST_ENLARGE, "EEnlarge; TLocDrvRequest Object=0x%x", (TUint) &m);
 			r=iDrive->Request(m);
@@ -681,13 +681,13 @@ TInt DLocalDrive::Request(TInt aFunction, TAny* a1, TAny* a2)
 			break;
 		case RLocalDrive::EControlReduce:
 			{
-			if ((TInt)a1<0 || (TInt)a2<0)
+			if ((TInt)(T_IntPtr)a1<0 || (TInt)(T_IntPtr)a2<0)	// NOON: widened
 				{
 				r=KErrArgument;
 				break;
 				}
-			m.Pos()=(TInt)a1;
-			m.Length()=(TInt)a2;
+			m.Pos()=(TInt)(T_IntPtr)a1;	// NOON: widened
+			m.Length()=(TInt)(T_IntPtr)a2;	// NOON: widened
 			m.Id()=EReduce;
 	        OstTraceDef1(OST_TRACE_CATEGORY_RND, TRACE_REQUEST, DLOCALDRIVE_REQUEST_REDUCE, "EReduce; TLocDrvRequest Object=0x%x", (TUint) &m);
 			r=iDrive->Request(m);
@@ -695,7 +695,7 @@ TInt DLocalDrive::Request(TInt aFunction, TAny* a1, TAny* a2)
 			break;
 			}
 		case RLocalDrive::EControlForceMediaChange:
-			m.Pos()=(TInt)a1;
+			m.Pos()=(TInt)(T_IntPtr)a1;	// NOON: widened
 			m.Id()=EForceMediaChange;
 	        OstTraceDef1(OST_TRACE_CATEGORY_RND, TRACE_REQUEST, DLOCALDRIVE_REQUEST_FORCEMEDIACHANGE, "EForceMediaChange; TLocDrvRequest Object=0x%x", (TUint) &m);
 			r = iDrive->Request(m);
@@ -724,7 +724,7 @@ TInt DLocalDrive::Request(TInt aFunction, TAny* a1, TAny* a2)
 			kumemget32(&d,a1,sizeof(d));
 
 			m.Id() = EControlIO;
-			m.iArg[0] = (TAny*) d.iCommand;
+			m.iArg[0] = (TAny*)(T_IntPtr) d.iCommand;	// NOON: widened
 			m.iArg[1] = d.iParam1;
 			m.iArg[2] = d.iParam2;
 
@@ -738,7 +738,7 @@ TInt DLocalDrive::Request(TInt aFunction, TAny* a1, TAny* a2)
 			//	d.aParam1 is a data pointer (TUint8*) 
 			//	d.aParam2 is an optional extra paramater (TInt)
 			//	d.iHandle is a data length (TInt)
-			m.iArg[3] = (TAny*) d.iHandle;
+			m.iArg[3] = (TAny*)(T_IntPtr) d.iHandle;	// NOON: widened
 
 			//We're highjacking fields representing
 			//length and position in a normal message, so
@@ -1315,7 +1315,7 @@ EXPORT_C TInt TLocDrvRequest::ReadRemote(TDes8* aDes, TInt anOffset)
 
 	if (Flags() & TLocDrvRequest::EKernelBuffer)
 		{
-		(void)memcpy((TAny*) aDes->Ptr(), (TAny*)((TUint32)RemoteDes()+anOffset), aDes->MaxLength());
+		(void)memcpy((TAny*) aDes->Ptr(), (TAny*)((TLinAddr)RemoteDes()+anOffset), aDes->MaxLength());	// NOON: widened
 		aDes->SetLength(aDes->MaxLength());
 		return KErrNone;
 		}
@@ -1462,7 +1462,7 @@ EXPORT_C TInt TLocDrvRequest::WriteRemote(const TDesC8* aDes, TInt anOffset)
 
 	if (Flags() & TLocDrvRequest::EKernelBuffer)
 		{
-		(void)memcpy((TAny*)((TUint32)RemoteDes()+anOffset), (TAny*) aDes->Ptr(), aDes->Length());
+		(void)memcpy((TAny*)((TLinAddr)RemoteDes()+anOffset), (TAny*) aDes->Ptr(), aDes->Length());	// NOON: widened
 		OstTraceFunctionExitExt( TLOCDRVREQUEST_WRITEREMOTE_EXIT1, this, KErrNone );
 		return KErrNone;
 		}
@@ -2206,7 +2206,7 @@ TInt DPrimaryMediaBase::PinSendReceive(TLocDrvRequest& aReq, TLinAddr aLinAddres
 		case DLocalDrive::ERead:
 		case DLocalDrive::EWrite:
 			{
-			r = PinFragmentSendReceive(aReq, aLinAddress, aReq.Length());
+			r = PinFragmentSendReceive(aReq, aLinAddress, (TInt)aReq.Length());	// NOON: 64-bit
 			break;
 			}
 		
@@ -2244,7 +2244,7 @@ TInt DPrimaryMediaBase::PinFragmentSendReceive(TLocDrvRequest& aReq, TLinAddr aL
 	if (!pT)
 		pT=&Kern::CurrentThread();	// e.g. when using TBusLocalDrive directly
 
-	__KTRACE_OPT2(KLOCDPAGING,KLOCDRV,Kern::Printf("Fragmenting Read/Write Request(0x%08x) on drive(%d), remote des(0x%x), offset into des(0x%x), original req Length(0x%x)",&aReq,aReq.Drive()->iDriveNumber,(TInt)(aReq.RemoteDes()),aReq.RemoteDesOffset(),aLength));
+	__KTRACE_OPT2(KLOCDPAGING,KLOCDRV,Kern::Printf("Fragmenting Read/Write Request(0x%08x) on drive(%d), remote des(0x%x), offset into des(0x%x), original req Length(0x%x)",&aReq,aReq.Drive()->iDriveNumber,(TInt)(T_IntPtr)(aReq.RemoteDes()),aReq.RemoteDesOffset(),aLength));	// NOON: widened
 	__KTRACE_OPT(KLOCDPAGING,Kern::Printf("Remote thread(0x%08x), current thread(0x%08x), start of data to write(0x%08x)",aReq.RemoteThread(),&Kern::CurrentThread(),(TInt)aLinAddress));
 	OstTraceDefExt5(OST_TRACE_CATEGORY_RND, TRACE_DEMANDPAGING, DPRIMARYMEDIABASE_PINFRAGMENTSENDRECEIVE1, "Fragmenting Read/Write Request=0x%08x; drive=%d; remote des=0x%x; offset into des=0x%x; original length=0x%x", (TUint) &aReq, (TUint) aReq.Drive()->iDriveNumber, (TInt) (aReq.RemoteDes()), (TInt) aReq.RemoteDesOffset(), (TInt) aLength );
 	OstTraceDefExt3(OST_TRACE_CATEGORY_RND, TRACE_DEMANDPAGING, DPRIMARYMEDIABASE_PINFRAGMENTSENDRECEIVE2, "Remote Thread=0x%08x; current Thread=0x%x; start of data to write=0x%08x", (TUint) aReq.RemoteThread(), (TUint) &Kern::CurrentThread(),(TUint)aLinAddress );
@@ -2347,8 +2347,8 @@ TInt DPrimaryMediaBase::PinFragmentSendReceive(TLocDrvRequest& aReq, TLinAddr aL
 		TInt buf[4];
 		buf[0] = pinnedLen;	// fragment length
 		buf[1] = pos;		// offset within original request
-		buf[2] = fragment.Pos(); // offset in media
-		buf[3] = (TInt)&pT->iNThread;	// thread that issued the original write req
+		buf[2] = (TInt)fragment.Pos(); // offset in media
+		buf[3] = (TInt)(T_IntPtr)&pT->iNThread;	// thread that issued the original write req	// NOON: widened
 		BTraceContextN(BTrace::EPagingMedia,BTrace::EPagingMediaLocMedFragmentBegin,&fragment,fragment.Id(),buf,sizeof(buf));
 #endif
 		r = SendReceive(fragment, aLinAddress);	// only come back here when message (fragment) has been completed
@@ -4180,16 +4180,16 @@ void DMediaPagingDevice::CompleteRequest(TThreadMessage* aMsg, TInt aResult)
 
 TInt DMediaPagingDevice::Read(TThreadMessage* aReq,TLinAddr aBuffer,TUint aOffset,TUint aSize,TInt aDrvNumber)
     {
-    return BaseRead(aReq,(TUint32)aBuffer,aOffset,aSize,aDrvNumber,EFalse);
+    return BaseRead(aReq,aBuffer,aOffset,aSize,aDrvNumber,EFalse);	// NOON: was (TUint32)
     }
 
 TInt DMediaPagingDevice::ReadPhysical(TThreadMessage* aReq, TPhysAddr* aPageArray, TUint aPageCount, TUint aOffset, TInt aDrvNumber)
     {    
     TUint adjSize = (aPageCount << iPrimaryMedia->iBody->iPageSizeLog2) >> iReadUnitShift; // translate to Read Units
-    return BaseRead(aReq,(TUint32)aPageArray,aOffset,adjSize,aDrvNumber,ETrue);
+    return BaseRead(aReq,(TLinAddr)aPageArray,aOffset,adjSize,aDrvNumber,ETrue);	// NOON: widened
     }
 
-TInt DMediaPagingDevice::BaseRead(TThreadMessage* aReq,TUint32 aBuffer,TUint aOffset,TUint aSize,TInt aDrvNumber, TBool aPhysAddr)
+TInt DMediaPagingDevice::BaseRead(TThreadMessage* aReq,TLinAddr aBuffer,TUint aOffset,TUint aSize,TInt aDrvNumber, TBool aPhysAddr)
 	{
 	OstTraceFunctionEntry1( DMEDIAPAGINGDEVICE_READ_ENTRY, this );
 	__ASSERT_ALWAYS(NKern::CurrentThread()!=iPrimaryMedia->iDfcQ->iThread,LOCM_FAULT());	// that would lock up the system, thus better die now
@@ -4255,7 +4255,7 @@ TInt DMediaPagingDevice::BaseRead(TThreadMessage* aReq,TUint32 aBuffer,TUint aOf
 	TInt buf[3];
 	buf[0]=size;		// page in request length
 	buf[1]=aDrvNumber;	// local drive number (-1 if ROM)
-	buf[2]=(TInt)aReq;	// address of request object
+	buf[2]=(TInt)(T_IntPtr)aReq;	// address of request object	// NOON: widened
 	BTraceContextN(BTrace::EPagingMedia,BTrace::EPagingMediaLocMedPageInBegin,aBuffer,offset,buf,sizeof(buf));
 #endif
 
@@ -4381,9 +4381,9 @@ TInt DMediaPagingDevice::BaseRead(TThreadMessage* aReq,TUint32 aBuffer,TUint aOf
 #endif
 	info->iTotalTime += elapsed;
 	if (elapsed > info->iMaxTime)
-		info->iMaxTime = elapsed;
+		info->iMaxTime = (TInt)elapsed;	// NOON: 64-bit
 	if (elapsed < info->iMinTime)
-		info->iMinTime = elapsed;
+		info->iMinTime = (TInt)elapsed;
 #endif // __DEMAND_PAGING_BENCHMARKS__
 	OstTraceFunctionExitExt( DMEDIAPAGINGDEVICE_READ_EXIT2, this, retVal );
 	return retVal;
@@ -4391,16 +4391,16 @@ TInt DMediaPagingDevice::BaseRead(TThreadMessage* aReq,TUint32 aBuffer,TUint aOf
 
 TInt DMediaPagingDevice::Write(TThreadMessage* aReq,TLinAddr aBuffer,TUint aOffset,TUint aSize,TBool aBackground)
     {
-    return BaseWrite(aReq,(TUint32)aBuffer,aOffset,aSize,aBackground,EFalse);
+    return BaseWrite(aReq,aBuffer,aOffset,aSize,aBackground,EFalse);	// NOON: was (TUint32)
     }
 
 TInt DMediaPagingDevice::WritePhysical(TThreadMessage* aReq, TPhysAddr* aPageArray, TUint aPageCount, TUint aOffset, TBool aBackground)
 	{
     TUint adjSize = (aPageCount << iPrimaryMedia->iBody->iPageSizeLog2) >> iReadUnitShift; // translate to Read Units
-    return BaseWrite(aReq,(TUint32)aPageArray,aOffset,adjSize,aBackground,ETrue);
+    return BaseWrite(aReq,(TLinAddr)aPageArray,aOffset,adjSize,aBackground,ETrue);	// NOON: widened
 	}
 
-TInt DMediaPagingDevice::BaseWrite(TThreadMessage* aReq,TUint32 aBuffer,TUint aOffset,TUint aSize,TBool aBackground, TBool aPhysAddr)
+TInt DMediaPagingDevice::BaseWrite(TThreadMessage* aReq,TLinAddr aBuffer,TUint aOffset,TUint aSize,TBool aBackground, TBool aPhysAddr)
     {
 	OstTraceFunctionEntry1( DMEDIAPAGINGDEVICE_WRITE_ENTRY, this );
 	__ASSERT_ALWAYS(NKern::CurrentThread()!=iPrimaryMedia->iDfcQ->iThread,LOCM_FAULT());	// that would lock up the system, thus better die now
@@ -4432,7 +4432,7 @@ TInt DMediaPagingDevice::BaseWrite(TThreadMessage* aReq,TUint32 aBuffer,TUint aO
 #ifdef BTRACE_PAGING_MEDIA
 	TInt buf[2];
 	buf[0] = size;				// page out request length
-	buf[1] = (TInt)aReq;		// address of request object
+	buf[1] = (TInt)(T_IntPtr)aReq;		// address of request object	// NOON: widened
 	BTraceContextN(BTrace::EPagingMedia,BTrace::EPagingMediaLocMedPageOutBegin,aBuffer,offset,buf,sizeof(buf));
 #endif
 
@@ -4515,9 +4515,9 @@ TInt DMediaPagingDevice::BaseWrite(TThreadMessage* aReq,TUint32 aBuffer,TUint aO
 #endif
 	info.iTotalTime += elapsed;
 	if (elapsed > info.iMaxTime)
-		info.iMaxTime = elapsed;
+		info.iMaxTime = (TInt)elapsed;	// NOON: 64-bit
 	if (elapsed < info.iMinTime)
-		info.iMinTime = elapsed;
+		info.iMinTime = (TInt)elapsed;
 #endif // __DEMAND_PAGING_BENCHMARKS__
 	
 	OstTraceFunctionExitExt( DMEDIAPAGINGDEVICE_WRITE_EXIT2, this, retVal );
@@ -4545,7 +4545,7 @@ TInt DMediaPagingDevice::DeleteNotify(TThreadMessage* aReq,TUint aOffset,TUint a
 #ifdef BTRACE_PAGING_MEDIA
 	TInt buf[2];
 	buf[0] = size;		// delete notify length
-	buf[1] = (TInt)aReq;	// address of request object
+	buf[1] = (TInt)(T_IntPtr)aReq;	// address of request object	// NOON: widened
 	BTraceContextN(BTrace::EPagingMedia,BTrace::EPagingMediaLocMedDeleteNotifyBegin,NULL,offset,buf,sizeof(buf));
 #endif
 
@@ -4602,13 +4602,13 @@ EXPORT_C TInt TLocDrvRequest::WriteToPageHandler(const TAny* aSrc, TInt aSize, T
 #ifdef BTRACE_PAGING_MEDIA
 	TMediaDevice medDev=Drive()->iMedia->iDevice;
 	TInt buf[3];
-	buf[0]=(TUint32)RemoteDes();
+	buf[0]=(TUint32)(T_IntPtr)RemoteDes();	// NOON: widened
 	buf[1]=anOffset;
 	buf[2]=aSize;
 	BTraceContextN(BTrace::EPagingMedia,BTrace::EPagingMediaMedDrvWriteBack,medDev,this,buf,sizeof(buf));
 #endif
-	__KTRACE_OPT2(KLOCDRV,KLOCDPAGING,Kern::Printf("TLocDrvRequest::WriteToPageHandler, memcpy((aTrg)%08x, (aSrc)%08x, (aLength)%08x)",(TUint32)RemoteDes()+anOffset,aSrc,aSize));
-	(void)memcpy((TAny*)((TUint32)RemoteDes()+anOffset), aSrc, aSize);	// maybe in later versions this could be something else
+	__KTRACE_OPT2(KLOCDRV,KLOCDPAGING,Kern::Printf("TLocDrvRequest::WriteToPageHandler, memcpy((aTrg)%08x, (aSrc)%08x, (aLength)%08x)",(TUint32)(T_IntPtr)RemoteDes()+anOffset,aSrc,aSize));	// NOON: widened
+	(void)memcpy((TAny*)((TLinAddr)RemoteDes()+anOffset), aSrc, aSize);	// maybe in later versions this could be something else	// NOON: widened
 	OstTraceFunctionExitExt( TLOCDRVREQUEST_WRITETOPAGEHANDLER_EXIT, this, KErrNone );
 	return KErrNone;
 	}
@@ -4619,13 +4619,13 @@ EXPORT_C TInt TLocDrvRequest::ReadFromPageHandler(TAny* aDst, TInt aSize, TInt a
 #ifdef BTRACE_PAGING_MEDIA
 	TMediaDevice medDev=Drive()->iMedia->iDevice;
 	TInt buf[3];
-	buf[0]=(TUint32)RemoteDes();
+	buf[0]=(TUint32)(T_IntPtr)RemoteDes();	// NOON: widened
 	buf[1]=anOffset;
 	buf[2]=aSize;
 	BTraceContextN(BTrace::EPagingMedia,BTrace::EPagingMediaMedDrvRead,medDev,this,buf,sizeof(buf));
 #endif
-	__KTRACE_OPT2(KLOCDRV,KLOCDPAGING,Kern::Printf("TLocDrvRequest::ReadFromPageHandler, memcpy((aDst)%08x, (aTrg)%08x, (aLength)%08x)",aDst,(TUint32)RemoteDes()+anOffset,aSize));
-	(void)memcpy(aDst, (TAny*)((TUint32)RemoteDes()+anOffset), aSize);	// maybe in later versions this could be something else
+	__KTRACE_OPT2(KLOCDRV,KLOCDPAGING,Kern::Printf("TLocDrvRequest::ReadFromPageHandler, memcpy((aDst)%08x, (aTrg)%08x, (aLength)%08x)",aDst,(TUint32)(T_IntPtr)RemoteDes()+anOffset,aSize));	// NOON: widened
+	(void)memcpy(aDst, (TAny*)((TLinAddr)RemoteDes()+anOffset), aSize);	// maybe in later versions this could be something else	// NOON: widened
 	OstTraceFunctionExitExt( TLOCDRVREQUEST_READFROMPAGEHANDLER_EXIT, this, KErrNone );
 	return KErrNone;
 	}
@@ -5433,7 +5433,7 @@ EXPORT_C TInt LocDrv::RegisterPagingDevice(DPrimaryMediaBase* aPrimaryMedia, con
 					OstTraceDefExt2( OST_TRACE_CATEGORY_RND, TRACE_DEMANDPAGING, LOCDRV_REGISTERPAGINGDEVICE6, "Found SWAP partition on local drive=%d; size=0x%x", (TInt) i, (TUint) I64LOW(drive->iPartitionLen) );			
 					dataPagingDriveNumber = i;
 					TheDataPagingDrive = drive;
-					swapSize = drive->iPartitionLen >> aReadShift;
+					swapSize = (TInt)(drive->iPartitionLen >> aReadShift);	// NOON: 64-bit
 					
 			        // Mark Paging Device capable of utilising physical addresss only accesses
 			        if (drive->iDmaHelper)
@@ -5836,7 +5836,7 @@ TInt MediaHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 #if defined(__DEMAND_PAGING__) && defined(__CONCURRENT_PAGING_INSTRUMENTATION__)
 		case EMediaHalGetROMConcurrencyInfo:
 			{
-			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::ERom);
+			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::ERom);	// NOON: widened
 			if(!device)
 				break;
 			NKern::FMWait(&device->iInstrumentationLock);
@@ -5848,7 +5848,7 @@ TInt MediaHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 			}
 		case EMediaHalGetCodeConcurrencyInfo:
 			{
-			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::ECode);
+			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::ECode);	// NOON: widened
 			if(!device)
 				break;
 			NKern::FMWait(&device->iInstrumentationLock);
@@ -5860,7 +5860,7 @@ TInt MediaHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 			}
 		case EMediaHalGetDataConcurrencyInfo:
 			{
-			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::EData);
+			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::EData);	// NOON: widened
 			if(!device)
 				break;
 			NKern::FMWait(&device->iInstrumentationLock);
@@ -5872,17 +5872,17 @@ TInt MediaHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 			}
 		case EMediaHalResetConcurrencyInfo:
 			{
-			TUint index=(TInt)a2;
+			TUint index=(TInt)(T_IntPtr)a2;	// NOON: widened
 			if(index>EMediaPagingStatsCode)
 				break;
 
-			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::ERom);
+			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::ERom);	// NOON: widened
 			if (device)
 				ResetConcurrencyStats(device, (TMediaPagingStats)index);
-			device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::ECode);
+			device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::ECode);	// NOON: widened
 			if (device)
 				ResetConcurrencyStats(device, (TMediaPagingStats)index);
-			device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::EData);
+			device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::EData);	// NOON: widened
 			if (device)
 				ResetConcurrencyStats(device, (TMediaPagingStats)index);
 
@@ -5893,7 +5893,7 @@ TInt MediaHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 #if defined(__DEMAND_PAGING__) && defined(__DEMAND_PAGING_BENCHMARKS__)
 		case EMediaHalGetROMPagingBenchmark:
 			{
-			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::ERom);
+			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::ERom);	// NOON: widened
 			if(!device)
 				break;
 			NKern::FMWait(&device->iInstrumentationLock);
@@ -5905,7 +5905,7 @@ TInt MediaHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 			}		
 		case EMediaHalGetCodePagingBenchmark:
 			{
-			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::ECode);
+			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::ECode);	// NOON: widened
 			if(!device)
 				break;
 			NKern::FMWait(&device->iInstrumentationLock);
@@ -5917,7 +5917,7 @@ TInt MediaHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 			}	
 		case EMediaHalGetDataInPagingBenchmark:
 			{
-			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::EData);
+			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::EData);	// NOON: widened
 			if(!device)
 				break;
 			NKern::FMWait(&device->iInstrumentationLock);
@@ -5929,7 +5929,7 @@ TInt MediaHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 			}		
 		case EMediaHalGetDataOutPagingBenchmark:
 			{
-			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::EData);
+			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::EData);	// NOON: widened
 			if(!device)
 				break;
 			NKern::FMWait(&device->iInstrumentationLock);
@@ -5941,17 +5941,17 @@ TInt MediaHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 			}		
 		case EMediaHalResetPagingBenchmark:
 			{
-			TUint index=(TInt)a2;
+			TUint index=(TInt)(T_IntPtr)a2;	// NOON: widened
 			if(index>EMediaPagingStatsCode)
 				break;
 
-			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::ERom);
+			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::ERom);	// NOON: widened
 			if (device)
 				ResetBenchmarkStats(device, (TMediaPagingStats)index);
-			device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::ECode);
+			device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::ECode);	// NOON: widened
 			if (device)
 				ResetBenchmarkStats(device, (TMediaPagingStats)index);
-			device = TDriveIterator::PagingDevice((TInt)a1, DPagingDevice::EData);
+			device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, DPagingDevice::EData);	// NOON: widened
 			if (device)
 				ResetBenchmarkStats(device, (TMediaPagingStats)index);
 
@@ -5960,7 +5960,7 @@ TInt MediaHalFunction(TAny*, TInt aFunction, TAny* a1, TAny* a2)
 			}
 		case EMediaHalGetPagingInfo:
 			{
-			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)a1, (DPagingDevice::TType) 0xFF);
+			DMediaPagingDevice* device = TDriveIterator::PagingDevice((TInt)(T_IntPtr)a1, (DPagingDevice::TType) 0xFF);	// NOON: widened
 			if(!device)
 				break;
 			NKern::FMWait(&device->iInstrumentationLock);
@@ -6018,7 +6018,7 @@ EXPORT_C void TPartitionTableScanner::Set(TUint8* aSectorBuffer, TPartitionEntry
 
 EXPORT_C TInt TPartitionTableScanner::NumberOfPartitionsFound() const
 	{
-	TInt n = iNextEntry - iFirstEntry;
+	TInt n = (TInt)(iNextEntry - iFirstEntry);	// NOON: 64-bit
 	__KTRACE_OPT(KLOCDRV, Kern::Printf("TPartitionTableScanner N=%d", n));
 	OstTrace1( TRACE_INTERNALS, TPARTITIONTABLESCANNER_NUMBERPARTITIONS, "Number of partitions=%d", n );
 	return n;

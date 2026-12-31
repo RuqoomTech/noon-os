@@ -74,7 +74,7 @@ TInt GetTestExclusionSettings(TInt& aTestExclusion)
 
 	TUint testExclusion = 0;
 	r = GetExclusionFromFile(testExclusion);
-	if ((r != KErrNotFound) && (r != KErrNone)) // All platforms need not have test exclusions file defined
+	if ((r != KErrNotFound) && (r != KErrPathNotFound) && (r != KErrNone))	// NOON: KErrPathNotFound, as this ROM has no such folder // All platforms need not have test exclusions file defined
 		return r;
 
 	aTestExclusion = testExclusion;

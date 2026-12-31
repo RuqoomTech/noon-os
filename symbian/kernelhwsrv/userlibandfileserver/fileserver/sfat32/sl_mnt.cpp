@@ -3674,7 +3674,7 @@ TInt CFatMountCB::ControlIO(const RMessagePtr2& aMessage,TInt aCommand,TAny* aPa
 			{
 		    MWTCacheInterface* pDirCache = iRawDisk->DirCacheInterface();
 		    TUint32 KEDisableFATDirCache = MWTCacheInterface::EDisableCache;
-		    pDirCache->Control(KEDisableFATDirCache, (TUint32) aParam1, NULL);
+		    pDirCache->Control(KEDisableFATDirCache, (TUint32)(T_IntPtr) aParam1, NULL);	// NOON: widened
 			break;
 			}
 		case EDumpFATDirCache:

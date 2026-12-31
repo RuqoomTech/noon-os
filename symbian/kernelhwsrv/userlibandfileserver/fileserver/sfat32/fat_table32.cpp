@@ -44,8 +44,8 @@ class XAutoLock
        inline ~XAutoLock() {iDrv.ReleaseLock();}
 
      private:
-        void* operator new(TUint); //-- disable creating objects on heap.
-        void* operator new(TUint, void*);
+        void* operator new(T_Size); //-- disable creating objects on heap. (NOON: was TUint)
+        void* operator new(T_Size, void*);
 
      private:
         TDriveInterface &iDrv; ///< reference to the drive interface

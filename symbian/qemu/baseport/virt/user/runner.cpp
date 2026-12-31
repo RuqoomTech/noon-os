@@ -1,11 +1,14 @@
 // Runs one of the test programs, and says how it ended: run.py e32test. The file server starts it
-// as the first program, estart.exe.
+// as the first program, estart.exe. Drive C: is a disk in memory, new and empty.
 
 #include <e32base.h>
 #include <e32debug.h>
 #include <e32power.h>
 #include <e32property.h>
 #include <e32svr.h>
+#include <f32file.h>
+#include <f32file_private.h>
+#include <u32hal.h>
 
 #include "options.h"
 
@@ -38,10 +41,50 @@ void Run(const TDesC& program, const TDesC& commandLine) {
     }
 }
 
+// As TFSStartup of Symbian's estart.cpp does it for each of its drives.
+TInt MakeDriveC() {
+    constexpr TInt kLocalDrive = 1;             // the disk in memory: variantmediadef.h
+    RFs fs;
+    TInt r = fs.Connect();
+    if (r != KErrNone) {
+        return r;
+    }
+    TLocalDriveMappingInfoBuf buf;
+    TLocalDriveMappingInfo& mapping = buf();
+    for (TInt i = 0; i < KMaxLocalDrives; ++i) {
+        mapping.iDriveMapping[i] = i == kLocalDrive ? static_cast<TInt>(EDriveC) : -1;
+    }
+    mapping.iOperation = TLocalDriveMappingInfo::EWriteMappingsAndSet;
+    r = fs.SetLocalDriveMapping(buf);
+    if (r == KErrNone) {
+        r = fs.AddFileSystem(_L("EFAT32"));
+    }
+    if (r == KErrNone) {
+        r = fs.MountFileSystem(_L("FAT"), EDriveC);
+    }
+    if (r == KErrCorrupt) {                     // it has no file system yet
+        RFormat format;
+        TInt left;
+        r = format.Open(fs, _L("C:"), EHighDensity, left);
+        while (r == KErrNone && left) {
+            r = format.Next(left);
+        }
+        format.Close();
+    }
+    TRequestStatus status;
+    fs.StartupInitComplete(status);             // the loader looks for programs on C: from here
+    User::WaitForRequest(status);
+    fs.Close();
+    return r;
+}
+
 }  // namespace
 
 TInt E32Main() {
     UserSvr::LocalePropertiesSetDefaults();     // a start-up program does this (Symbian's estart.cpp)
+    if (const TInt error = MakeDriveC()) {
+        RDebug::Printf("There is no drive C: (%d)", error);
+    }
     TBuf8<virt::kOptionSize> option;
     const TInt r = RProperty::Get(virt::kOptions, virt::EOptionTest, option);
     if (r == KErrNone) {
@@ -52,6 +95,8 @@ TInt E32Main() {
     } else {
         RDebug::Printf("Nothing to run (%d)", r);
     }
+    // A test may have told the power manager not to switch off (t_suser does).
+    UserSvr::HalFunction(EHalGroupPower, EPowerHalPowerManagerTestMode, nullptr, nullptr);
     Power::EnableWakeupEvents(EPwOff);
     return Power::PowerDown();
 }

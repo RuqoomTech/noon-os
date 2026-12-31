@@ -91,7 +91,7 @@ LOCAL_C TInt TestBlockMapNandFATUserData(TInt64 aStartPos, TInt64 aEndPos)
 	RArray<SBlockMapInfo> map;	// From RArray<TBlockMapEntry> map; to RArray<SBlockMapInfo> map;
 	SBlockMapInfo info;
 	TInt counter = 0;
-	TInt startPos = aStartPos;
+	TInt startPos = (TInt)aStartPos;	// NOON: 64-bit
 	TInt bmErr;
 
 	// Store SBlockMapInfo objects in map:RArray until KErrCompletion is returned.
@@ -159,13 +159,13 @@ LOCAL_C TInt TestBlockMapNandFATUserData(TInt64 aStartPos, TInt64 aEndPos)
 			aEndPos = size;
 			}
 		else
-			length = aEndPos - startPos;
+			length = (TInt)(aEndPos - startPos);	// NOON: 64-bit
 		
 		for ( TInt c2 = 1; c2 <= granularity; c2++)
 			{
 			myCounter = 0;
 			if ( c2 == KTotalSegments && aEndPos%map[c].iBlockGranularity != 0 )
-				remainder = map[c].iBlockGranularity - aEndPos%map[c].iBlockGranularity;
+				remainder = (TInt)(map[c].iBlockGranularity - aEndPos%map[c].iBlockGranularity);	// NOON: 64-bit
 			else
 				remainder = 0;
 			miniLength = map[c].iBlockGranularity*myBlockMapEntry->iNumberOfBlocks - remainder - (c2 == 1?map[c].iBlockStartOffset:0);
@@ -222,7 +222,7 @@ LOCAL_C TInt TestBlockMapNandFAT(TInt64 aStartPos, TInt64 aEndPos)
 	RArray<SBlockMapInfo> map;	// From RArray<TBlockMapEntry> map; to RArray<SBlockMapInfo> map;
 	SBlockMapInfo info;
 	TInt counter = 0;
-	TInt startPos = aStartPos;
+	TInt startPos = (TInt)aStartPos;	// NOON: 64-bit
 	TInt bmErr;
 
 	// Store SBlockMapInfo objects in map:RArray until KErrCompletion is returned.
@@ -284,13 +284,13 @@ LOCAL_C TInt TestBlockMapNandFAT(TInt64 aStartPos, TInt64 aEndPos)
 			aEndPos = size;
 			}
 		else
-			length = aEndPos - startPos;
+			length = (TInt)(aEndPos - startPos);	// NOON: 64-bit
 
 		for ( TInt c2 = 1; c2 <= granularity; c2++)
 			{
 			myCounter = 0;
 			if ( c2 == KTotalSegments && aEndPos%map[c].iBlockGranularity != 0 )
-				remainder = map[c].iBlockGranularity - aEndPos%map[c].iBlockGranularity;
+				remainder = (TInt)(map[c].iBlockGranularity - aEndPos%map[c].iBlockGranularity);	// NOON: 64-bit
 			else
 				remainder = 0;
 			miniLength = map[c].iBlockGranularity*myBlockMapEntry->iNumberOfBlocks - remainder - (c2 == 1?map[c].iBlockStartOffset:0);
@@ -341,7 +341,7 @@ LOCAL_C TInt TestBlockMapNandROFS(TInt64 aStartPos, TInt64 aEndPos)
 	RArray<SBlockMapInfo> map;	// From RArray<TBlockMapEntry> map; to RArray<SBlockMapInfo> map;
 	SBlockMapInfo info;
 	TInt counter = 0;
-	TInt startPos = aStartPos;
+	TInt startPos = (TInt)aStartPos;	// NOON: 64-bit
 	TInt bmErr;
 
 	// Store SBlockMapInfo objects in map:RArray until KErrCompletion is returned.
@@ -400,7 +400,7 @@ LOCAL_C TInt TestBlockMapNandROFS(TInt64 aStartPos, TInt64 aEndPos)
 			aEndPos = size;
 			}
 		else
-			length = aEndPos - startPos;
+			length = (TInt)(aEndPos - startPos);	// NOON: 64-bit
 		
 		for ( TInt c2 = 1; c2 <= granularity; c2++)
 			{
@@ -466,7 +466,7 @@ LOCAL_C TInt TestBlockMapRamFAT(TInt64 aStartPos, TInt64 aEndPos)
 	RArray<SBlockMapInfo> map;	// From RArray<TBlockMapEntry> map; to RArray<SBlockMapInfo> map;
 	SBlockMapInfo info;
 	TInt counter = 0;
-	TInt startPos = aStartPos;
+	TInt startPos = (TInt)aStartPos;	// NOON: 64-bit
 	TInt bmErr;
 
 	// Store SBlockMapInfo objects in map:RArray until KErrCompletion is returned.
@@ -536,13 +536,13 @@ LOCAL_C TInt TestBlockMapRamFAT(TInt64 aStartPos, TInt64 aEndPos)
 			aEndPos = size;
 			}
 		else
-			length = aEndPos - startPos;
+			length = (TInt)(aEndPos - startPos);	// NOON: 64-bit
 	
 		for ( TInt c2 = 1; c2 <= granularity; c2++)
 			{
 			myCounter = 0;
 			if ( c2 == KTotalSegments && aEndPos%map[c].iBlockGranularity != 0 )
-				remainder = map[c].iBlockGranularity - aEndPos%map[c].iBlockGranularity;
+				remainder = (TInt)(map[c].iBlockGranularity - aEndPos%map[c].iBlockGranularity);	// NOON: 64-bit
 			else
 				remainder = 0;
 			miniLength = map[c].iBlockGranularity*myBlockMapEntry->iNumberOfBlocks - remainder - (c2 == 1?map[c].iBlockStartOffset:0);
@@ -678,7 +678,7 @@ LOCAL_C TInt TestBlockMapInternalRemovableFAT(TInt64 aStartPos, TInt64 aEndPos)
 	RArray<SBlockMapInfo> map;	// From RArray<TBlockMapEntry> map; to RArray<SBlockMapInfo> map;
 	SBlockMapInfo info;
 	TInt counter = 0;
-	TInt startPos = aStartPos;
+	TInt startPos = (TInt)aStartPos;	// NOON: 64-bit
 	TInt bmErr;
 
 	// Store SBlockMapInfo objects in map:RArray until KErrCompletion is returned.
@@ -748,13 +748,13 @@ LOCAL_C TInt TestBlockMapInternalRemovableFAT(TInt64 aStartPos, TInt64 aEndPos)
 			aEndPos = size;
 			}
 		else
-			length = aEndPos - startPos;
+			length = (TInt)(aEndPos - startPos);	// NOON: 64-bit
 		
 		for ( TInt c2 = 1; c2 <= granularity; c2++)
 			{
 			myCounter = 0;
 			if ( c2 == KTotalSegments && aEndPos%map[c].iBlockGranularity != 0 )
-				remainder = map[c].iBlockGranularity - aEndPos%map[c].iBlockGranularity;
+				remainder = (TInt)(map[c].iBlockGranularity - aEndPos%map[c].iBlockGranularity);	// NOON: 64-bit
 			else
 				remainder = 0;
 			miniLength = map[c].iBlockGranularity*myBlockMapEntry->iNumberOfBlocks - remainder - (c2 == 1?map[c].iBlockStartOffset:0);
@@ -819,7 +819,7 @@ LOCAL_C TInt TestBlockMapFragmented(DriveType aDriveType, TInt64 aStartPos, TInt
 	RArray<SBlockMapInfo> map;	// From RArray<TBlockMapEntry> map; to RArray<SBlockMapInfo> map;
 	SBlockMapInfo info;
 	TInt counter = 0;
-	TInt startPos = aStartPos;
+	TInt startPos = (TInt)aStartPos;	// NOON: 64-bit
 	TInt bmErr;
 
 	// Store SBlockMapInfo objects in map:RArray until KErrCompletion is returned.
@@ -890,13 +890,13 @@ LOCAL_C TInt TestBlockMapFragmented(DriveType aDriveType, TInt64 aStartPos, TInt
 			aEndPos = size;
 			}
 		else
-			length = aEndPos - startPos;
+			length = (TInt)(aEndPos - startPos);	// NOON: 64-bit
 		
 		for ( TInt c2 = 1; c2 <= granularity; c2++)
 			{
 			myCounter = 0;
 			if ( c2 == KTotalSegments && aEndPos%map[c].iBlockGranularity != 0 )
-				remainder = map[c].iBlockGranularity - aEndPos%map[c].iBlockGranularity;
+				remainder = (TInt)(map[c].iBlockGranularity - aEndPos%map[c].iBlockGranularity);	// NOON: 64-bit
 			else
 				remainder = 0;
 			miniLength = map[c].iBlockGranularity*myBlockMapEntry->iNumberOfBlocks - remainder - (c2 == 1?map[c].iBlockStartOffset:0);

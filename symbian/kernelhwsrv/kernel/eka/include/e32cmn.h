@@ -236,6 +236,11 @@ template <class T>
 inline T Min(T aLeft,TUint aRight)
 	{return(aLeft<(TInt)aRight ? aLeft : (T)aRight);}
 
+#ifdef __AARCH64__	// NOON: TUint32 is the same type as TUint here, and then both of the above fit
+inline TUint Min(TUint aLeft,TUint aRight)
+	{return(aLeft<aRight ? aLeft : aRight);}
+#endif
+
 
 
 
@@ -272,6 +277,11 @@ as a TInt for the  purpose of comparison.
 template <class T>
 inline T Max(T aLeft,TUint aRight)
 	{return(aLeft<(TInt)aRight ? (TInt)aRight : aLeft);}
+
+#ifdef __AARCH64__	// NOON: as for Min
+inline TUint Max(TUint aLeft,TUint aRight)
+	{return(aLeft<aRight ? aRight : aLeft);}
+#endif
 
 
 

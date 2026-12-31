@@ -79,7 +79,7 @@ inline TInt controlIo(RFs &fs, TInt drv, TInt fn, TDes& aFileName)
 
 inline TInt controlIo(RFs &fs, TInt drv, TInt fn, TFsDebugCorruptLogRecordBuf &alogRec, TInt aRecNum)
 	{
-    TInt r = fs.ControlIo(drv, fn, alogRec, *((TDes8*)aRecNum));
+    TInt r = fs.ControlIo(drv, fn, alogRec, *((TDes8*)(T_IntPtr)aRecNum));	// NOON: a whole address
     return r;
 	}
 

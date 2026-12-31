@@ -13,9 +13,10 @@ EXCEPTION_DESCRIPTOR = "Symbian$$CPP$$Exception$$Descriptor"  # in Symbian's ent
 ENTRY_POINTS = ("_E32Startup_Body", "_E32Startup", "_E32Dll", "_start")
 
 KDLL_UID, KEXE_UID = 0x10000079, 0x1000007A  # KDynamicLibraryUidValue, KExecutableImageUidValue
-# The second UID, if the .mmp file does not say it: KLogicalDeviceDriverUidValue and
-# KPhysicalDeviceDriverUidValue of e32uid.h. The loader refuses a driver without it.
-SECOND_UIDS = {"ldd": 0x100000AF, "pdd": 0x100039D0}
+# The second UID, if the .mmp file does not say it or says 0: KLogicalDeviceDriverUidValue and
+# KPhysicalDeviceDriverUidValue of e32uid.h, KFileSystemUidValue of f32fsys.h. The loader and the
+# file server refuse a driver or a file system without it.
+SECOND_UIDS = {"ldd": 0x100000AF, "pdd": 0x100039D0, "fsy": 0x100039DF}
 CAPABILITIES = """TCB CommDD PowerMgmt MultimediaDD ReadDeviceData WriteDeviceData DRM TrustedUI ProtServ DiskAdmin
     NetworkControl AllFiles SwEvent NetworkServices LocalServices ReadUserData WriteUserData Location SurroundingsDD
     UserEnvironment""".split()  # TCapability, in this order
@@ -272,8 +273,8 @@ def priority(facts: dict) -> int:
 
 
 def uids(program: Program) -> list[int]:
-    given = [int(value, 0) for value in program.facts.get("uid", [])] or [SECOND_UIDS.get(program.facts["type"], 0)]
-    return [KEXE_UID if program.executable else KDLL_UID, *given, 0, 0][:3]
+    second, third = [*(int(value, 0) for value in program.facts.get("uid", [])), 0, 0][:2]
+    return [KEXE_UID if program.executable else KDLL_UID, second or SECOND_UIDS.get(program.facts["type"], 0), third]
 
 
 def version(facts: dict) -> int:

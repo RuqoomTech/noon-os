@@ -82,7 +82,7 @@ public:
 
 TInt GetCriticalValue(TAny* aArg)
 	{
-	TUint id = (TUint)aArg;
+	TUint id = (TUint)(T_IntPtr)aArg;	// NOON: widened
 	RThread thread;
 	TInt r = thread.Open(TThreadId(id));
 	if (r == KErrNone)
@@ -120,7 +120,7 @@ TInt TestThreadProcessCritical(TAny* aArg)
 	// complete rendezvous to let test code know we got this far ok
 	RProcess::Rendezvous(KErrNone);
 	// Kill this thread which should also kill the process
-	switch((TExitType)(TInt)aArg)
+	switch((TExitType)(TInt)(T_IntPtr)aArg)	// NOON: widened
 		{
 		case EExitKill:
 			RThread().Kill(999);
@@ -243,7 +243,7 @@ TInt TestThreadAllThreadsCritical(TAny* aArg)
 	// complete rendezvous to let test code know we got this far ok
 	RProcess::Rendezvous(KErrNone);
 	// Kill this thread which should also kill the process
-	switch((TExitType)(TInt)aArg)
+	switch((TExitType)(TInt)(T_IntPtr)aArg)	// NOON: widened
 		{
 		case EExitKill:
 			RThread().Kill(999);
@@ -283,7 +283,7 @@ TInt TestAllThreadsCritical(TExitType aExitType)
 
 void RTestThread::Create(TThreadFunction aFunction,TInt aArg)
 	{
-	TInt r=RThread::Create(_L(""),aFunction,KDefaultStackSize,KDefaultStackSize,KDefaultStackSize,(TAny*)aArg);
+	TInt r=RThread::Create(_L(""),aFunction,KDefaultStackSize,KDefaultStackSize,KDefaultStackSize,(TAny*)(T_IntPtr)aArg);	// NOON: widened
 	test(r==KErrNone);
 	}
 
@@ -1069,7 +1069,7 @@ TInt TestExceptionThread(TAny* aArg)
 	if(!User::IsExceptionHandled((TExcType)EExcAbort))
 		return KErrGeneral;
 
-	if(User::RaiseException((TExcType)(TInt)aArg)!=KErrNone)
+	if(User::RaiseException((TExcType)(TInt)(T_IntPtr)aArg)!=KErrNone)	// NOON: widened
 		return KErrGeneral;
 
 	return KThreadCompleteOk;
