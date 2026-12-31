@@ -19,7 +19,9 @@ Parts of a Symbian^3 package, copied byte for byte by `symbian/buildtools/import
 Components, without their tests and documents:
 
 - `testfws/testexecmdw/inifileparser`
+- `testfws/testexecmdw/tef/group`
 - `testfws/testexecmdw/tef/utils`
+- `testfws/testexecmdw/tef/tefunit`
 - `testfws/testexecmdw/tef/logger`
 - `testfws/testexecmdw/tef/scriptengine`
 - `testfws/testexecmdw/tef/wrapperutils`
