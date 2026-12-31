@@ -1,7 +1,7 @@
 # ADR 0012 — When Symbian packages join the repo
 
 Date: 2026-12-29
-Status: Accepted
+Status: Replaced by [ADR 0050](0050-all-of-symbian-in-the-repo.md)
 
 ## Decision
 

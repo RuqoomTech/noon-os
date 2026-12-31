@@ -43,10 +43,11 @@ If these disagree, ask Omar.
 ## Repo layout
 
 ```
-symbian/          the system: Symbian^3 packages, updated in place (ADR 0027)
+symbian/          the system: all of Symbian^3's packages, updated in place (ADR 0027, 0050)
   kernelhwsrv/    imported: the kernel, user library, file server
   qemu/           ours: board support for QEMU, baseport/virt/
-  buildtools/     ours: sbsv3/, the .mmp-to-Ninja build, and audit/
+  buildtools/     ours: sbsv3/, the .mmp-to-Ninja build, and audit/; Symbian's old ones beside it
+  components.txt  the parts of Symbian that the build uses
 docs/
   PLAN.md         philosophy, phases, gates
   PROGRESS.md     status and open questions
