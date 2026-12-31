@@ -30,3 +30,6 @@ Components, without their tests and documents:
 - `textrendering/textformatting/test`
 - `textrendering/texthandling/testdata`
 - `textrendering/numberformatting/tsrc`
+- `textandlocutils/jplangutil`
+- `textandlocutils/numbergrouping`
+- `textandlocutils/inlinetext`

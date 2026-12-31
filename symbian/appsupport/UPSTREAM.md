@@ -24,3 +24,4 @@ Components, without their tests and documents:
 - `appsupport_pub`
 - `appsupport_plat`
 - `printingsupport/printinguisupport/inc`
+- `sysresmonitoring/oommonitor`

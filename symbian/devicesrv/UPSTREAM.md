@@ -29,3 +29,8 @@ Components, without their tests and documents:
 - `devicesrv_plat`
 - `commonservices/commonengineresources`
 - `resourcemgmt/powerandmemorynotificationservice`
+- `commonservices/PlatformEnv`
+- `mediator`
+- `resourcemgmt/hwresourcesmgr`
+- `sysstatemgmt/syslangutil`
+- `sysstatemgmt/ssmmapperutility`

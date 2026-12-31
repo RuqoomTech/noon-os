@@ -21,3 +21,5 @@ Components, without their tests and documents:
 - `fep/frontendprocessor`
 - `inputmethods_pub`
 - `inputmethods_plat`
+- `textinput/ptienginev2`
+- `fepstub`
