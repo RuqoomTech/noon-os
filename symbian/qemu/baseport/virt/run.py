@@ -554,7 +554,7 @@ def run_app(elf: Path, timeout: float, save: bool) -> str | None:
 AVKON_MENU, AVKON_RIGHT = (60, 615), (300, 615)            # the two softkeys
 AVKON_STEPS = (("app", (), 20.0), ("menu", (AVKON_MENU, "down"), 2.0), ("list", ("ret", "ret"), 3.0),
                ("second", (AVKON_RIGHT,), 8.0), ("note", (AVKON_MENU, "down", "ret", "ret"), 1.0))
-AVKON_CLOCK = (262, 15, 345, 40)                           # left, top, right and bottom: not compared
+AVKON_CLOCK = (250, 22, 345, 50)                           # left, top, right and bottom: not compared
 
 
 def without(box: tuple[int, int, int, int], picture: tuple[int, int, bytes]) -> tuple[int, int, bytes]:
