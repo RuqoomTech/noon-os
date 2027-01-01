@@ -2,6 +2,15 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2027-01-01 — The touch layout of the N8, part of 5.19
+  ([ADR 0052](../decisions/0052-the-touch-layout-of-the-n8.md)).
+  - A [study of the Nokia N8's last software](../research/n8-firmware.md): facts only, as a guide to
+    the newest Symbian.
+  - Avkon uses `10283389.dll`, as the N8 did, with larger rows and text. The five pictures of
+    `run.py avkon` are new.
+  - `crml.py` no longer doubles the backslashes of a path: `.confml` files already have two. 67
+    settings for sounds and touch feedback were wrong. Nothing uses them yet.
+  - Next: decide on the branch `RCL_3`, for the home screen.
 - 2027-01-01 — CI builds the ROM with Avkon.
   - CI leaves out the packages that the build does not use. It now brings `adaptation/stubs`, where
     Symbian's stand-ins for the lights server are.

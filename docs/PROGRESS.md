@@ -27,7 +27,7 @@ English and Arabic, and they get keys and touches. Symbian's own drawing tests p
 **An app starts by its name**: `run.py app` lists the apps and starts one, which draws a text and
 takes a touch. Symbian's own tests of its text layout pass (`run.py texttest`).
 **Apps with the S60 look run**: `run.py avkon` starts two of S60's own test apps, with title, clock,
-softkeys, menu, a list and a note, in the default theme.
+softkeys, menu, a list and a note, in the default theme and the touch layout of the Nokia N8.
 
 ## Where to pick up
 
@@ -37,7 +37,9 @@ softkeys, menu, a list and a note, in the default theme.
    for it (`SCR_XSCALE1 2`, `SCR_YSCALE1 2` in `wsini.ini`). With it, touches and places are right,
    but the 32 bit drawing of the screen driver (`BMDRAW32.CPP`) never looks at it, as
    `BMDRAW16.CPP` does.
-2. The home screen (5.24). The one that was released is written in Qt.
+2. The home screen (5.24). The one in our sources is written in Qt. The one of the Nokia N8 is plain
+   Avkon, and most of its source is public in the branch `RCL_3`, which we have not imported: see
+   the [study of the N8](research/n8-firmware.md). Whether we take it is open.
 3. Small faults that Avkon survives: some icons that are not found (-19); two plug-ins of ECom that
    the apps ask for; `errorres.rsc` is not in the ROM, so an app's error note has no text; black
    edges round the softkeys while a menu is open. In the picture tables of the camera format (EXIF)
@@ -74,7 +76,7 @@ run it once with nothing else.
 | 5.16 | Icons | Moved | Avkon's icon server draws them: with 5.20 |
 | 5.17 | An app | Done | `symbian/qemu/apps/hello`; `run.py app` |
 | 5.18 | The stand-ins of ADR 0007 | Done | `symbian/qemu/stubs`, ADR 0049 |
-| 5.19 | Layouts | 360x640 done | 360x800, drawn at twice the size, is left |
+| 5.19 | Layouts | 360x640 done | [ADR 0052](decisions/0052-the-touch-layout-of-the-n8.md); 360x800, drawn at twice the size, is left |
 | 5.20 | Skins and icons | Done | [ADR 0051](decisions/0051-the-first-avkon-apps.md); `skin.py`, with Symbian's own compiler |
 | 5.21 | `avkon.dll` compiles and links | Done | With Uikon's controls and dialogs |
 | 5.22 | The servers it asks for | Done | ADR 0051 lists those that are left out |
