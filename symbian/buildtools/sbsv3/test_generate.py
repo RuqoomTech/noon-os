@@ -362,6 +362,15 @@ class SmallTreeTest(unittest.TestCase):
         with self.assertRaisesRegex(symbuild.BuildFileError, "two resources make"):
             generate.ninja_text(self.plan(), TOOLS)
 
+    def test_a_resource_waits_for_what_a_header_written_by_hand_includes(self) -> None:
+        self.add_component()
+        self.write("symbian/ui/part/src/two.rss", "#include <all.rsg>\n")
+        self.write("symbian/ui/part/inc/all.rsg", "#include <main.rsg>\n")  # as Symbian's eikon.rsg
+        self.write("symbian/ui/part/group/two.mmp", "TARGET two.dll\nTARGETTYPE plugin\nSOURCEPATH ../src\nSOURCE ui.c\n"
+                                                    "START RESOURCE two.rss\nEND\n")
+        self.write("board/bld.inf", "PRJ_MMPFILES\nedll\n../symbian/ui/part/group/ui\n../symbian/ui/part/group/two\n")
+        self.assertRegex(generate.ninja_text(self.plan(), TOOLS), r"(?m): rcomp symbian/ui/part/src/two\.rss \|.* out/b/epoc32/include/main\.rsg ")
+
     def test_options_reach_only_their_own_program(self) -> None:
         self.add_program("SOURCE start.S", "OPTION CLANG -ffunction-sections", "LINKEROPTION CLANG --gc-sections")
         self.write("board/start.S", "")

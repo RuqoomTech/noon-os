@@ -98,14 +98,18 @@ jobs:
 
       # Every program for the virt board, release and debug. A missing function
       # stops the link. Then compare the stubs in the image with the map (ADR 0014).
+      # -k 0 shows every error, not only the first. missingdeps finds a header that is made later
+      # than it is needed.
       # bash on Windows too: PowerShell goes on after a command that fails, and passes.
       - name: Build the nanokernel
         shell: bash
         run: |
           python symbian/buildtools/sbsv3/generate.py
           python symbian/buildtools/sbsv3/generate.py --debug
-          ninja -f out/virt/build.ninja
-          ninja -f out/virt-debug/build.ninja
+          ninja -k 0 -f out/virt/build.ninja
+          ninja -k 0 -f out/virt-debug/build.ninja
+          ninja -f out/virt/build.ninja -t missingdeps
+          ninja -f out/virt-debug/build.ninja -t missingdeps
           python symbian/qemu/baseport/virt/run.py --check-map
           python symbian/qemu/baseport/virt/run.py --check-map --debug
           python symbian/buildtools/rom/romformat.py --check

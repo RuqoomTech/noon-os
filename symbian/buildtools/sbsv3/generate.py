@@ -213,7 +213,7 @@ class Plan:
     exports: dict[str, str] = field(default_factory=dict)  # epoc32 path -> source file
     icons: list[symbuild.Icons] = field(default_factory=list)
     skins: list[symbuild.Skin] = field(default_factory=list)
-    skin_sources: list[str] = field(default_factory=list)  # of the compiler of themes
+    skin_sources: list[str] = field(default_factory=list)  # of the compiler of themes, and its headers
     execs: str = ""  # the list of system calls, if the kernel has one
     hal: dict[str, tuple[str, str]] = field(default_factory=dict)  # settings -> epoc32 path, option
     roms: list[str] = field(default_factory=list)  # .oby files
@@ -296,7 +296,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     plan.hal = hal
     plan.icons = list({item.target: item for item in icons}.values())  # one bld.inf may include another
     plan.skins = skins
-    plan.skin_sources = [path for path in index.exact if path.startswith(f"{SKIN_SOURCES}/sdcsrc/")] if skins else []
+    plan.skin_sources = [path for path in index.exact if path.startswith((f"{SKIN_SOURCES}/sdcsrc/", f"{SKIN_SOURCES}/sdcinc/"))] if skins else []
     for path, source in index.exact.items():
         if path.startswith("epoc32/include/") and path != source:
             if len(index.folded[path.lower()]) > 1:  # they would overwrite each other on Windows
@@ -387,8 +387,7 @@ def made_headers_in(root: Path, source: str, index: symbuild.FileIndex) -> list[
         for name in re.findall(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', text, re.M):
             name = PurePosixPath(name.replace("\\", "/")).name.lower()
             if name.endswith((".rsg", ".mbg")):
-                found[name] = None
-                continue
+                found[name] = None  # Symbian wrote some by hand, such as eikon.rsg, which includes others
             for path in index.by_name(name):
                 if path not in seen:
                     seen.add(path)
@@ -533,7 +532,8 @@ def resource_lines(plan: Plan, built: Callable[[str], str], clang: str | Path) -
                   f"  name = {skin.name}",
                   f"  flags = {command('--skn', skn, '--mif', mif, *(word for path in archives for word in ('--icons', path)))}"]
     if plan.skins:
-        lines += [f"build {esc(f'{plan.out}/{SKIN_COMPILER}')}: hostcxx {' '.join(map(esc, plan.skin_sources))} || exports",
+        sources, others = ([esc(path) for path in plan.skin_sources if path.endswith(".cpp") == is_source] for is_source in (True, False))
+        lines += [f"build {esc(f'{plan.out}/{SKIN_COMPILER}')}: hostcxx {' '.join(sources)} | {' '.join(others)} || exports",
                   f"  flags = {command(*SKIN_FLAGS, '-I', f'{SKIN_SOURCES}/sdcinc', '-I', f'{plan.out}/epoc32/include/mw')}"]
     return lines
 

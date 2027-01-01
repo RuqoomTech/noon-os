@@ -19,6 +19,9 @@
 #define _SDCCOMPAT_H
 
 #include <wchar.h>
+#include <stdlib.h> // NOON: these three came with other headers in older compilers for Linux
+#include <string.h> // NOON
+#include <time.h> // NOON
 
 /* _MSC_VER for checking VC6, so that we can keep this library still compilable using `tools'. */
 #if (defined(__MSVCRT__) || defined(_MSC_VER))
