@@ -17,6 +17,7 @@ class PackageTest(unittest.TestCase):
         self.assertEqual(package.folder_of("oss.FCL.sf.mw.qt"), "symbian/qt")
         self.assertEqual(package.folder_of("oss.FCL.sf.adapt.Qemu"), "symbian/adaptation/Qemu")
         self.assertEqual(package.folder_of("oss.API_REF.Public_API"), "symbian/publicapi")
+        self.assertEqual(package.folder_of("oss.FCL.sf.app.homescreen", "RCL_3"), "symbian/rcl3/homescreen")
         with self.assertRaises(package.PackageError):
             package.folder_of("oss.FCL.other")
 
@@ -42,7 +43,7 @@ class PackageTest(unittest.TestCase):
                                       capture_output=True, text=True).stdout.strip()
 
             def repo(where: str, branch: str, files: dict[str, bytes]) -> None:
-                (root / where).mkdir()
+                (root / where).mkdir(parents=True)
                 git(where, "init", "-q", "-b", branch)
                 git(where, "config", "user.name", "t")
                 git(where, "config", "user.email", "t")
@@ -55,7 +56,6 @@ class PackageTest(unittest.TestCase):
 
             repo("oss.FCL.sf.mw.qt.git", "up", {"a.cpp": b"theirs", "new.cpp": b"x\r\n"})
             repo("ours", "main", {"symbian/qt/a.cpp": b"changed"})
-            (root / "ours/.git/objects/info/alternates").write_text(str(root / "oss.FCL.sf.mw.qt.git/.git/objects").replace("\\", "/"))
             with (mock.patch.object(package, "REPO", root / "ours"), mock.patch("builtins.print"),
                   mock.patch.object(sys, "argv", ["package.py", "--branch", "import", "--mirror", str(root)])):
                 self.assertEqual(package.main(), 0)
@@ -63,6 +63,17 @@ class PackageTest(unittest.TestCase):
             self.assertEqual(git("ours", "diff", "--name-status", "main", "import").split("\n"),
                              ["A\tsymbian/qt/UPSTREAM.md", "A\tsymbian/qt/new.cpp"])
             self.assertEqual(git("ours", "cat-file", "-s", "import:symbian/qt/new.cpp"), "3")
+
+            # The release line: beside the main one, and without the files that say they are confidential.
+            repo("rcl3/oss.FCL.sf.mw.qt.git", "up", {"a.cpp": b"newer", "b.dtd": b"This material also contains confidential \r\n"})
+            with (mock.patch.object(package, "REPO", root / "ours"), mock.patch("builtins.print"), mock.patch.object(
+                    sys, "argv", ["package.py", "--branch", "line", "--mirror", str(root / "rcl3"), "--line", "RCL_3"])):
+                self.assertEqual(package.main(), 0)
+            self.assertEqual(git("ours", "diff", "--name-status", "main", "line").split("\n"),
+                             ["A\tsymbian/rcl3/qt/UPSTREAM.md", "A\tsymbian/rcl3/qt/a.cpp"])
+            record = git("ours", "show", "line:symbian/rcl3/qt/UPSTREAM.md")
+            self.assertIn("| Branch | `BRANCH_RCL_3` |", record)
+            self.assertIn("`b.dtd`: its own header says", record)
 
 
 if __name__ == "__main__":
