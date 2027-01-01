@@ -39,10 +39,12 @@ inline TLiwVariant::TLiwVariant(TInt64 aValue) : iTypeId(LIW::EVariantTypeNull),
     Set(aValue);
     }
 
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and so is TBool (ADR 0013)
 inline TLiwVariant::TLiwVariant(TBool aValue) : iTypeId(LIW::EVariantTypeNull), iPtrC(), iPtrC8()
     {   
     Set(aValue);
     }
+#endif
     
 inline TLiwVariant::TLiwVariant(TUint aValue) : iTypeId(LIW::EVariantTypeNull), iPtrC(), iPtrC8()
     {   
@@ -153,11 +155,13 @@ inline TLiwVariant& TLiwVariant::operator=(const CLiwBuffer* aValue)
     return *this;
     }
     
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and so is TBool (ADR 0013)
 inline TLiwVariant& TLiwVariant::operator=(TBool aValue)
     {
     Set(aValue);
     return *this;
     }
+#endif
 
 inline TLiwVariant& TLiwVariant::operator=(TUint aValue)
     {

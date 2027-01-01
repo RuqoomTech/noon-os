@@ -30,7 +30,7 @@ const TImplementationProxy ImplementationTable[] =
 #ifdef __EABI__ 
 	IMPLEMENTATION_PROXY_ENTRY( KhspsDefinitionEngineImplUid, ChspsDefinitionEngine::NewL) 
 #else
-    {KhspsDefinitionEngineImplUid, ChspsDefinitionEngine::NewL}
+    {KhspsDefinitionEngineImplUid, (TProxyNewLPtr)ChspsDefinitionEngine::NewL}	// NOON: 64-bit
 #endif
 	};
 

@@ -830,10 +830,14 @@ public:
 	IMPORT_C TPtrC ColDes(TDbColNo aCol) const;
 //
 	IMPORT_C void SetColNullL(TDbColNo aCol);
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and TUint32 is TUint (ADR 0013)
 	inline void SetColL(TDbColNo aCol,TInt aValue);
+#endif
 	IMPORT_C void SetColL(TDbColNo aCol,TInt32 aValue);
 	IMPORT_C void SetColL(TDbColNo aCol,TInt64 aValue);
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and TUint32 is TUint (ADR 0013)
 	inline void SetColL(TDbColNo aCol,TUint aValue);
+#endif
 	IMPORT_C void SetColL(TDbColNo aCol,TUint32 aValue);
 	IMPORT_C void SetColL(TDbColNo aCol,TReal32 aValue) __SOFTFP;
 	IMPORT_C void SetColL(TDbColNo aCol,TReal64 aValue) __SOFTFP;

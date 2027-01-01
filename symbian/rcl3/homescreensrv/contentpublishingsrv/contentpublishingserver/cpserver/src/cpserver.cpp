@@ -15,7 +15,7 @@
 *
 */
 
-#include <mw/MemoryManager.h>
+// NOON: #include <mw/MemoryManager.h>
 #include <liwcommon.h>
 #include <ecom/ecom.h>
 #include <fbs.h>
@@ -397,11 +397,11 @@ void CCPServer::ResetAndUpdateFlagL( CCPLiwMap* aMap )
 //
 TInt E32Main()
     {
-    RAllocator* iAllocator = MemoryManager::SwitchToFastAllocator();
+    // NOON: RAllocator* iAllocator = MemoryManager::SwitchToFastAllocator(); The normal allocator does, without the web browser's.
     
     //Get the return value (needs to call CloseFastAllocator() before return)
     TInt iReturnValue = CCPServer::ThreadStart( );
-    MemoryManager::CloseFastAllocator(iAllocator);
+    // NOON: MemoryManager::CloseFastAllocator(iAllocator);
     return iReturnValue;  
     }
 

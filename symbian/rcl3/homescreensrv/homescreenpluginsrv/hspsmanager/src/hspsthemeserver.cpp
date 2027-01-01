@@ -19,7 +19,7 @@
 #define __INCLUDE_CAPABILITY_NAMES__
 
 // INCLUDE FILES
-#include <mw/MemoryManager.h>
+// NOON: #include <mw/MemoryManager.h>
 #include <centralrepository.h>
 #include <f32file.h>
 #include <bautils.h>
@@ -193,7 +193,7 @@ TInt E32Main()
         }
     fullName = KNullDesC();
     
-    RAllocator* iAllocator = MemoryManager::SwitchToFastAllocator();
+    // NOON: RAllocator* iAllocator = MemoryManager::SwitchToFastAllocator(); The normal allocator does, without the web browser's.
     
     __UHEAP_MARK;
     CTrapCleanup* cleanup=CTrapCleanup::New();
@@ -205,7 +205,7 @@ TInt E32Main()
         }
     __UHEAP_MARKEND;
     
-    MemoryManager::CloseFastAllocator(iAllocator);
+    // NOON: MemoryManager::CloseFastAllocator(iAllocator);
     
     return r;
     }

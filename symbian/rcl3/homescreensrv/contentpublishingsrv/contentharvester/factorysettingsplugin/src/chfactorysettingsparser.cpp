@@ -108,7 +108,7 @@ CCHFactorySettingsParser::~CCHFactorySettingsParser()
 TInt CCHFactorySettingsParser::RestoreL( const TDesC& aStr, TBool aUnInstall )
     {
     CP_DEBUG(_L8("CCHFactorySettingsParser::RestoreL" ));
-    TInt err;
+    TInt err( KErrNone );	// NOON: it had no value if the file was not complete
     iContentTree = CXCFWTree::NewL( );
 
     iContentEngine->LoadL( *iContentTree, aStr );

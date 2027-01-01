@@ -381,19 +381,23 @@ inline TReal RDbRowSet::ColReal(TDbColNo aCol) const
 
 @param aCol The column ordinal of the column to set.
 @param aValue The new column value. */
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and TUint32 is TUint (ADR 0013)
 inline void RDbRowSet::SetColL(TDbColNo aCol,TInt aValue)
 	{
 	SetColL(aCol, TInt32(aValue));
 	}
+#endif
 
 /** Sets a signed integer column value. The type should fit into a TInt.
 
 @param aCol The column ordinal of the column to set.
 @param aValue The new column value. */
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and TUint32 is TUint (ADR 0013)
 inline void RDbRowSet::SetColL(TDbColNo aCol,TUint aValue)
 	{
 	SetColL(aCol,TUint32(aValue));
 	}
+#endif
 
 // Class TDbWindow
 /** Constructs this object with a size of ENone. This can be used to request a 

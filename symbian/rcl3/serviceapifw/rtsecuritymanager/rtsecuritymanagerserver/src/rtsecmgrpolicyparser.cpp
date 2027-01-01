@@ -34,6 +34,17 @@
 #include <gmxmltext.h>
 #include <gmxmlnode.h>
 
+// NOON: in the place of dynamic_cast, which needs type information that we compile without (ADR 0040).
+// Each node knows its kind. A node of another kind gives NULL, as there.
+static CMDXMLElement* AsElement(CMDXMLNode* aNode)
+	{
+	return aNode && aNode->NodeType() == CMDXMLNode::EElementNode ? static_cast<CMDXMLElement*>(aNode) : NULL;
+	}
+static CMDXMLText* AsText(CMDXMLNode* aNode)
+	{
+	return aNode && aNode->NodeType() == CMDXMLNode::ETextNode ? static_cast<CMDXMLText*>(aNode) : NULL;
+	}
+
 _LIT (KPolicy, "policy");
 _LIT (KAllow, "allow");
 _LIT (KUser, "user");
@@ -195,7 +206,7 @@ void CPolicyParser::ParseFileCompleteL()
         					if ( nodeName.CompareF (KAlias)== 0)
         						{
         						CMDXMLElement
-        								* aliasNode = dynamic_cast<CMDXMLElement*>(childNode);
+        								* aliasNode = AsElement(childNode);	// NOON: no dynamic_cast
         					
         						//store alias information in object
         						CPermission* aliasObj = NULL;
@@ -269,7 +280,7 @@ void CPolicyParser::ParseFileCompleteL()
         					if ( nodeName.CompareF (KDomain)== 0)
         						{
         						CMDXMLElement
-        								* domainNode = dynamic_cast<CMDXMLElement*>(childNode);
+        								* domainNode = AsElement(childNode);	// NOON: no dynamic_cast
         						CProtectionDomain* pPolicy=  NULL;
         
         							{//Get the attribute "name" to get the domain name		    								    		
@@ -485,7 +496,7 @@ TInt CPolicyParser::GetCapsNode(CMDXMLElement* aParentDomainNode,
 				{
 				if ( 0==childNode->NodeName().Compare (aNodeName))
 					{
-					CMDXMLElement* pAllowNode = dynamic_cast<CMDXMLElement*>(childNode);
+					CMDXMLElement* pAllowNode = AsElement(childNode);	// NOON: no dynamic_cast
 					aCapNodes.AppendL (pAllowNode);
 					}
 
@@ -512,7 +523,7 @@ CMDXMLElement* CPolicyParser::GetCapsNode(CMDXMLElement* aParentDomainNode,
 				{
 				if ( 0==childNode->NodeName().Compare (aNodeName))
 					{
-					CMDXMLElement* pAllowNode = dynamic_cast<CMDXMLElement*>(childNode);
+					CMDXMLElement* pAllowNode = AsElement(childNode);	// NOON: no dynamic_cast
 					return pAllowNode;
 					}
 
@@ -540,7 +551,7 @@ TInt CPolicyParser::GetCapabilities(CMDXMLElement* aParentNode,
 				CMDXMLNode* capabilitiesNode=  NULL;
 				if ( 0==childNode->NodeName().CompareF (KCapabilities))
 					{
-					capabilitiesNode = dynamic_cast<CMDXMLElement*>(childNode);
+					capabilitiesNode = AsElement(childNode);	// NOON: no dynamic_cast
 
 					//traverse <capability/> nodes under <capabilities/>
 					if ( capabilitiesNode->HasChildNodes ())
@@ -560,7 +571,7 @@ TInt CPolicyParser::GetCapabilities(CMDXMLElement* aParentNode,
 									if ( CMDXMLNode::ETextNode==capChildNode->NodeType ())
 										{
 										CMDXMLText
-												* capTextNode = dynamic_cast<CMDXMLText*>(capChildNode);
+												* capTextNode = AsText(capChildNode);	// NOON: no dynamic_cast
 										//Extract text out of this node
 										TCapability
 												cap = GetCapability (capTextNode->Data ());
@@ -716,7 +727,7 @@ TInt CPolicyParser::GetCapabilitiesForGroup(CMDXMLElement* aParentNode,
 				CMDXMLNode* capabilitiesNode=  NULL;
 				if ( 0==childNode->NodeName().CompareF (KCapabilities))
 					{
-					capabilitiesNode = dynamic_cast<CMDXMLElement*>(childNode);
+					capabilitiesNode = AsElement(childNode);	// NOON: no dynamic_cast
 
 					//traverse <capability/> nodes under <capabilities/>
 					if ( capabilitiesNode->HasChildNodes ())
@@ -736,7 +747,7 @@ TInt CPolicyParser::GetCapabilitiesForGroup(CMDXMLElement* aParentNode,
 									if ( CMDXMLNode::ETextNode==capChildNode->NodeType ())
 										{
 										CMDXMLText
-												* capTextNode = dynamic_cast<CMDXMLText*>(capChildNode);
+												* capTextNode = AsText(capChildNode);	// NOON: no dynamic_cast
 										//Extract text out of this node
 										TCapability
 												cap = GetCapability (capTextNode->Data ());
@@ -872,7 +883,7 @@ TInt CPolicyParser::GetConditions(CMDXMLElement* aParentNode, TUserPromptOption&
 				CMDXMLNode* condNode=  NULL;
 				if ( 0==childNode->NodeName().CompareF (KCondition))
 					{
-					condNode = dynamic_cast<CMDXMLElement*>(childNode);
+					condNode = AsElement(childNode);	// NOON: no dynamic_cast
 
 					if ( condNode->HasChildNodes ())
 						{
@@ -882,7 +893,7 @@ TInt CPolicyParser::GetConditions(CMDXMLElement* aParentNode, TUserPromptOption&
 							if ( CMDXMLNode::ETextNode==condChildNode->NodeType ())
 								{
 								CMDXMLText
-										* condition = dynamic_cast<CMDXMLText*>(condChildNode);
+										* condition = AsText(condChildNode);	// NOON: no dynamic_cast
 
 								if ( condition)
 									{
@@ -983,7 +994,7 @@ TUserPromptOption CPolicyParser::GetDefaultCondition(CMDXMLElement* aParentNode)
 				CMDXMLNode* condNode=  NULL;
 				if ( 0==childNode->NodeName().CompareF (KDefCondition))
 					{
-					condNode = dynamic_cast<CMDXMLElement*>(childNode);
+					condNode = AsElement(childNode);	// NOON: no dynamic_cast
 
 					if ( condNode->HasChildNodes ())
 						{
@@ -992,7 +1003,7 @@ TUserPromptOption CPolicyParser::GetDefaultCondition(CMDXMLElement* aParentNode)
 							if ( CMDXMLNode::ETextNode==condChildNode->NodeType ())
 								{
 								CMDXMLText
-										* condition = dynamic_cast<CMDXMLText*>(condChildNode);
+										* condition = AsText(condChildNode);	// NOON: no dynamic_cast
 
 								if ( condition)
 									{

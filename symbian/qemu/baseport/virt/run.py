@@ -19,6 +19,7 @@ Usage, from anywhere:
     py -3 symbian/qemu/baseport/virt/run.py window --picture # saves the picture that it compares with
     py -3 symbian/qemu/baseport/virt/run.py app              # an app starts by its name, draws and takes a touch
     py -3 symbian/qemu/baseport/virt/run.py avkon            # two apps with the S60 look: a menu, a list and a note
+    py -3 symbian/qemu/baseport/virt/run.py home             # the services of the home screen: settings, content, database
     py -3 symbian/qemu/baseport/virt/run.py disk             # files on the virtual disk stay after a restart
     py -3 symbian/qemu/baseport/virt/run.py screen           # a program draws, and QEMU's picture is compared
     py -3 symbian/qemu/baseport/virt/run.py input            # keys and touches arrive
@@ -76,7 +77,7 @@ SLOW_TESTS = ("t_tbma", "t_memcpy", "gditest_linebreak", "bitgditest_font", "bit
 # Seconds; every other program gets 10.
 TIMEOUTS = {"nktest": 120.0, "e32test": 120.0, "e32ram": 120.0, "f32test": 120.0, "servicetest": 120.0,
             "drawtest": 1500.0, "shelltest": 300.0, "platsec": 60.0, "window": 30.0,
-            "app": 60.0, "avkon": 120.0, "texttest": 300.0}
+            "app": 60.0, "avkon": 120.0, "home": 90.0, "texttest": 300.0}
 
 
 # The deliberate crashes: name, what the report must say, and whether pc lies in the function
@@ -117,7 +118,7 @@ KERNEL_CASES = [
 ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest", "e32test": "e32test",
         "e32ram": "e32ram", "f32test": "f32test", "servicetest": "servicetest", "disk": "f32test",
         "screen": "f32test", "input": "f32test", "shell": "shell", "shelltest": "shell", "platsec": "platsec",
-        "drawtest": "drawtest", "window": "window", "app": "app", "avkon": "avkon",
+        "drawtest": "drawtest", "window": "window", "app": "app", "avkon": "avkon", "home": "home",
         "texttest": "texttest"}
 TEST_LISTS = {"e32test": "e32test.iby", "e32ram": "e32test.iby", "f32test": "f32test.oby",
               "servicetest": "servicetest.oby", "drawtest": "drawtest.oby",
@@ -593,6 +594,26 @@ def run_avkon(elf: Path, timeout: float, save: bool) -> str | None:
     return None if "Closed bctestlist.exe: 0" in printed else "the first app did not end well"
 
 
+HOME_LINES = """Home: the framework has the service: 0
+Home: it gives its interface: 0
+Home: an item is added: 0
+Home: the items are listed: 0
+Home: the item has its text: 0
+Home: the theme server starts: 0
+Home: it has no home screen: 0
+Home: done""".splitlines()
+
+
+def run_home(elf: Path, timeout: float) -> str | None:
+    """The services of the home screen, which user/t_home.cpp uses."""
+    disk = elf.with_name("home.img")
+    mkdisk.make(disk, 64, [])
+    with Machine(elf, disk_args(disk), "home") as machine:
+        machine.wait_until(lambda: "Home: done" in machine.printed() or "t_home:" in machine.printed(), timeout)
+        got = [line.strip() for line in machine.printed().splitlines() if line.startswith(("Home:", "t_home"))]
+    return None if got == HOME_LINES else f"it printed {got}, not {HOME_LINES}"
+
+
 def run_input(elf: Path, timeout: float) -> str | None:
     """Sends keys and touches, and compares what user/t_input.cpp prints."""
     with Machine(elf, ["-fw_cfg", "name=opt/noon/test,string=t_input"], "input") as machine:
@@ -881,7 +902,7 @@ def main() -> int:
             return run_shell(elf)
         if args.program in ("shelltest", "platsec"):
             return run_shell_tests(elf, timeout, args.test or (["t_platsecconfig"] if args.program == "platsec" else []))
-        checks = {"screen": run_screen, "input": run_input, "window": functools.partial(run_window, save=args.picture),
+        checks = {"screen": run_screen, "input": run_input, "home": run_home, "window": functools.partial(run_window, save=args.picture),
                   "app": functools.partial(run_app, save=args.picture),
                   "avkon": functools.partial(run_avkon, save=args.picture)}
         if args.program in checks:

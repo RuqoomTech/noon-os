@@ -158,8 +158,10 @@ private:
      * @param aBool returned value
      * @retutn Symbian error code
      */
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and so is TBool (ADR 0013)
     TInt GetParam( const CLiwGenericParamList& aInParamList,
         const TDesC8& aParamName, TBool& aBool ) const;
+#endif
 
 private:
     // data

@@ -595,6 +595,7 @@ EXPORT_C TBool TLiwVariant::Get(TReal& aValue) const
     	}
     return EFalse;
     }
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and so is TBool (ADR 0013)
 EXPORT_C TBool TLiwVariant::Get(TBool& aValue) const
     {
     __TEST_INVARIANT;
@@ -605,6 +606,7 @@ EXPORT_C TBool TLiwVariant::Get(TBool& aValue) const
         }
     return EFalse;
     }
+#endif
     
 EXPORT_C TBool TLiwVariant::Get(TUint& aValue) const
     {
@@ -877,9 +879,13 @@ EXPORT_C CLiwBuffer* TLiwVariant::AsBuffer() const
     
 EXPORT_C TBool TLiwVariant::AsTBool() const
     {
+#ifdef __AARCH64__	// NOON: Set() and the constructor store a TBool as a TInt32
+    return (iTypeId == EVariantTypeTBool || iTypeId == EVariantTypeTInt32) ? iData.iInt32 : EFalse;
+#else
     TBool value = 0;
     Get(value);
     return value;
+#endif
     }   
 
 EXPORT_C TBool TLiwVariant::AsTUint() const
@@ -1060,6 +1066,7 @@ EXPORT_C void TLiwVariant::Set(const CLiwBuffer* aValue)
     __TEST_INVARIANT;
     }
 
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and so is TBool (ADR 0013)
 EXPORT_C void TLiwVariant::Set(TBool aValue)
     {
     __TEST_INVARIANT;
@@ -1071,6 +1078,7 @@ EXPORT_C void TLiwVariant::Set(TBool aValue)
     __ASSERT_DEBUG(this->AsTBool()==aValue, Panic(EPanicPostCond_Set_TBool));
     __TEST_INVARIANT;
     }
+#endif
 
 EXPORT_C void TLiwVariant::Set(TUint aValue)
     {

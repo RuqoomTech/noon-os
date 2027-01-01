@@ -251,6 +251,7 @@ TInt CBSServiceInterface::GetParam( const CLiwGenericParamList& aInParamList,
 // 
 // ---------------------------------------------------------------------------
 //
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and so is TBool (ADR 0013)
 TInt CBSServiceInterface::GetParam( const CLiwGenericParamList& aInParamList,
     const TDesC8& aParamName, TBool& aBool ) const
     {
@@ -269,3 +270,4 @@ TInt CBSServiceInterface::GetParam( const CLiwGenericParamList& aInParamList,
 
     return errCode;
     }
+#endif

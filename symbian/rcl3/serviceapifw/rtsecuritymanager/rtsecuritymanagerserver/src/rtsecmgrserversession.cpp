@@ -41,7 +41,7 @@
 void CRTSecMgrSession::CreateL()
 	{
 	if(!iSecMgrServer)
-		iSecMgrServer = dynamic_cast<CRTSecMgrServer*> (const_cast<CServer2*> (Server()));
+		iSecMgrServer = static_cast<CRTSecMgrServer*> (const_cast<CServer2*> (Server()));	// NOON: no type information (ADR 0040)
 		
 	iSecMgrServer->AddSession ();
 

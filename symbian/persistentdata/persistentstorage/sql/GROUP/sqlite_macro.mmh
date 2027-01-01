@@ -98,3 +98,7 @@ MACRO SQLITE_OMIT_TRACE=1
 MACRO SQLITE_DEBUG
 
 #endif //end of "#if defined WINS || defined WINSCW"
+
+// NOON: long double is the same as double for the compilers of 32-bit ARM. On AArch64 it has 128 bits, which
+// the processor cannot calculate.
+MACRO LONGDOUBLE_TYPE=double

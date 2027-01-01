@@ -1,0 +1,19 @@
+// What tries the services of the home screen: run.py home. The ROM home.oby has it.
+
+target			t_home.exe
+targettype		exe
+
+sourcepath		.
+source			t_home.cpp
+
+library			euser.lib efsrv.lib domaincli.lib ssmcmn.lib liwservicehandler.lib hspsrequestclient.lib hspsodt.lib
+
+MW_LAYER_SYSTEMINCLUDE_SYMBIAN
+
+uid				0x1000007a
+vendorid		0x70000001
+// Without TCB: a program can only use plug-ins that have all of its capabilities, and these do not have it.
+capability		all -tcb
+
+// For Symbian's own headers, as in its packages.
+option			CLANG -Wno-delete-incomplete -Wno-microsoft-extra-qualification

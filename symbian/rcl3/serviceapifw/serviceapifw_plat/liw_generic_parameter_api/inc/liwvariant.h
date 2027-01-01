@@ -93,7 +93,9 @@ class TLiwVariant
         *
         * @param aValue The value to set for this variant object.
         */
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and so is TBool (ADR 0013)
         inline TLiwVariant(TBool aValue);
+#endif
         
         /**
         * Constructor from a value.
@@ -251,7 +253,9 @@ class TLiwVariant
         *               parameter type, the parameter will not be modified.
         * @return ETrue if aValue was set, EFalse if types did not match.
         */
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and so is TBool (ADR 0013)
         IMPORT_C TBool Get(TBool& aValue) const;
+#endif
         
         
         /**
@@ -442,7 +446,9 @@ class TLiwVariant
         * @param aValue Value for this variant object to hold.
         * @post *this == aValue
         */
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and so is TBool (ADR 0013)
         IMPORT_C void Set(TBool aValue);
+#endif
         
         /**
         * Sets Boolean value to this variant. The previous value is overwritten.
@@ -581,7 +587,9 @@ class TLiwVariant
         *
         * @param aValue The source object.
         */        
+#ifndef __AARCH64__	// NOON: TInt32 is TInt there, and so is TBool (ADR 0013)
         inline TLiwVariant& operator=(TBool aValue);
+#endif
         
         /**
         * Assignment operator for the variant.
