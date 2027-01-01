@@ -18,6 +18,7 @@ Usage, from anywhere:
     py -3 symbian/qemu/baseport/virt/run.py window           # two programs with windows, keys and touches
     py -3 symbian/qemu/baseport/virt/run.py window --picture # saves the picture that it compares with
     py -3 symbian/qemu/baseport/virt/run.py app              # an app starts by its name, draws and takes a touch
+    py -3 symbian/qemu/baseport/virt/run.py avkon            # two apps with the S60 look: a menu, a list and a note
     py -3 symbian/qemu/baseport/virt/run.py disk             # files on the virtual disk stay after a restart
     py -3 symbian/qemu/baseport/virt/run.py screen           # a program draws, and QEMU's picture is compared
     py -3 symbian/qemu/baseport/virt/run.py input            # keys and touches arrive
@@ -75,7 +76,7 @@ SLOW_TESTS = ("t_tbma", "t_memcpy", "gditest_linebreak", "bitgditest_font", "bit
 # Seconds; every other program gets 10.
 TIMEOUTS = {"nktest": 120.0, "e32test": 120.0, "e32ram": 120.0, "f32test": 120.0, "servicetest": 120.0,
             "drawtest": 1500.0, "shelltest": 300.0, "platsec": 60.0, "window": 30.0,
-            "app": 60.0, "texttest": 300.0}
+            "app": 60.0, "avkon": 120.0, "texttest": 300.0}
 
 
 # The deliberate crashes: name, what the report must say, and whether pc lies in the function
@@ -116,7 +117,8 @@ KERNEL_CASES = [
 ROMS = {"kernel": "kernel", "kerneltest": "kerneltest", "kernelcrash": "kerneltest", "e32test": "e32test",
         "e32ram": "e32ram", "f32test": "f32test", "servicetest": "servicetest", "disk": "f32test",
         "screen": "f32test", "input": "f32test", "shell": "shell", "shelltest": "shell", "platsec": "platsec",
-        "drawtest": "drawtest", "window": "window", "app": "app", "texttest": "texttest"}
+        "drawtest": "drawtest", "window": "window", "app": "app", "avkon": "avkon",
+        "texttest": "texttest"}
 TEST_LISTS = {"e32test": "e32test.iby", "e32ram": "e32test.iby", "f32test": "f32test.oby",
               "servicetest": "servicetest.oby", "drawtest": "drawtest.oby",
               "texttest": "texttest.oby"}  # the tests in a ROM
@@ -547,6 +549,50 @@ def run_app(elf: Path, timeout: float, save: bool) -> str | None:
     return None if got == expected else f"it printed {got}, not {expected}"
 
 
+# Two of S60's own test apps, which user/t_avkon.cpp starts one after the other. For each picture: its
+# name, what is done before it, and how many seconds later it is saved with --picture.
+AVKON_MENU, AVKON_RIGHT = (60, 615), (300, 615)            # the two softkeys
+AVKON_STEPS = (("app", (), 20.0), ("menu", (AVKON_MENU, "down"), 2.0), ("list", ("ret", "ret"), 3.0),
+               ("second", (AVKON_RIGHT,), 8.0), ("note", (AVKON_MENU, "down", "ret", "ret"), 1.0))
+AVKON_CLOCK = (262, 15, 345, 40)                           # left, top, right and bottom: not compared
+
+
+def without(box: tuple[int, int, int, int], picture: tuple[int, int, bytes]) -> tuple[int, int, bytes]:
+    """The picture with a part of it in black."""
+    width, height, pixels = picture
+    left, top, right, bottom = box
+    rows = bytearray(pixels)
+    for y in range(top, bottom):
+        rows[(y * width + left) * 3:(y * width + right) * 3] = bytes((right - left) * 3)
+    return width, height, bytes(rows)
+
+
+def run_avkon(elf: Path, timeout: float, save: bool) -> str | None:
+    """Apps with the S60 look: title, softkeys, menu, list and note, each compared with a picture."""
+    disk = elf.with_name("avkon.img")
+    mkdisk.make(disk, 64, [])
+    image = elf.with_name("avkon-screen.ppm")
+    with Machine(elf, disk_args(disk), "avkon") as machine:
+        for name, actions, seconds in AVKON_STEPS:
+            for action in actions:
+                machine.key(action) if isinstance(action, str) else touch(machine, *action)
+                time.sleep(0.7)                            # a person is not faster
+            right = HERE / f"avkon-{name}.png"
+            if save:
+                time.sleep(seconds)
+                write_png(right, *without(AVKON_CLOCK, machine.picture(image)))
+                continue
+            expected = read_png(right)
+            end = time.monotonic() + timeout
+            while (got := without(AVKON_CLOCK, machine.picture(image))) != expected:
+                if time.monotonic() > end or machine.process.poll() is not None:
+                    write_png(elf.with_name(right.name), *got)
+                    return f"{elf.with_name(right.name).relative_to(REPO).as_posix()} differs from {right.name}"
+                time.sleep(0.3)
+        printed = machine.printed()
+    return None if "Closed bctestlist.exe: 0" in printed else "the first app did not end well"
+
+
 def run_input(elf: Path, timeout: float) -> str | None:
     """Sends keys and touches, and compares what user/t_input.cpp prints."""
     with Machine(elf, ["-fw_cfg", "name=opt/noon/test,string=t_input"], "input") as machine:
@@ -836,7 +882,8 @@ def main() -> int:
         if args.program in ("shelltest", "platsec"):
             return run_shell_tests(elf, timeout, args.test or (["t_platsecconfig"] if args.program == "platsec" else []))
         checks = {"screen": run_screen, "input": run_input, "window": functools.partial(run_window, save=args.picture),
-                  "app": functools.partial(run_app, save=args.picture)}
+                  "app": functools.partial(run_app, save=args.picture),
+                  "avkon": functools.partial(run_avkon, save=args.picture)}
         if args.program in checks:
             problem = checks[args.program](elf, timeout)
             print(f"FAIL: {problem}" if problem else "PASS")

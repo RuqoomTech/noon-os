@@ -767,7 +767,7 @@ void CBCTestListEiklistCase::TestEikListBoxL()
     
     TInt eventModified = iListBox->EventModifiers();
     AssertTrueL( ETrue, KTextListTest45 );
-    CEikListBox::TReasonForFocusLost reason = 
+    TInt reason = // NOON: the name of the type is protected
         iListBox->ReasonForFocusLostL();
     AssertTrueL( ETrue, KTextListTest46 );
     iListBox->EditItemL( 40 );

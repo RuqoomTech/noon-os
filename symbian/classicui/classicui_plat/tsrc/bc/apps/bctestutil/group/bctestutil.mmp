@@ -22,6 +22,7 @@
 
 
 
+#include <platform_paths.hrh> // NOON: for APP_LAYER_SYSTEMINCLUDE
 TARGET        bctestutil.dll
 TARGETTYPE    dll
 UID           0x1000008d 0x20004742
@@ -41,6 +42,7 @@ SOURCE        bctestEndCase.cpp
 USERINCLUDE     . ../inc
 
 SYSTEMINCLUDE   /epoc32/include 
+APP_LAYER_SYSTEMINCLUDE // NOON: the headers are in mw and app now
 
 LIBRARY    efsrv.lib
 LIBRARY    ws32.lib
