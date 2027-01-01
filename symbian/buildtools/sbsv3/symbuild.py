@@ -797,6 +797,18 @@ class Pictures:
 
 
 @dataclass
+class StringTable:
+    """A list of fixed words that becomes C++: START STRINGTABLE."""
+
+    source: str  # the .st file
+
+    @property
+    def name(self) -> str:
+        """That of the .cpp and the .h file made from it."""
+        return PurePosixPath(self.source).stem.lower()
+
+
+@dataclass
 class ExactMmp:
     path: str
     target: str = ""  # as written, e.g. "_virt_nkern.lib"
@@ -815,6 +827,7 @@ class ExactMmp:
     image: dict[str, list[str]] = field(default_factory=dict)  # what the ROM's header of a program says
     resources: list[Resource] = field(default_factory=list)
     pictures: list[Pictures] = field(default_factory=list)
+    tables: list[StringTable] = field(default_factory=list)
 
 
 # Accepted, with no effect on an AArch64 build.
@@ -842,9 +855,10 @@ NO_EFFECT_WITH_VALUES = {"ROMTARGET", "RAMTARGET", "DOCUMENT",
 # Kept in ExactMmp.image, for the ROM builder.
 IMAGE_KEYWORDS = {"UID", "VENDORID", "SECUREID", "CAPABILITY", "EPOCSTACKSIZE", "EPOCHEAPSIZE", "EPOCPROCESSPRIORITY",
                   "DEFFILE", "LINKAS", "NOSTRICTDEF", "VERSION"}
-# What may stand in a START RESOURCE or START BITMAP block.
+# What may stand in a START RESOURCE, START BITMAP or START STRINGTABLE block.
 BLOCK_KEYWORDS = {"RESOURCE": {"HEADER", "HEADERONLY", "TARGET", "TARGETPATH", "LANG", "UID", "DEPENDS"},
-                  "BITMAP": {"HEADER", "TARGETPATH", "SOURCEPATH", "SOURCE"}}
+                  "BITMAP": {"HEADER", "TARGETPATH", "SOURCEPATH", "SOURCE"},
+                  "STRINGTABLE": {"EXPORTPATH", "HEADERONLY"}}  # all tables' headers go to the same folder
 # START blocks for another compiler or system, skipped whole.
 OTHER_COMPILER_BLOCKS = {"ARMCC", "WINS", "WINSCW", "MARM"}
 # Compilers whose OPTION lines are skipped.
@@ -870,7 +884,7 @@ def read_mmp_exact(
     mmp = ExactMmp(rel)
     source_dir = parent_of(rel)
     skipping: Line | None = None  # the START line of a skipped block
-    block: Resource | Pictures | None = None  # the open START RESOURCE or START BITMAP
+    block: Resource | Pictures | StringTable | None = None  # the open START RESOURCE, BITMAP or STRINGTABLE
     block_path = ""  # SOURCEPATH inside a START BITMAP
     target_path = ""
 
@@ -897,11 +911,13 @@ def read_mmp_exact(
         word, *values = line.text.split()
         keyword = word.upper()
         if block is not None and not skipping:
-            kind = "RESOURCE" if isinstance(block, Resource) else "BITMAP"
+            kind = {Resource: "RESOURCE", Pictures: "BITMAP", StringTable: "STRINGTABLE"}[type(block)]
             if keyword == "END":
                 block = None
             elif keyword not in BLOCK_KEYWORDS[kind]:
                 raise line.error(f"unsupported keyword in START {kind}: {line.text}")
+            elif isinstance(block, StringTable):
+                pass
             elif keyword in ("HEADER", "HEADERONLY"):
                 block.header = True
                 if isinstance(block, Resource) and keyword == "HEADERONLY":
@@ -932,6 +948,10 @@ def read_mmp_exact(
             if len(values) > 1 and values[0].upper() == "BITMAP":
                 block, block_path = Pictures(values[1], target_path), source_dir
                 mmp.pictures.append(block)
+                continue
+            if len(values) > 1 and values[0].upper() == "STRINGTABLE":
+                block = StringTable(file(line, source_dir, values[1]))
+                mmp.tables.append(block)
                 continue
             if not values or values[0].upper() not in OTHER_COMPILER_BLOCKS:
                 raise line.error(f"unsupported block: {line.text}")

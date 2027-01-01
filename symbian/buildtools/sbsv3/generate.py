@@ -194,6 +194,7 @@ SPELLINGS = "spellings.json"  # headers whose names are written with other capit
 ICON_PLACES = [f"symbian/uiresources/uigraphics/{name}.zip" for name in
                ("Icons/data/Icons", "Icons/data/A_H", "Bitmaps2/data/Bitmaps2", "Bitmaps2/data/A_H")]
 # S60's own compiler of themes, which runs on this PC, and where a theme goes on the device
+STRING_TABLES = "epoc32/stringtables"  # where the C++ of string tables is made
 SKIN_SOURCES, SKIN_COMPILER = "symbian/uiresources/skins/AknSkins", "tools/AknSkinDescCompiler_NR.exe"
 SKIN_FOLDERS = ("private/10207114/import", "resource/skins")
 SKIN_FLAGS = ["-std=gnu++98", "-O1", "-w", "-static", "-DRD_ENHANCED_SKINNING", "-DRD_SCALABLE_UI", "-D__SERIES60_52__"]
@@ -324,6 +325,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
             raise BuildFileError(f"{path}: another .mmp already makes {mmp.target}")
         for item in [*mmp.resources, *mmp.pictures]:
             item.folder = item.folder or (PLUGIN_RESOURCES if mmp.targettype == "plugin" else RESOURCES)
+        mmp.sources += [f"{STRING_TABLES}/{table.name}.cpp" for table in mmp.tables]
         if not mmp.sources:
             raise BuildFileError(f"{path}: no SOURCE files")
         for source in mmp.sources:
@@ -457,10 +459,11 @@ def command(*words: str | Path) -> str:
 
 
 def made_headers(plan: Plan) -> list[str]:
-    """The .rsg and .mbg files that a build makes, as epoc32 paths."""
+    """The .rsg and .mbg files that a build makes, and the headers of string tables, as epoc32 paths."""
     names = [f"{resource.target}.rsg" for lib in plan.libs for resource in lib.resources if resource.header]
     names += [f"{PurePosixPath(item.target).stem}.mbg" for lib in plan.libs for item in lib.pictures if item.header]
     names += [icons.header for icons in plan.icons if icons.header]
+    names += [f"{table.name}.h" for lib in plan.libs for table in lib.tables]
     return [f"epoc32/include/{name.lower()}" for name in dict.fromkeys(names)]
 
 
@@ -527,6 +530,15 @@ def resource_lines(plan: Plan, built: Callable[[str], str], clang: str | Path) -
                       f"  made = {command(*(word for pair in outputs.items() for word in pair))}",
                       f"  name = {item.target}",
                       f"  pictures = {command(*(f'{depth}:{path}' for depth, path in item.sources))}"]
+        for table in lib.tables:
+            outputs = {"--cpp": f"{plan.out}/{STRING_TABLES}/{table.name}.cpp", "--header": f"{plan.out}/{headers[f'{table.name}.h']}"}
+            if seen.get(outputs["--cpp"]) == table.source:
+                continue
+            if outputs["--cpp"] in seen:
+                raise BuildFileError(f"{lib.path}: two string tables make {outputs['--cpp']}")
+            seen[outputs["--cpp"]] = table.source
+            lines += [f"build {' '.join(map(esc, outputs.values()))}: strings {esc(table.source)} | {RESOURCE_TOOLS}/stringtable.py",
+                      f"  made = {command(*(word for pair in outputs.items() for word in pair))}"]
     for icons in plan.icons:
         stem = PurePosixPath(icons.target).stem
         outputs = {"--mif": f"{plan.out}/z/{RESOURCES}/{stem}.mif"}
@@ -672,6 +684,9 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
            "rule skin",
            f"  command = {command(tools['python'], f'{RESOURCE_TOOLS}/skin.py', '--compiler', f'{out}/{SKIN_COMPILER}')} $flags $in",
            "  description = SKIN $name"] if plan.skins else []),
+        "rule strings",
+        f"  command = {command(tools['python'], f'{RESOURCE_TOOLS}/stringtable.py')} $in $made",
+        "  description = STRINGTABLE $in",
         "rule data",
         f"  command = {command(tools['python'])} {RESOURCE_TOOLS}/$tool $in $out $flags",
         "  description = DATA $out",
@@ -733,7 +748,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
             rule = RULES[PurePosixPath(source).suffix.lower()]
             needs = f" | {KNOWN_WARNINGS}" if rule == "cxx" else ""
             extra = [*(OWN_CXX_FLAGS if source.startswith(OWN_CODE) else []), *lib.options] if rule != "as" else []
-            if rule != "as" and PORTED.match(source):
+            if rule != "as" and (PORTED.match(source) or source.startswith(STRING_TABLES)):
                 extra = [*PORTED_FLAGS, *(["-include", f"{out}/{FEATURE_HEADER}"] if FEATURE_HEADER in plan.exports else []),
                          *extra]
             if rule != "as" and lib.targettype in USER_TYPES:
@@ -789,7 +804,8 @@ def write_plan(root: Path, plan: Plan, tools: dict[str, str | Path]) -> Path:
     exports = "".join(f"{source}\t{plan.out}/{path}\n" for path, source in plan.exports.items())
     if plan.execs:  # nothing to copy, but epoc32/ may keep them
         exports += "".join(f"\t{plan.out}/{path}\n" for path in EXEC_HEADERS.values())
-    exports += "".join(f"\t{plan.out}/{path}\n" for path in [*(path for path, _ in plan.hal.values()), *made_headers(plan)])
+    exports += "".join(f"\t{plan.out}/{path}\n" for path in [*(path for path, _ in plan.hal.values()), *made_headers(plan),
+                                                     *(f"{STRING_TABLES}/{table.name}.cpp" for lib in plan.libs for table in lib.tables)])
     write_if_changed(out / "exports.txt", exports)
     write_if_changed(out / "programs.json", programs_json(root, plan))
     write_if_changed(out / SPELLINGS, spellings_json(plan))

@@ -201,6 +201,7 @@ class ExactTest(unittest.TestCase):
     def test_errors(self) -> None:
         for text, message in {
             "START RESOURCE x.rss\nEND\n": "group/x.mmp:3: group/x.rss not found",
+            "START STRINGTABLE x.st\nEND\n": "group/x.mmp:3: group/x.st not found",
             "START OTHER\nEND\n": "unsupported block",
             "START ARMCC\n": "a START has no END",
             "#if __GNUC__ >= 3\n#endif\n": "cannot decide this condition",

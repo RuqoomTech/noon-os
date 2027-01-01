@@ -102,7 +102,7 @@ class NanokernelTest(unittest.TestCase):
                                                              "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe",
                                                              "t_files.exe", "t_letters.exe", "t_disk.exe", "t_screen.exe", "t_input.exe", "_virt_runner.exe",
                                                              *tests,
-                                                             "sgresource.dll", "t_window.exe", "t_app.exe", "t_avkon.exe", "hello.exe",
+                                                             "sgresource.dll", "t_window.exe", "t_app.exe", "t_avkon.exe", "t_home.exe", "hello.exe",
                                                              "mediaclientaudio.dll", "drmhelper.dll", "esock.dll", "lbs.dll",
                                                              "phoneclient.dll", "rfileloggerclient.dll"])
         text = generate.ninja_text(plan, TOOLS)
@@ -370,6 +370,29 @@ class SmallTreeTest(unittest.TestCase):
                                                     "START RESOURCE two.rss\nEND\n")
         self.write("board/bld.inf", "PRJ_MMPFILES\nedll\n../symbian/ui/part/group/ui\n../symbian/ui/part/group/two\n")
         self.assertRegex(generate.ninja_text(self.plan(), TOOLS), r"(?m): rcomp symbian/ui/part/src/two\.rss \|.* out/b/epoc32/include/main\.rsg ")
+
+    def test_a_string_table_becomes_a_source_and_a_header(self) -> None:
+        self.add_component()
+        self.write("symbian/ui/part/src/Words.st", "stringtable Words\nEOne one\n")
+        mmp = "TARGET {}.dll\nTARGETTYPE plugin\nSOURCEPATH ../src\nSTART STRINGTABLE {}\nEXPORTPATH /epoc32/include\nEND\nSOURCE ui.c\n"
+        self.write("symbian/ui/part/group/two.mmp", mmp.format("two", "words.st"))
+        self.write("board/bld.inf", "PRJ_MMPFILES\nedll\n../symbian/ui/part/group/ui\n../symbian/ui/part/group/two\n")
+        plan = self.plan()
+        text = generate.ninja_text(plan, TOOLS)
+        self.assertIn("build out/b/epoc32/stringtables/words.cpp out/b/epoc32/include/words.h: strings symbian/ui/part/src/Words.st | "
+                      "symbian/buildtools/resources/stringtable.py\n"
+                      "  made = --cpp out/b/epoc32/stringtables/words.cpp --header out/b/epoc32/include/words.h\n", text)
+        self.assertRegex(text, r"build out/b/obj/two/epoc32/stringtables/words\.cpp\.o: cxx out/b/epoc32/stringtables/words\.cpp .*headers\n")
+        self.assertRegex(text, r"(?m)^build headers: .* out/b/epoc32/include/words\.h")
+        self.assertEqual(plan.missing_sources, [])
+        # Programs may share a table, but not the name of one.
+        self.write("symbian/ui/part/group/three.mmp", mmp.format("three", "Words.st"))
+        self.write("board/bld.inf", "PRJ_MMPFILES\nedll\n../symbian/ui/part/group/ui\n../symbian/ui/part/group/two\n../symbian/ui/part/group/three\n")
+        self.assertEqual(generate.ninja_text(self.plan(), TOOLS).count(": strings "), 1)
+        self.write("symbian/ui/part/inc/words.st", "stringtable Words\nETwo two\n")
+        self.write("symbian/ui/part/group/three.mmp", mmp.format("three", "../inc/words.st"))
+        with self.assertRaisesRegex(symbuild.BuildFileError, "two string tables make"):
+            generate.ninja_text(self.plan(), TOOLS)
 
     def test_options_reach_only_their_own_program(self) -> None:
         self.add_program("SOURCE start.S", "OPTION CLANG -ffunction-sections", "LINKEROPTION CLANG --gc-sections")
