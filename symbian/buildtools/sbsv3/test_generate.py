@@ -440,6 +440,9 @@ class SmallTreeTest(unittest.TestCase):
         # Symbian adds a u to the name of the file, unless the .mmp says NOSTRICTDEF
         self.assertEqual((programs["r.dll"]["def"], programs["s.dll"]["def"]), ("eabi/r.def", "eabi/su.def"))
         self.assertNotIn("nostrictdef", programs["r.dll"])
+        # in the letter case that the file has, or Linux does not find it
+        (self.root / "eabi/su.def").rename(self.root / "eabi/SU.DEF")
+        self.assertEqual(json.loads(generate.programs_json(self.root, plan))["s.dll"]["def"], "eabi/SU.DEF")
         # and the version, if the DLL's own name has it
         self.write("bmarm/oldu.def", "")  # names that no compiler of today makes
         self.write("board/s.mmp", "TARGET s.dll\nTARGETTYPE dll\nSOURCE main.cpp\nDEFFILE ../bmarm/old.def\n")

@@ -10,6 +10,9 @@ Newest first. One entry per finished task: date, task, what changed, what's next
   - A resource waits for the headers that a hand-written `.rsg` of Symbian includes. Only a build
     from nothing showed this, so CI now also asks Ninja for headers that are made too late.
   - Symbian's compiler of themes includes what a newer `g++` on Linux wants.
+  - Linux now finds the lists of what a DLL exports (`EABI/AVKONU.def`) in the capital letters that
+    they have. It missed 106 of 219 before and said nothing, so its ROMs numbered those functions in
+    another way than ours.
 - 2027-01-01 — Tasks 5.20, 5.22 and 5.23, the first Avkon apps
   ([ADR 0051](../decisions/0051-the-first-avkon-apps.md)).
   - A ROM with Avkon, its servers, the default theme and S60's own test apps for lists and notes.

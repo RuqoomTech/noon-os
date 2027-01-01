@@ -398,6 +398,22 @@ def made_headers_in(root: Path, source: str, index: symbuild.FileIndex) -> list[
 OLD_LISTS = {"bmarm", "bwins", "bwinscw", "bx86"}
 
 
+def spelled(root: Path, path: str) -> str:
+    """The path of a file in the letter case that it has, or "" if it is not there. Windows finds
+    EABI/AVKONU.def as eabi/AVKONu.def too, Linux does not."""
+    found: list[str] = []
+    for part in PurePosixPath(path).parts:
+        try:
+            names = os.listdir(root.joinpath(*found))
+        except OSError:
+            return ""
+        name = part if part in names else next((name for name in sorted(names) if name.lower() == part.lower()), "")
+        if not name:
+            return ""
+        found.append(name)
+    return "/".join(found) if root.joinpath(*found).is_file() else ""
+
+
 def def_file(root: Path, mmp: symbuild.ExactMmp, exports: dict[str, str]) -> str:
     """The file that numbers a DLL's functions, or "" if it has none. For the compilers with
     the common ABI, Symbian adds a u to the name, unless the .mmp says NOSTRICTDEF, and puts
@@ -411,7 +427,7 @@ def def_file(root: Path, mmp: symbuild.ExactMmp, exports: dict[str, str]) -> str
     for letter in ("", "u") if "NOSTRICTDEF" in mmp.image else ("u",):
         name = f"{folder}/{stem}{letter}{path.suffix}"
         found = exports.get(name[1:], "") if name.startswith("/") else symbuild.join(str(PurePosixPath(mmp.path).parent), name)
-        if found and (root / found).is_file() and PurePosixPath(found).parent.name.lower() not in OLD_LISTS:
+        if (found := spelled(root, found)) and PurePosixPath(found).parent.name.lower() not in OLD_LISTS:
             return found
     return ""
 
