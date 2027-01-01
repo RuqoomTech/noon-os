@@ -53,7 +53,9 @@ template<class T> struct TAknsSrvMPPtr
     /**
     * The address or offset (depending on the type) of the pointer.
     */
-    T iAddressOrOffset;
+    // NOON: an offset, in 32 bits. The server and its clients count the size of these structures in
+    // words of four bytes, and nothing stores an address here
+    TInt32 iAddressOrOffset;
 
     /**
     * Converts the value of the multipurpose pointer to the concrete address
@@ -69,15 +71,17 @@ template<class T> struct TAknsSrvMPPtr
         {
         if( iPtrType == EAknsSrvMPPtrBaseRelativeRAM )
             {
-            TInt retValue = (TInt)iAddressOrOffset + (TInt)aBase;
+            T_UintPtr retValue = (T_UintPtr)aBase + iAddressOrOffset; // NOON: was a TInt
             // Server panic constants not available, values used instead:
             __ASSERT_DEBUG( retValue%4==0, User::Panic(
                 _L("AknSkinServer"), 7 ) );
             // Offset, const qualifiers intentionally ignored
             return reinterpret_cast<T>( retValue );
             }
-        // Otherwise used as address
-        return iAddressOrOffset;
+
+        // NOON: an address does not fit here
+        User::Invariant();
+        return NULL;
         };
     };
 

@@ -73,7 +73,7 @@ TAny* CreatePlugin()
 
 const TImplementationProxy ImplementationTable[] =
 	{
-	{{0x10281fe6}, ::CreatePlugin}
+	{{0x10281fe6}, (TProxyNewLPtr)::CreatePlugin}	// NOON: the cast of IMPLEMENTATION_PROXY_ENTRY
 	};
 
 EXPORT_C const TImplementationProxy* ImplementationGroupProxy(TInt& aTableCount)

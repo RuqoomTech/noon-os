@@ -378,7 +378,7 @@ void CAknStylusPopUpMenuPhysicsHandler::ScrollView( TBool aDrawNow )
         iPrevTopmostItem = topmostItem;    
         
         //when appear or dispear a tiem,a feedback was given.
-        if ( abs( iPrevOffset ) <= iViewRect.Height()
+        if ( Abs( iPrevOffset ) <= iViewRect.Height()	// NOON: it was abs(), of the C library
               && ( iPrevOffset/iItemHeight ) != iOffsetItemCount )
             {
             if ( iPhysics )

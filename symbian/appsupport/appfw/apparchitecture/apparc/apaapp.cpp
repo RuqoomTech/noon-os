@@ -207,7 +207,7 @@ Constructor.
 @param aFunction The function from which the application is to be created.
 */
 EXPORT_C TApaApplicationFactory::TApaApplicationFactory(TFunction aFunction)
-	: iType(ETypeFunction), iData(reinterpret_cast<TUint>(aFunction)), iApplication(NULL)
+	: iType(ETypeFunction), iData(reinterpret_cast<T_UintPtr>(aFunction)), iApplication(NULL)	// NOON: was TUint
 	{
 	}
 
@@ -220,7 +220,7 @@ if at all possible as it is much more efficient.
 */
 EXPORT_C TApaApplicationFactory::TApaApplicationFactory(const CImplementationInformation& aEmbeddedApplicationInformation)
 	: iType(ETypeEmbeddedApplicationInformation),
-	 iData(reinterpret_cast<TUint>(&aEmbeddedApplicationInformation)),
+	 iData(reinterpret_cast<T_UintPtr>(&aEmbeddedApplicationInformation)),	// NOON: was TUint
 	 iApplication(NULL)
 	{
 	}

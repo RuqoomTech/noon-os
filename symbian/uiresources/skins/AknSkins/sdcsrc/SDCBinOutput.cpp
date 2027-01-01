@@ -329,7 +329,8 @@ void CSDCBinOutput::PrepareInformation()
 	// 100-nanosecond
 	unsigned long long currentTime;
 	// get the 100-nanosecond number at time of UTC
-	currentTime = ( sysTime.tv_usec + mktime(gmtime(&sysTime.tv_sec)) * SEC_TO_USEC ) * USEC_TO_100NANOSEC;
+	time_t seconds = sysTime.tv_sec; // NOON: tv_sec is a long, which is smaller on Windows
+	currentTime = ( sysTime.tv_usec + mktime(gmtime(&seconds)) * SEC_TO_USEC ) * USEC_TO_100NANOSEC;
 
 	unsigned int highPart = static_cast<unsigned int>((currentTime >> 32) );
 	unsigned int lowPart = static_cast<unsigned int>( currentTime );

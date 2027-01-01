@@ -174,7 +174,7 @@ private:
 	static void CleanupImplementationArray(TAny* aImplementationArray);
 private:
 	TType iType;
-	TUint iData;
+	T_UintPtr iData;	// NOON: was a TUint; it holds an address
 	mutable CApaApplication* iApplication; // used to be iSpare1
 	TInt iSpare2;
 	};

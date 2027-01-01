@@ -994,7 +994,7 @@ void CSDCReader::ParseBitmapPath()
         /* prepend EPOCROOT on linux */
         if(buf[0] == '/')
             {
-#if (defined(__MSVCRT__) || defined(_MSC_VER))
+#if (defined(__MSVCRT__) || defined(_MSC_VER)) && 0 // NOON: EPOCROOT on Windows too
             /* FIXME: We have to use \\ for referencing root path on Windows? */
             buf[0] = '\\';
             

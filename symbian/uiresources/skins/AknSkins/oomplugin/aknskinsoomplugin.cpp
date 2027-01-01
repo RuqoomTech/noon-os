@@ -134,7 +134,7 @@ TAny* CreatePlugin()
 //
 const TImplementationProxy ImplementationTable[] =
     {
-    {{0x10207140}, ::CreatePlugin}
+    {{0x10207140}, (TProxyNewLPtr)::CreatePlugin}	// NOON: the cast of IMPLEMENTATION_PROXY_ENTRY
     };
 
 // -----------------------------------------------------------------------------

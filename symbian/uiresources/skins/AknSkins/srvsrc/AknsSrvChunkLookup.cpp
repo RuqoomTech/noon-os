@@ -827,7 +827,7 @@ TUint32 CAknsSrvChunkLookup::CreateParameterL( CAknsEffectParamDef*& aDef,
 
         TAknsSrvMPPtr<const TText*> iFilename;
         iFilename.iPtrType = EAknsSrvMPPtrBaseRelativeRAM;
-        iFilename.iAddressOrOffset = reinterpret_cast<const TUint16*>( filenameoffset );
+        iFilename.iAddressOrOffset = filenameoffset; // NOON: an offset, not an address
 
 
         HBufC* fname = HBufC::NewL(512);

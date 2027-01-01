@@ -223,7 +223,7 @@ void CAknAnimKeySound::ConstructL( TAny* /*aArgs*/, TBool /*aHasFocus*/ )
         {
         // The function in the lookup table may leave (CreateKefMapL)
         TInt res = iKefLibrary.Lookup( KKefMapFactoryFunctionOrdinal )();
-        iKeyEventMap = (CKefMap*)res;
+        iKeyEventMap = (CKefMap*)(T_IntPtr)res;	// NOON: a whole address (ADR 0046)
         
         if ( !iKeyEventMap->IsKeyEventMapEnabled() )
             {
@@ -244,7 +244,7 @@ void CAknAnimKeySound::ConstructL( TAny* /*aArgs*/, TBool /*aHasFocus*/ )
             {
             // The function in the lookup table may leave (CreateAknKeyRotatorL)
             TInt res = iRotateLibrary.Lookup( KAknKeyRotatorFactoryFunctionOrdinal )();
-            iKeyRotator = (CAknKeyRotator*)res;
+            iKeyRotator = (CAknKeyRotator*)(T_IntPtr)res;	// NOON: a whole address (ADR 0046)
             }
         iConnected = iSoundSession->iSoundSession.Handle() != 0;
         }

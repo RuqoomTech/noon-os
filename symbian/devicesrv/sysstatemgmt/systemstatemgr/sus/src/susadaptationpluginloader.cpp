@@ -49,7 +49,7 @@ MStateAdaptation* CSusAdaptationPluginLoader::CreateStateAdaptationL()
 		err = ilibStateAdaptation.Load(KRefStateAdaptationPlugin);
 		}
 	User::LeaveIfError(err);
-	stateAdaptationPlugin = (MStateAdaptation *)(ilibStateAdaptation.Lookup(1)());
+	stateAdaptationPlugin = (MStateAdaptation *)(T_IntPtr)(ilibStateAdaptation.Lookup(1)());	// NOON: widened
 	if(stateAdaptationPlugin == NULL)
 		{
 		User::Leave(KErrNotFound);
@@ -70,7 +70,7 @@ MSimAdaptation* CSusAdaptationPluginLoader::CreateSimAdaptationL()
 		err = ilibSimAdaptation.Load(KRefSimAdaptationPlugin);
 		}
 	User::LeaveIfError(err);
-	simAdaptationPlugin = (MSimAdaptation *)(ilibSimAdaptation.Lookup(1)());
+	simAdaptationPlugin = (MSimAdaptation *)(T_IntPtr)(ilibSimAdaptation.Lookup(1)());	// NOON: widened
 	if(simAdaptationPlugin == NULL)	
 		{
 		User::Leave(KErrNotFound);						
@@ -91,7 +91,7 @@ MMiscAdaptation* CSusAdaptationPluginLoader::CreateMiscAdaptationL()
 		err = ilibMiscAdaptation.Load(KRefMiscAdaptationPlugin);
 		}
 	User::LeaveIfError(err);
-	miscAdaptationPlugin =(MMiscAdaptation *)(ilibMiscAdaptation.Lookup(1)());
+	miscAdaptationPlugin =(MMiscAdaptation *)(T_IntPtr)(ilibMiscAdaptation.Lookup(1)());	// NOON: widened
 	if(miscAdaptationPlugin == NULL)
 		{
 		User::Leave(KErrNotFound);						
@@ -112,7 +112,7 @@ MRtcAdaptation* CSusAdaptationPluginLoader::CreateRtcAdaptationL()
 		err = ilibRtcAdaptation.Load(KRefRtcAdaptationPlugin);
 		}
 	User::LeaveIfError(err);
-	rtcAdaptationPlugin = (MRtcAdaptation *)(ilibRtcAdaptation.Lookup(1)());
+	rtcAdaptationPlugin = (MRtcAdaptation *)(T_IntPtr)(ilibRtcAdaptation.Lookup(1)());	// NOON: widened
 	if (rtcAdaptationPlugin == NULL) 
 		{
 		User::Leave(KErrNotFound);						
@@ -133,7 +133,7 @@ MEmergencyCallRfAdaptation* CSusAdaptationPluginLoader::CreateEmergencyCallRfAda
 		err = ilibEmergencyCallRfAdaptation.Load(KRefEmergencyCallRfAdaptationPlugin);
 		}
 	User::LeaveIfError(err);
-	emergencyCallRfAdaptationPlugin = (MEmergencyCallRfAdaptation *)(ilibEmergencyCallRfAdaptation.Lookup(1)());	
+	emergencyCallRfAdaptationPlugin = (MEmergencyCallRfAdaptation *)(T_IntPtr)(ilibEmergencyCallRfAdaptation.Lookup(1)());		// NOON: widened
 	if (emergencyCallRfAdaptationPlugin == NULL) 
 		{
 		User::Leave(KErrNotFound);						

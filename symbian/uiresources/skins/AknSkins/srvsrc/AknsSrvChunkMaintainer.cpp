@@ -193,6 +193,7 @@ CAknsSrvChunkMaintainer::CAknsSrvChunkMaintainer(CAknsSrvBitmapStore* aBitmapSto
     iCurrentFilenameID = 0;
     iBitmapStore = aBitmapStore;
     iMergeS60Skin = EFalse;
+    InitializeChunk(); // NOON: clients read it even when the phone has no skin
     }
 
 // -----------------------------------------------------------------------------
@@ -1392,7 +1393,7 @@ void CAknsSrvChunkMaintainer::UpdateMorphingTime()
 
     stringDef.iString.iPtrType = EAknsSrvMPPtrBaseRelativeRAM;
     stringDef.iString.iAddressOrOffset =
-        reinterpret_cast< TText16* >(
+        ( // NOON: an offset, not an address
         UpdateData( &timestamp, 8,
         oldData, oldDataSize ) );
 
@@ -1449,8 +1450,7 @@ void CAknsSrvChunkMaintainer::DoMergeBitmapDefinitionL(
         // aFilename and MBM index
         TAknsSrvBitmapDef bmpDef;
         bmpDef.iFilename.iPtrType = EAknsSrvMPPtrBaseRelativeRAM;
-        bmpDef.iFilename.iAddressOrOffset = reinterpret_cast<
-            const TUint16*>(
+        bmpDef.iFilename.iAddressOrOffset = ( // NOON: an offset, not an address
             GetFilenameOffsetByID( filenameid ) );
         bmpDef.iIndex = bmpIndex;
 
@@ -1469,8 +1469,7 @@ void CAknsSrvChunkMaintainer::DoMergeBitmapDefinitionL(
         // aFilename and MBM index
         TAknsSrvMaskedBitmapDef bmpDef;
         bmpDef.iFilename.iPtrType = EAknsSrvMPPtrBaseRelativeRAM;
-        bmpDef.iFilename.iAddressOrOffset = reinterpret_cast<
-            const TUint16*>(
+        bmpDef.iFilename.iAddressOrOffset = ( // NOON: an offset, not an address
             GetFilenameOffsetByID( filenameid ) );
         bmpDef.iIndex = bmpIndex;
         bmpDef.iMaskIndex = maskBmpIndex;
@@ -1581,7 +1580,7 @@ void CAknsSrvChunkMaintainer::DoMergeColorTableDefinitionL(
 
     colorTableDef.iColors.iPtrType = EAknsSrvMPPtrBaseRelativeRAM;
     colorTableDef.iColors.iAddressOrOffset =
-        reinterpret_cast< TAknsColorTableEntry* >(
+        ( // NOON: an offset, not an address
         UpdateData( NULL, colorCount*sizeof(TAknsColorTableEntry),
         oldData, oldDataSize ) );
 
@@ -1676,7 +1675,7 @@ void CAknsSrvChunkMaintainer::DoMergeImageTableDefinitionL(
 
     imageTableDef.iImages.iPtrType = EAknsSrvMPPtrBaseRelativeRAM;
     imageTableDef.iImages.iAddressOrOffset =
-        reinterpret_cast< TAknsItemID* >(
+        ( // NOON: an offset, not an address
         UpdateData( NULL, imageCount*sizeof(TAknsItemID),
         oldData, oldDataSize ) );
 
@@ -1808,12 +1807,12 @@ void CAknsSrvChunkMaintainer::DoMergeBmpAnimDefinitionL(
 
     bmpAnimDef.iImages.iPtrType = EAknsSrvMPPtrBaseRelativeRAM;
     bmpAnimDef.iImages.iAddressOrOffset =
-        reinterpret_cast< TAknsItemID* >(
+        ( // NOON: an offset, not an address
         UpdateData( NULL, frameCount*sizeof(TAknsItemID),
         oldImageData, oldImageDataSize ) );
     bmpAnimDef.iFrameInfos.iPtrType = EAknsSrvMPPtrBaseRelativeRAM;
     bmpAnimDef.iFrameInfos.iAddressOrOffset =
-        reinterpret_cast< TAknsBmpAnimFrameInfo* >(
+        ( // NOON: an offset, not an address
         UpdateData( NULL, frameCount*sizeof(TAknsBmpAnimFrameInfo),
         oldFrameData, oldFrameDataSize ) );
 
@@ -1922,7 +1921,7 @@ void CAknsSrvChunkMaintainer::DoMergeStringDefinitionL(
 
     stringDef.iString.iPtrType = EAknsSrvMPPtrBaseRelativeRAM;
     stringDef.iString.iAddressOrOffset =
-        reinterpret_cast< TText16* >(
+        ( // NOON: an offset, not an address
         UpdateData( NULL, (stringLen+1)*2,
         oldData, oldDataSize ) );
 
@@ -2059,7 +2058,7 @@ void CAknsSrvChunkMaintainer::UpdateDef( const TAknsSrvDef* aDef,
         }
 
     trgDef->iDef.iPtrType = EAknsSrvMPPtrBaseRelativeRAM;
-    trgDef->iDef.iAddressOrOffset = reinterpret_cast<TAny*>(
+    trgDef->iDef.iAddressOrOffset = ( // NOON: an offset, not an address
         UpdateData( aData, aDataSize, oldData, oldDataSize ) );
     }
 
@@ -2089,7 +2088,7 @@ TInt CAknsSrvChunkMaintainer::UpdateData( const TAny* aData,
             {
             Mem::Copy( aOldData, aData, aDataSize );
             }
-        offset = (TInt)aOldData - (TInt)GetAreaBasePtr(EAknsSrvDataArea);
+        offset = (TInt8*)aOldData - GetAreaBasePtr(EAknsSrvDataArea); // NOON: was two TInts
         }
     else
         {

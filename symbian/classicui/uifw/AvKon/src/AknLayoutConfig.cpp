@@ -203,6 +203,7 @@ CAknLayoutConfig::CAknLayoutConfig()
 CAknLayoutConfig::~CAknLayoutConfig()
 	{
 	delete iBuf;
+	User::Free(iData); // NOON: a copy of iBuf, see ConstructL
 	}
 
 EXPORT_C CAknLayoutConfig* CAknLayoutConfig::NewL()
@@ -232,7 +233,9 @@ void CAknLayoutConfig::ConstructL(HBufC8* aBuf)
 	TInt size = iBuf->Size();
 	// basic structure
 	UNPACK_CHECK(size >= sizeof(SAknLayoutConfig));
-	iData = (SAknLayoutConfig*)iBuf->Ptr();
+	// NOON: the text of a descriptor starts 4 bytes after an address that is good for a pointer, so copy it
+	iData = (SAknLayoutConfig*)User::AllocL(size);
+	Mem::Copy(iData, iBuf->Ptr(), size);
 
 	// check total size
 	UNPACK_CHECK(

@@ -56,7 +56,7 @@ const TImplementationProxy ImplementationTable[] =
 #ifdef __EABI__ 
 	IMPLEMENTATION_PROXY_ENTRY(0x101FD65A, CAknFepPlugin::NewL) 
 #else
-	{{0x101FD65A}, CAknFepPlugin::NewL}		
+	IMPLEMENTATION_PROXY_ENTRY(0x101FD65A, CAknFepPlugin::NewL)	// NOON: it has the cast that Clang needs		
 #endif
  	};	
   

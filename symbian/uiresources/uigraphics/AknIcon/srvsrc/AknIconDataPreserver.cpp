@@ -192,7 +192,7 @@ const CAknIconDataItem* CAknIconDataPreserver::UnpreserveIconData(
             {
             iHandler->UnprepareIcon( item->iHandle );
             delete item;
-            item = 0;
+            // NOON: item is not set to 0 here: the session looks for its address
             iItems.Remove( index );
             }
         }
