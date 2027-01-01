@@ -2,6 +2,24 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2027-01-01 — 5.24a, the services of the home screen
+  ([ADR 0053](../decisions/0053-the-home-screen-of-the-release-line.md)).
+  - Three packages of Symbian^3's release line are in `symbian/rcl3/`. Of the first, `homescreensrv`,
+    38 programs are built, with what they need: Symbian's service framework and its security
+    manager, SQLite and the SQL server, the older database server, and three readers of XML.
+  - Check: `run.py home`. It asks the service framework for the content server by name, puts an item
+    in, and finds it again with its text. The theme server starts and says that it has no home
+    screen. The others are linked into the ROM, but nothing has started them yet. Only
+    `homescreen.exe` is not in it: it waits for `aifw.dll`.
+  - New tool: `stringtable.py`, in the place of Symbian's Perl script, for lists of fixed words
+    (`START STRINGTABLE` in an `.mmp` file).
+  - What 64 bits changed: functions that took both `TInt32` and `TBool`, or `TInt` and `TInt32`, are
+    one function now, as those are one type. SQLite calculated with `long double`, which has 128
+    bits here; it uses `double`, as on 32-bit ARM.
+  - Left out: the fast memory allocator of the web browser, which two servers asked for.
+  - Found on the way: the content server says "locked" to everything until Symbian's System Agent
+    has said that no backup runs, so that program starts first.
+  - Next: `aifw.dll`, then the package `homescreen`.
 - 2027-01-01 — The touch layout of the N8, part of 5.19
   ([ADR 0052](../decisions/0052-the-touch-layout-of-the-n8.md)).
   - A [study of the Nokia N8's last software](../research/n8-firmware.md): facts only, as a guide to

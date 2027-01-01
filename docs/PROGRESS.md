@@ -28,6 +28,8 @@ English and Arabic, and they get keys and touches. Symbian's own drawing tests p
 takes a touch. Symbian's own tests of its text layout pass (`run.py texttest`).
 **Apps with the S60 look run**: `run.py avkon` starts two of S60's own test apps, with title, clock,
 softkeys, menu, a list and a note, in the default theme and the touch layout of the Nokia N8.
+**The services of Symbian^3's home screen run**: `run.py home` puts an item into the content server
+and reads it back from its database. There is nothing to see yet.
 
 ## Where to pick up
 
@@ -37,9 +39,16 @@ softkeys, menu, a list and a note, in the default theme and the touch layout of 
    for it (`SCR_XSCALE1 2`, `SCR_YSCALE1 2` in `wsini.ini`). With it, touches and places are right,
    but the 32 bit drawing of the screen driver (`BMDRAW32.CPP`) never looks at it, as
    `BMDRAW16.CPP` does.
-2. The home screen (5.24). The one in our sources is written in Qt. The one of the Nokia N8 is plain
-   Avkon, and most of its source is public in the branch `RCL_3`, which we have not imported: see
-   the [study of the N8](research/n8-firmware.md). Whether we take it is open.
+2. The home screen (5.24) is the one of the release line, as on the Nokia N8
+   ([ADR 0053](decisions/0053-the-home-screen-of-the-release-line.md)). Its services are built and
+   in a ROM (`home.oby`). Next:
+   - `aifw.dll`, the frame of the home screen, which `homescreen.exe` waits for. It wants the
+     library of the installer (`swiutils`).
+   - The package `homescreen`: what draws the page, and the widgets' data for the N8's layout. Its
+     text lists (`.dtd`) that stayed behind, we write ourselves.
+   - The plug-ins of `homescreensrv` that are left out: the widget publisher (needs the C++
+     standard library), the menu's content (messaging, DRM, Java, the installer), profiles, and the
+     installer's part of the content harvester.
 3. Small faults that Avkon survives: some icons that are not found (-19); two plug-ins of ECom that
    the apps ask for; `errorres.rsc` is not in the ROM, so an app's error note has no text; black
    edges round the softkeys while a menu is open. In the picture tables of the camera format (EXIF)

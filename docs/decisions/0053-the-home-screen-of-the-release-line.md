@@ -29,4 +29,7 @@ of its source is public, in the branch `BRANCH_RCL_3` of the same repositories
 
 - Programs of the release line meet libraries that are a little newer. What does not fit is changed
   in the home screen, not in the library.
+- A service of the release line may give a yes or no as a number: `TBool` and `TInt32` are one type
+  in 64 bits (ADR 0013), so `TLiwVariant` cannot tell them apart. What asks for the kind of a value
+  must accept both. `homescreen` does so in five places.
 - 3,300 files, 20 MB.
