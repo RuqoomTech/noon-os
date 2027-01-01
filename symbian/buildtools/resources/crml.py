@@ -11,6 +11,7 @@ Usage: crml.py settings.crml out.txt
 
 from __future__ import annotations
 
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -56,7 +57,8 @@ def access(item: ET.Element, before: dict[str, str]) -> dict[str, str]:
 
 def written(kind: str, value: str) -> str:
     if kind in ("string", "string8"):
-        return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+        # A .confml file writes a \ as \\ already, as the .txt does
+        return '"' + re.sub(r'(?<!\\)"', r'\\"', value) + '"'
     if kind == "int":
         value = {"true": "1", "false": "0"}.get(value.strip().lower(), value.strip())
         return str(int(value, 0)) if value else "0"

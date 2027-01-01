@@ -20,7 +20,7 @@ REPOSITORY = b"""<?xml version="1.0" encoding="UTF-8"?>
   <keyRange firstInt="0x100" lastInt="0x1FF" backup="true"><access type="R" capabilities="ReadUserData"/></keyRange>
 </repository>"""
 VALUES = b"""<configuration xmlns="http://www.s60.com/xml/confml/2"><data>
-  <Ui><Level>true</Level><Name>a "b"\\</Name><On>true</On><Off>false</Off></Ui></data></configuration>"""
+  <Ui><Level>true</Level><Name>Z:\\\\Data "b"</Name><On>true</On><Off>false</Off></Ui></data></configuration>"""
 WRITE = "sid_wr=0x10 cap_wr=WriteDeviceData,ReadDeviceData"
 
 
@@ -38,7 +38,7 @@ class Crml(unittest.TestCase):
             "[platsec]", f" cap_rd=alwayspass {WRITE}", f" 0x100 0x1ff cap_rd=ReadUserData {WRITE}",
             "[Main]",
             f"0x1 int 1 16777216 cap_rd=alwayspass {WRITE}",
-            '0x10 string "a \\"b\\"\\\\" 0 cap_rd=alwayspass cap_wr=alwaysfail',
+            '0x10 string "Z:\\\\Data \\"b\\"" 0 cap_rd=alwayspass cap_wr=alwaysfail',
             f"0x4 int 9 0 cap_rd=alwayspass {WRITE}",
             ""])  # and not key 3, which has no value
 
