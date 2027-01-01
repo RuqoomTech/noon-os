@@ -307,6 +307,9 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
     if index.exact.get(f"{kernel}/{EXEC_LIST}"):
         plan.execs = f"{kernel}/{EXEC_LIST}"
     exported_folders = {str(parent) for path in plan.exports for parent in PurePosixPath(path).parents}
+    # An .mmp file may say ../Inc for the folder ../inc.
+    spelled = {parent for path in {path.rpartition("/")[0] for path in index.exact} for parent in (path, *map(str, PurePosixPath(path).parents))}
+    any_case = {folder.lower(): folder for folder in sorted(spelled)}
 
     # The board's folder comes first, so <variant.mmh> is the board's own.
     # Symbian also looked beside the bld.inf that names an .mmp file; here that is another one.
@@ -328,6 +331,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
                 raise BuildFileError(f"{path}: no rule to compile {source}")
         plan.libs.append(mmp)
         for folders_of in (mmp.user, mmp.system):
+            folders_of[:] = [folder if folder in spelled else any_case.get(folder.lower(), folder) for folder in folders_of]
             folders_of[:] = [name for folder in folders_of for name in (folder, f"{TREE_EXPORTS}/{folder}")
                              if name == folder or name in exported_folders]
         plan.missing_sources += [s for s in mmp.absent if s not in plan.missing_sources]

@@ -31,7 +31,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       # Actions are pinned to commit hashes; the tag is in the comment.
-      # All of Symbian is 6.5 GB (ADR 0050). The build uses none of these packages yet.
+      # All of Symbian is 6.5 GB (ADR 0050). The build uses only the stubs of these packages.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           filter: blob:none
@@ -39,6 +39,7 @@ jobs:
           sparse-checkout: |
             /*
             !/symbian/adaptation/
+            /symbian/adaptation/stubs/
             !/symbian/devbuild/
             !/symbian/qt/
             !/symbian/qtwebkit/

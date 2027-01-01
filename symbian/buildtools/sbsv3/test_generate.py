@@ -303,6 +303,12 @@ class SmallTreeTest(unittest.TestCase):
         self.assertIn({"name": "UI.h", "type": "file", "external-contents": "out/b/epoc32/include/ui.h"}, made[0]["contents"])
         self.assertIn("-ivfsoverlay out/b/spellings.json", generate.ninja_text(plan, TOOLS))
 
+    def test_a_folder_written_with_other_capital_letters_is_found(self) -> None:
+        self.add_component()
+        self.write("symbian/ui/part/group/ui.mmp", "TARGET ui.dll\nTARGETTYPE dll\nSOURCEPATH ../Src\nSOURCE UI.c\nUSERINCLUDE ../Inc\n")
+        ui = next(lib for lib in self.plan().libs if lib.target == "ui.dll")
+        self.assertEqual((ui.sources, ui.user), (["symbian/ui/part/src/ui.c"], ["symbian/ui/part/inc"]))
+
     def test_an_icon_file(self) -> None:
         self.add_component()
         self.write("symbian/ui/part/group/bld.inf", "PRJ_EXTENSIONS\nSTART EXTENSION s60/mifconv\nOPTION TARGETFILE ui.mif\n"

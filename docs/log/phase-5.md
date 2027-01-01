@@ -2,6 +2,11 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2027-01-01 — CI builds the ROM with Avkon.
+  - CI leaves out the packages that the build does not use. It now brings `adaptation/stubs`, where
+    Symbian's stand-ins for the lights server are.
+  - The build tool finds an include folder that an `.mmp` file writes with other capital letters, as
+    it did for files: S60's list app says `../Inc`, OpenVG `Include`.
 - 2027-01-01 — Tasks 5.20, 5.22 and 5.23, the first Avkon apps
   ([ADR 0051](../decisions/0051-the-first-avkon-apps.md)).
   - A ROM with Avkon, its servers, the default theme and S60's own test apps for lists and notes.
