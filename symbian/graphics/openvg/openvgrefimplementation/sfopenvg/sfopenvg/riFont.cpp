@@ -114,13 +114,13 @@ void Font::clearGlyph(Glyph* g)
     RI_ASSERT(g);
 	if(g->m_path != VG_INVALID_HANDLE)
 	{
-		Path* p = (Path*)g->m_path;
+		Path* p = (Path*)(T_IntPtr)g->m_path;	// NOON: widened
 		if(!p->removeReference())
 			RI_DELETE(p);
 	}
 	if(g->m_image != VG_INVALID_HANDLE)
 	{
-		Image* p = (Image*)g->m_image;
+		Image* p = (Image*)(T_IntPtr)g->m_image;	// NOON: widened
 		p->removeInUse();
 		if(!p->removeReference())
 			RI_DELETE(p);
@@ -158,7 +158,7 @@ void Font::setGlyphToPath(unsigned int index, VGPath path, bool isHinted, const 
 
     if(path != VG_INVALID_HANDLE)
     {
-        Path* p = (Path*)path;
+        Path* p = (Path*)(T_IntPtr)path;	// NOON: widened
         p->addReference();
     }
 }
@@ -192,7 +192,7 @@ void Font::setGlyphToImage(unsigned int index, VGImage image, const Vector2& ori
 
     if(image != VG_INVALID_HANDLE)
     {
-        Image* p = (Image*)image;
+        Image* p = (Image*)(T_IntPtr)image;	// NOON: widened
         p->addReference();
         p->addInUse();
     }

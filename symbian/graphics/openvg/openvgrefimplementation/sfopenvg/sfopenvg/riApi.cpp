@@ -1135,7 +1135,7 @@ void RI_APIENTRY vgSetParameterf(VGHandle object, VGint paramType, VGfloat value
 	else if(isPaint)
 	{
 		RI_ASSERT(!isImage && !isPath && !isMaskLayer && !isFont);
-		setPaintParameterifv(context, (Paint*)object, (VGPaintParamType)paramType, 1, values, true);
+		setPaintParameterifv(context, (Paint*)(T_IntPtr)object, (VGPaintParamType)paramType, 1, values, true);	// NOON: widened
 	}
 	else if(isMaskLayer)
 	{
@@ -1189,7 +1189,7 @@ void RI_APIENTRY vgSetParameteri(VGHandle object, VGint paramType, VGint value)
 	else if(isPaint)
 	{
 		RI_ASSERT(!isImage && !isPath && !isMaskLayer && !isFont);
-		setPaintParameterifv(context, (Paint*)object, (VGPaintParamType)paramType, 1, values, false);
+		setPaintParameterifv(context, (Paint*)(T_IntPtr)object, (VGPaintParamType)paramType, 1, values, false);	// NOON: widened
 	}
 	else if(isMaskLayer)
 	{
@@ -1241,7 +1241,7 @@ void RI_APIENTRY vgSetParameterfv(VGHandle object, VGint paramType, VGint count,
 	else if(isPaint)
 	{
 		RI_ASSERT(!isImage && !isPath && !isMaskLayer && !isFont);
-		setPaintParameterifv(context, (Paint*)object, (VGPaintParamType)paramType, count, values, true);
+		setPaintParameterifv(context, (Paint*)(T_IntPtr)object, (VGPaintParamType)paramType, count, values, true);	// NOON: widened
 	}
 	else if(isMaskLayer)
 	{
@@ -1293,7 +1293,7 @@ void RI_APIENTRY vgSetParameteriv(VGHandle object, VGint paramType, VGint count,
 	else if(isPaint)
 	{
 		RI_ASSERT(!isImage && !isPath && !isMaskLayer && !isFont);
-		setPaintParameterifv(context, (Paint*)object, (VGPaintParamType)paramType, count, values, false);
+		setPaintParameterifv(context, (Paint*)(T_IntPtr)object, (VGPaintParamType)paramType, count, values, false);	// NOON: widened
 	}
 	else if(isMaskLayer)
 	{
@@ -1513,22 +1513,22 @@ VGfloat RI_APIENTRY vgGetParameterf(VGHandle object, VGint paramType)
 	if(isImage)
 	{
 		RI_ASSERT(!isPath && !isPaint && !isFont);
-		getImageParameterifv(context, (Image*)object, (VGImageParamType)paramType, 1, &ret, true);
+		getImageParameterifv(context, (Image*)(T_IntPtr)object, (VGImageParamType)paramType, 1, &ret, true);	// NOON: widened
 	}
 	else if(isPath)
 	{
 		RI_ASSERT(!isImage && !isPaint && !isFont);
-		getPathParameterifv(context, (Path*)object, (VGPathParamType)paramType, 1, &ret, true);
+		getPathParameterifv(context, (Path*)(T_IntPtr)object, (VGPathParamType)paramType, 1, &ret, true);	// NOON: widened
 	}
 	else if(isPaint)
 	{
 		RI_ASSERT(!isImage && !isPath && !isFont);
-		getPaintParameterifv(context, (Paint*)object, (VGPaintParamType)paramType, 1, &ret, true);
+		getPaintParameterifv(context, (Paint*)(T_IntPtr)object, (VGPaintParamType)paramType, 1, &ret, true);	// NOON: widened
 	}
 	else
 	{
 		RI_ASSERT(!isImage && !isPath && !isPaint && isFont);
-		getFontParameterifv(context, (Font*)object, (VGFontParamType)paramType, 1, &ret, true);
+		getFontParameterifv(context, (Font*)(T_IntPtr)object, (VGFontParamType)paramType, 1, &ret, true);	// NOON: widened
 	}
 	RI_RETURN(ret);
 }
@@ -1558,22 +1558,22 @@ VGint RI_APIENTRY vgGetParameteri(VGHandle object, VGint paramType)
 	if(isImage)
 	{
 		RI_ASSERT(!isPath && !isPaint && !isFont);
-		getImageParameterifv(context, (Image*)object, (VGImageParamType)paramType, 1, &ret, false);
+		getImageParameterifv(context, (Image*)(T_IntPtr)object, (VGImageParamType)paramType, 1, &ret, false);	// NOON: widened
 	}
 	else if(isPath)
 	{
 		RI_ASSERT(!isImage && !isPaint && !isFont);
-		getPathParameterifv(context, (Path*)object, (VGPathParamType)paramType, 1, &ret, false);
+		getPathParameterifv(context, (Path*)(T_IntPtr)object, (VGPathParamType)paramType, 1, &ret, false);	// NOON: widened
 	}
 	else if(isPaint)
 	{
 		RI_ASSERT(!isImage && !isPath && !isFont);
-		getPaintParameterifv(context, (Paint*)object, (VGPaintParamType)paramType, 1, &ret, false);
+		getPaintParameterifv(context, (Paint*)(T_IntPtr)object, (VGPaintParamType)paramType, 1, &ret, false);	// NOON: widened
 	}
 	else
 	{
 		RI_ASSERT(!isImage && !isPath && !isPaint && isFont);
-		getFontParameterifv(context, (Font*)object, (VGFontParamType)paramType, 1, &ret, false);
+		getFontParameterifv(context, (Font*)(T_IntPtr)object, (VGFontParamType)paramType, 1, &ret, false);	// NOON: widened
 	}
 	RI_RETURN(ret);
 }
@@ -1601,22 +1601,22 @@ void RI_APIENTRY vgGetParameterfv(VGHandle object, VGint paramType, VGint count,
 	if(isImage)
 	{
 		RI_ASSERT(!isPath && !isPaint && !isFont);
-		getImageParameterifv(context, (Image*)object, (VGImageParamType)paramType, count, values, true);
+		getImageParameterifv(context, (Image*)(T_IntPtr)object, (VGImageParamType)paramType, count, values, true);	// NOON: widened
 	}
 	else if(isPath)
 	{
 		RI_ASSERT(!isImage && !isPaint && !isFont);
-		getPathParameterifv(context, (Path*)object, (VGPathParamType)paramType, count, values, true);
+		getPathParameterifv(context, (Path*)(T_IntPtr)object, (VGPathParamType)paramType, count, values, true);	// NOON: widened
 	}
 	else if(isPaint)
 	{
 		RI_ASSERT(!isImage && !isPath && !isFont);
-		getPaintParameterifv(context, (Paint*)object, (VGPaintParamType)paramType, count, values, true);
+		getPaintParameterifv(context, (Paint*)(T_IntPtr)object, (VGPaintParamType)paramType, count, values, true);	// NOON: widened
 	}
 	else
 	{
 		RI_ASSERT(!isImage && !isPath && !isPaint && isFont);
-		getFontParameterifv(context, (Font*)object, (VGFontParamType)paramType, count, values, true);
+		getFontParameterifv(context, (Font*)(T_IntPtr)object, (VGFontParamType)paramType, count, values, true);	// NOON: widened
 	}
 	RI_RETURN(RI_NO_RETVAL);
 }
@@ -1644,22 +1644,22 @@ void RI_APIENTRY vgGetParameteriv(VGHandle object, VGint paramType, VGint count,
 	if(isImage)
 	{
 		RI_ASSERT(!isPath && !isPaint && !isFont);
-		getImageParameterifv(context, (Image*)object, (VGImageParamType)paramType, count, values, false);
+		getImageParameterifv(context, (Image*)(T_IntPtr)object, (VGImageParamType)paramType, count, values, false);	// NOON: widened
 	}
 	else if(isPath)
 	{
 		RI_ASSERT(!isImage && !isPaint && !isFont);
-		getPathParameterifv(context, (Path*)object, (VGPathParamType)paramType, count, values, false);
+		getPathParameterifv(context, (Path*)(T_IntPtr)object, (VGPathParamType)paramType, count, values, false);	// NOON: widened
 	}
 	else if(isPaint)
 	{
 		RI_ASSERT(!isImage && !isPath && !isFont);
-		getPaintParameterifv(context, (Paint*)object, (VGPaintParamType)paramType, count, values, false);
+		getPaintParameterifv(context, (Paint*)(T_IntPtr)object, (VGPaintParamType)paramType, count, values, false);	// NOON: widened
 	}
 	else
 	{
 		RI_ASSERT(!isImage && !isPath && !isPaint && isFont);
-		getFontParameterifv(context, (Font*)object, (VGFontParamType)paramType, count, values, false);
+		getFontParameterifv(context, (Font*)(T_IntPtr)object, (VGFontParamType)paramType, count, values, false);	// NOON: widened
 	}
 	RI_RETURN(RI_NO_RETVAL);
 }
@@ -1736,7 +1736,7 @@ VGint RI_APIENTRY vgGetParameterVectorSize(VGHandle object, VGint paramType)
 			break;
 
 		case VG_PAINT_COLOR_RAMP_STOPS:
-			ret = ((Paint*)object)->m_inputColorRampStops.size() * 5;
+			ret = ((Paint*)(T_IntPtr)object)->m_inputColorRampStops.size() * 5;	// NOON: widened
 			break;
 
 		case VG_PAINT_COLOR_RAMP_PREMULTIPLIED:
@@ -2023,19 +2023,19 @@ void RI_APIENTRY vgMask(VGHandle mask, VGMaskOperation operation, VGint x, VGint
     bool isImage = context->isValidImage(mask);
     bool isMaskLayer = context->isValidMaskLayer(mask);
 	RI_IF_ERROR(operation != VG_CLEAR_MASK && operation != VG_FILL_MASK && !isImage && !isMaskLayer, VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	RI_IF_ERROR(operation != VG_CLEAR_MASK && operation != VG_FILL_MASK && isImage && eglvgIsInUse((Image*)mask), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
+	RI_IF_ERROR(operation != VG_CLEAR_MASK && operation != VG_FILL_MASK && isImage && eglvgIsInUse((Image*)(T_IntPtr)mask), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);	// NOON: widened
 	RI_IF_ERROR(operation < VG_CLEAR_MASK || operation > VG_SUBTRACT_MASK, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(width <= 0 || height <= 0, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
     Drawable* drawable = context->getCurrentDrawable();
-	RI_IF_ERROR(isMaskLayer && drawable->getNumSamples() != ((Surface*)mask)->getNumSamples(), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
+	RI_IF_ERROR(isMaskLayer && drawable->getNumSamples() != ((Surface*)(T_IntPtr)mask)->getNumSamples(), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);	// NOON: widened
     if(!drawable || !drawable->getMaskBuffer())
     {
         RI_RETURN(RI_NO_RETVAL);	//no EGL surface is current at the moment or context has no mask buffer
     }
     if(isImage)
-        drawable->getMaskBuffer()->mask((Image*)mask, operation, x, y, width, height);
+        drawable->getMaskBuffer()->mask((Image*)(T_IntPtr)mask, operation, x, y, width, height);	// NOON: widened
     else
-        drawable->getMaskBuffer()->mask((Surface*)mask, operation, x, y, width, height);
+        drawable->getMaskBuffer()->mask((Surface*)(T_IntPtr)mask, operation, x, y, width, height);	// NOON: widened
 	RI_RETURN(RI_NO_RETVAL);
 }
 
@@ -2129,7 +2129,7 @@ void RI_APIENTRY vgRenderToMask(VGPath path, VGbitfield paintModes, VGMaskOperat
         if(paintModes & VG_FILL_PATH)
         {
             drawable.getColorBuffer()->clear(Color(0,0,0,0,drawable.getColorBuffer()->getDescriptor().internalFormat), 0, 0, drawable.getWidth(), drawable.getHeight());
-            ((Path*)path)->fill(userToSurface, rasterizer);	//throws bad_alloc
+            ((Path*)(T_IntPtr)path)->fill(userToSurface, rasterizer);	//throws bad_alloc	// NOON: widened
             rasterizer.setup(0, 0, drawable.getWidth(), drawable.getHeight(), context->m_fillRule, &pixelPipe, NULL);
             rasterizer.fill();	//throws bad_alloc
             curr->getMaskBuffer()->mask(drawable.getColorBuffer(), operation, 0, 0, drawable.getWidth(), drawable.getHeight());
@@ -2138,7 +2138,7 @@ void RI_APIENTRY vgRenderToMask(VGPath path, VGbitfield paintModes, VGMaskOperat
         if(paintModes & VG_STROKE_PATH && context->m_strokeLineWidth > 0.0f)
         {
             drawable.getColorBuffer()->clear(Color(0,0,0,0,drawable.getColorBuffer()->getDescriptor().internalFormat), 0, 0, drawable.getWidth(), drawable.getHeight());
-            renderStroke(context, drawable.getWidth(), drawable.getHeight(), numSamples, (Path*)path, rasterizer, &pixelPipe, userToSurface);
+            renderStroke(context, drawable.getWidth(), drawable.getHeight(), numSamples, (Path*)(T_IntPtr)path, rasterizer, &pixelPipe, userToSurface);	// NOON: widened
             curr->getMaskBuffer()->mask(drawable.getColorBuffer(), operation, 0, 0, drawable.getWidth(), drawable.getHeight());
         }
 	}
@@ -2203,7 +2203,7 @@ void RI_APIENTRY vgDestroyMaskLayer(VGMaskLayer maskLayer)
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidMaskLayer(maskLayer), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid handle
 
-	context->m_maskLayerManager->removeResource((Surface*)maskLayer);
+	context->m_maskLayerManager->removeResource((Surface*)(T_IntPtr)maskLayer);	// NOON: widened
 	RI_RETURN(RI_NO_RETVAL);
 }
 
@@ -2223,7 +2223,7 @@ void RI_APIENTRY vgFillMaskLayer(VGMaskLayer maskLayer, VGint x, VGint y, VGint 
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidMaskLayer(maskLayer), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid handle
     RI_IF_ERROR(value < 0.0f || value > 1.0f, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
-    Surface* layer = (Surface*)maskLayer;
+    Surface* layer = (Surface*)(T_IntPtr)maskLayer;	// NOON: widened
     RI_IF_ERROR(width <= 0 || height <= 0 || x < 0 || y < 0 || x > layer->getWidth()-width || y > layer->getHeight()-height, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
     layer->clear(Color(1,1,1,value,Color::sRGBA), x, y, width, height);
 	RI_RETURN(RI_NO_RETVAL);
@@ -2249,7 +2249,7 @@ void RI_APIENTRY vgCopyMask(VGMaskLayer maskLayer, VGint dx, VGint dy, VGint sx,
     {
         RI_RETURN(RI_NO_RETVAL);	//no EGL surface is current at the moment or context has no mask buffer
     }
-    Surface* layer = (Surface*)maskLayer;
+    Surface* layer = (Surface*)(T_IntPtr)maskLayer;	// NOON: widened
     RI_IF_ERROR(width <= 0 || height <= 0 || drawable->getNumSamples() != layer->getNumSamples(), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
     try
     {   //copy drawing surface mask to mask layer
@@ -2350,7 +2350,7 @@ void RI_APIENTRY vgClearPath(VGPath path, VGbitfield capabilities)
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPath(path), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
 	capabilities &= VG_PATH_CAPABILITY_ALL;	//undefined bits are ignored
-	((Path*)path)->clear(capabilities);
+	((Path*)(T_IntPtr)path)->clear(capabilities);	// NOON: widened
 	RI_RETURN(RI_NO_RETVAL);
 }
 
@@ -2370,7 +2370,7 @@ void RI_APIENTRY vgDestroyPath(VGPath path)
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPath(path), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
 
-	context->m_pathManager->removeResource((Path*)path);
+	context->m_pathManager->removeResource((Path*)(T_IntPtr)path);	// NOON: widened
 
 	RI_RETURN(RI_NO_RETVAL);
 }
@@ -2392,9 +2392,9 @@ void RI_APIENTRY vgRemovePathCapabilities(VGPath path, VGbitfield capabilities)
 	RI_IF_ERROR(!context->isValidPath(path), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
 	capabilities &= VG_PATH_CAPABILITY_ALL;	//undefined bits are ignored
 
-	VGbitfield caps = ((Path*)path)->getCapabilities();
+	VGbitfield caps = ((Path*)(T_IntPtr)path)->getCapabilities();	// NOON: widened
 	caps &= ~capabilities;
-	((Path*)path)->setCapabilities(caps);
+	((Path*)(T_IntPtr)path)->setCapabilities(caps);	// NOON: widened
 	RI_RETURN(RI_NO_RETVAL);
 }
 
@@ -2413,7 +2413,7 @@ VGbitfield RI_APIENTRY vgGetPathCapabilities(VGPath path)
 {
 	RI_GET_CONTEXT(0);
 	RI_IF_ERROR(!context->isValidPath(path), VG_BAD_HANDLE_ERROR, 0);	//invalid path handle
-	VGbitfield ret = ((Path*)path)->getCapabilities();
+	VGbitfield ret = ((Path*)(T_IntPtr)path)->getCapabilities();	// NOON: widened
 	RI_RETURN(ret);
 }
 
@@ -2432,7 +2432,7 @@ void RI_APIENTRY vgAppendPathData(VGPath dstPath, VGint numSegments, const VGuby
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPath(dstPath), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
-	Path* p = (Path*)dstPath;
+	Path* p = (Path*)(T_IntPtr)dstPath;	// NOON: widened
 	RI_IF_ERROR(!(p->getCapabilities() & VG_PATH_CAPABILITY_APPEND_TO), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//no append cap
 	RI_IF_ERROR(numSegments <= 0 || !pathSegments || !pathData, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);	//no segments or data
 	RI_IF_ERROR((p->getDatatype() == VG_PATH_DATATYPE_S_16 && !isAligned(pathData,2)) ||
@@ -2472,7 +2472,7 @@ void RI_APIENTRY vgModifyPathCoords(VGPath dstPath, VGint startIndex, VGint numS
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPath(dstPath), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
-	Path* p = (Path*)dstPath;
+	Path* p = (Path*)(T_IntPtr)dstPath;	// NOON: widened
 	RI_IF_ERROR(!(p->getCapabilities() & VG_PATH_CAPABILITY_MODIFY), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//no modify cap
 	RI_IF_ERROR(!pathData || startIndex < 0 || numSegments <= 0 || RI_INT_ADDSATURATE(startIndex, numSegments) > p->getNumSegments(), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);	//no segments
 	RI_IF_ERROR((p->getDatatype() == VG_PATH_DATATYPE_S_16 && !isAligned(pathData,2)) ||
@@ -2498,12 +2498,12 @@ void RI_APIENTRY vgAppendPath(VGPath dstPath, VGPath srcPath)
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPath(dstPath) || !context->isValidPath(srcPath), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
-	RI_IF_ERROR(!(((Path*)dstPath)->getCapabilities() & VG_PATH_CAPABILITY_APPEND_TO) ||
-				!(((Path*)srcPath)->getCapabilities() & VG_PATH_CAPABILITY_APPEND_FROM), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//invalid caps
+	RI_IF_ERROR(!(((Path*)(T_IntPtr)dstPath)->getCapabilities() & VG_PATH_CAPABILITY_APPEND_TO) ||	// NOON: widened
+				!(((Path*)(T_IntPtr)srcPath)->getCapabilities() & VG_PATH_CAPABILITY_APPEND_FROM), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//invalid caps	// NOON: widened
 
 	try
 	{
-		((Path*)dstPath)->append((Path*)srcPath);	//throws bad_alloc
+		((Path*)(T_IntPtr)dstPath)->append((Path*)(T_IntPtr)srcPath);	//throws bad_alloc	// NOON: widened
 	}
 	catch(std::bad_alloc)
 	{
@@ -2528,11 +2528,11 @@ void RI_APIENTRY vgTransformPath(VGPath dstPath, VGPath srcPath)
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPath(dstPath) || !context->isValidPath(srcPath), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
-	RI_IF_ERROR(!(((Path*)dstPath)->getCapabilities() & VG_PATH_CAPABILITY_TRANSFORM_TO) ||
-				!(((Path*)srcPath)->getCapabilities() & VG_PATH_CAPABILITY_TRANSFORM_FROM), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//invalid caps
+	RI_IF_ERROR(!(((Path*)(T_IntPtr)dstPath)->getCapabilities() & VG_PATH_CAPABILITY_TRANSFORM_TO) ||	// NOON: widened
+				!(((Path*)(T_IntPtr)srcPath)->getCapabilities() & VG_PATH_CAPABILITY_TRANSFORM_FROM), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//invalid caps	// NOON: widened
 	try
 	{
-		((Path*)dstPath)->transform((Path*)srcPath, context->m_pathUserToSurface);	//throws bad_alloc
+		((Path*)(T_IntPtr)dstPath)->transform((Path*)(T_IntPtr)srcPath, context->m_pathUserToSurface);	//throws bad_alloc	// NOON: widened
 	}
 	catch(std::bad_alloc)
 	{
@@ -2573,7 +2573,7 @@ static bool drawPath(VGContext* context, VGPath path, const Matrix3x3& userToSur
 
 	if(paintModes & VG_FILL_PATH)
 	{
-		pixelPipe.setPaint((Paint*)context->m_fillPaint);
+		pixelPipe.setPaint((Paint*)(T_IntPtr)context->m_fillPaint);	// NOON: widened
 
 		Matrix3x3 surfaceToPaintMatrix = userToSurface * context->m_fillPaintToUser;
 		if(surfaceToPaintMatrix.invert())
@@ -2582,14 +2582,14 @@ static bool drawPath(VGContext* context, VGPath path, const Matrix3x3& userToSur
 			pixelPipe.setSurfaceToPaintMatrix(surfaceToPaintMatrix);
 
             rasterizer.setup(0, 0, drawable->getWidth(), drawable->getHeight(), context->m_fillRule, &pixelPipe, NULL);
-			((Path*)path)->fill(userToSurface, rasterizer);	//throws bad_alloc
+			((Path*)(T_IntPtr)path)->fill(userToSurface, rasterizer);	//throws bad_alloc	// NOON: widened
 			rasterizer.fill();	//throws bad_alloc
 		}
 	}
 
 	if(paintModes & VG_STROKE_PATH && context->m_strokeLineWidth > 0.0f)
 	{
-		pixelPipe.setPaint((Paint*)context->m_strokePaint);
+		pixelPipe.setPaint((Paint*)(T_IntPtr)context->m_strokePaint);	// NOON: widened
 
 		Matrix3x3 surfaceToPaintMatrix = userToSurface * context->m_strokePaintToUser;
 		if(surfaceToPaintMatrix.invert())
@@ -2597,7 +2597,7 @@ static bool drawPath(VGContext* context, VGPath path, const Matrix3x3& userToSur
 			surfaceToPaintMatrix[2].set(0,0,1);		//force affinity
 			pixelPipe.setSurfaceToPaintMatrix(surfaceToPaintMatrix);
 
-            renderStroke(context, drawable->getWidth(), drawable->getHeight(), numSamples, (Path*)path, rasterizer, &pixelPipe, userToSurface);
+            renderStroke(context, drawable->getWidth(), drawable->getHeight(), numSamples, (Path*)(T_IntPtr)path, rasterizer, &pixelPipe, userToSurface);	// NOON: widened
 		}
 	}
 	return true;
@@ -2644,7 +2644,7 @@ VGfloat RI_APIENTRY vgPathLength(VGPath path, VGint startSegment, VGint numSegme
 {
 	RI_GET_CONTEXT(-1.0f);
 	RI_IF_ERROR(!context->isValidPath(path), VG_BAD_HANDLE_ERROR, -1.0f);	//invalid path handle
-	Path* p = (Path*)path;
+	Path* p = (Path*)(T_IntPtr)path;	// NOON: widened
 	RI_IF_ERROR(!(p->getCapabilities() & VG_PATH_CAPABILITY_PATH_LENGTH), VG_PATH_CAPABILITY_ERROR, -1.0f);	//invalid caps
 	RI_IF_ERROR(startSegment < 0 || numSegments <= 0 || RI_INT_ADDSATURATE(startSegment, numSegments) > p->getNumSegments(), VG_ILLEGAL_ARGUMENT_ERROR, -1.0f);
 	RIfloat pathLength = -1.0f;
@@ -2675,7 +2675,7 @@ void RI_APIENTRY vgPointAlongPath(VGPath path, VGint startSegment, VGint numSegm
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPath(path), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
-	Path* p = (Path*)path;
+	Path* p = (Path*)(T_IntPtr)path;	// NOON: widened
 	RI_IF_ERROR((x && y && !(p->getCapabilities() & VG_PATH_CAPABILITY_POINT_ALONG_PATH)) ||
 				(tangentX && tangentY && !(p->getCapabilities() & VG_PATH_CAPABILITY_TANGENT_ALONG_PATH)), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//invalid caps
 	RI_IF_ERROR(startSegment < 0 || numSegments <= 0 || RI_INT_ADDSATURATE(startSegment, numSegments) > p->getNumSegments(), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
@@ -2719,13 +2719,13 @@ void RI_APIENTRY vgPathBounds(VGPath path, VGfloat * minx, VGfloat * miny, VGflo
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPath(path), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
-	RI_IF_ERROR(!(((Path*)path)->getCapabilities() & VG_PATH_CAPABILITY_PATH_BOUNDS), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//invalid caps
+	RI_IF_ERROR(!(((Path*)(T_IntPtr)path)->getCapabilities() & VG_PATH_CAPABILITY_PATH_BOUNDS), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//invalid caps	// NOON: widened
 	RI_IF_ERROR(!minx || !miny || !width || !height, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!isAligned(minx,4) || !isAligned(miny,4) || !isAligned(width,4) || !isAligned(height,4), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	try
 	{
 		RIfloat pminx,pminy,pmaxx,pmaxy;
-		((Path*)path)->getPathBounds(pminx, pminy, pmaxx, pmaxy);	//throws bad_alloc
+		((Path*)(T_IntPtr)path)->getPathBounds(pminx, pminy, pmaxx, pmaxy);	//throws bad_alloc	// NOON: widened
 		*minx = pminx;
 		*miny = pminy;
 		*width = pmaxx - pminx;
@@ -2754,13 +2754,13 @@ void RI_APIENTRY vgPathTransformedBounds(VGPath path, VGfloat * minx, VGfloat * 
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPath(path), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
-	RI_IF_ERROR(!(((Path*)path)->getCapabilities() & VG_PATH_CAPABILITY_PATH_TRANSFORMED_BOUNDS), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//invalid caps
+	RI_IF_ERROR(!(((Path*)(T_IntPtr)path)->getCapabilities() & VG_PATH_CAPABILITY_PATH_TRANSFORMED_BOUNDS), VG_PATH_CAPABILITY_ERROR, RI_NO_RETVAL);	//invalid caps	// NOON: widened
 	RI_IF_ERROR(!minx || !miny || !width || !height, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!isAligned(minx,4) || !isAligned(miny,4) || !isAligned(width,4) || !isAligned(height,4), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	try
 	{
 		RIfloat pminx, pminy, pmaxx, pmaxy;
-		((Path*)path)->getPathTransformedBounds(context->m_pathUserToSurface, pminx, pminy, pmaxx, pmaxy);	//throws bad_alloc
+		((Path*)(T_IntPtr)path)->getPathTransformedBounds(context->m_pathUserToSurface, pminx, pminy, pmaxx, pmaxy);	//throws bad_alloc	// NOON: widened
 		*minx = pminx;
 		*miny = pminy;
 		*width = pmaxx - pminx;
@@ -2789,13 +2789,13 @@ VGboolean RI_APIENTRY vgInterpolatePath(VGPath dstPath, VGPath startPath, VGPath
 {
 	RI_GET_CONTEXT(VG_FALSE);
 	RI_IF_ERROR(!context->isValidPath(dstPath) || !context->isValidPath(startPath) || !context->isValidPath(endPath), VG_BAD_HANDLE_ERROR, VG_FALSE);	//invalid path handle
-	RI_IF_ERROR(!(((Path*)dstPath)->getCapabilities() & VG_PATH_CAPABILITY_INTERPOLATE_TO) ||
-				!(((Path*)startPath)->getCapabilities() & VG_PATH_CAPABILITY_INTERPOLATE_FROM) ||
-				!(((Path*)endPath)->getCapabilities() & VG_PATH_CAPABILITY_INTERPOLATE_FROM), VG_PATH_CAPABILITY_ERROR, VG_FALSE);	//invalid caps
+	RI_IF_ERROR(!(((Path*)(T_IntPtr)dstPath)->getCapabilities() & VG_PATH_CAPABILITY_INTERPOLATE_TO) ||	// NOON: widened
+				!(((Path*)(T_IntPtr)startPath)->getCapabilities() & VG_PATH_CAPABILITY_INTERPOLATE_FROM) ||	// NOON: widened
+				!(((Path*)(T_IntPtr)endPath)->getCapabilities() & VG_PATH_CAPABILITY_INTERPOLATE_FROM), VG_PATH_CAPABILITY_ERROR, VG_FALSE);	//invalid caps	// NOON: widened
 	VGboolean ret = VG_FALSE;
 	try
 	{
-		if(((Path*)dstPath)->interpolate((const Path*)startPath, (const Path*)endPath, inputFloat(amount)))	//throws bad_alloc
+		if(((Path*)(T_IntPtr)dstPath)->interpolate((const Path*)(T_IntPtr)startPath, (const Path*)(T_IntPtr)endPath, inputFloat(amount)))	//throws bad_alloc	// NOON: widened
 			ret = VG_TRUE;
 	}
 	catch(std::bad_alloc)
@@ -2853,7 +2853,7 @@ void RI_APIENTRY vgDestroyPaint(VGPaint paint)
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPaint(paint), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid paint handle
 
-	context->m_paintManager->removeResource((Paint*)paint);
+	context->m_paintManager->removeResource((Paint*)(T_IntPtr)paint);	// NOON: widened
 
 	RI_RETURN(RI_NO_RETVAL);
 }
@@ -2881,13 +2881,13 @@ void RI_APIENTRY vgSetPaint(VGPaint paint, VGbitfield paintModes)
 	if(paintModes & VG_FILL_PATH)
 	{
 		if(paint)
-			((Paint*)paint)->addReference();
+			((Paint*)(T_IntPtr)paint)->addReference();	// NOON: widened
 		context->m_fillPaint = paint;
 	}
 	if(paintModes & VG_STROKE_PATH)
 	{
 		if(paint)
-			((Paint*)paint)->addReference();
+			((Paint*)(T_IntPtr)paint)->addReference();	// NOON: widened
 		context->m_strokePaint = paint;
 	}
 	RI_RETURN(RI_NO_RETVAL);
@@ -2909,7 +2909,7 @@ void RI_APIENTRY vgSetColor(VGPaint paint, VGuint rgba)
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPaint(paint), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid paint handle
-	Paint* p = (Paint*)paint;
+	Paint* p = (Paint*)(T_IntPtr)paint;	// NOON: widened
 	p->m_inputPaintColor.unpack(rgba, Color::formatToDescriptor(VG_sRGBA_8888));
 	p->m_paintColor = inputColor(p->m_inputPaintColor);
 	p->m_paintColor.clamp();
@@ -2933,7 +2933,7 @@ VGuint RI_APIENTRY vgGetColor(VGPaint paint)
 {
 	RI_GET_CONTEXT(0);
 	RI_IF_ERROR(!context->isValidPaint(paint), VG_BAD_HANDLE_ERROR, 0);	//invalid paint handle
-	unsigned int ret = ((Paint*)paint)->m_inputPaintColor.pack(Color::formatToDescriptor(VG_sRGBA_8888));
+	unsigned int ret = ((Paint*)(T_IntPtr)paint)->m_inputPaintColor.pack(Color::formatToDescriptor(VG_sRGBA_8888));	// NOON: widened
 	RI_RETURN(ret);
 }
 
@@ -2976,8 +2976,8 @@ void RI_APIENTRY vgPaintPattern(VGPaint paint, VGImage image)
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidPaint(paint) || (image != VG_INVALID_HANDLE && !context->isValidImage(image)), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid handle
-	Image* img = (Image*)image;
-	Paint* pnt = (Paint*)paint;
+	Image* img = (Image*)(T_IntPtr)image;	// NOON: widened
+	Paint* pnt = (Paint*)(T_IntPtr)paint;	// NOON: widened
 	RI_IF_ERROR(image != VG_INVALID_HANDLE && eglvgIsInUse(img), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 	Image* pattern = pnt->m_pattern;
 	if(pattern)
@@ -3047,7 +3047,7 @@ void RI_APIENTRY vgDestroyImage(VGImage image)
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(image), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid image handle
 
-	context->m_imageManager->removeResource((Image*)image);
+	context->m_imageManager->removeResource((Image*)(T_IntPtr)image);	// NOON: widened
 
 	RI_RETURN(RI_NO_RETVAL);
 }
@@ -3067,7 +3067,7 @@ void RI_APIENTRY vgClearImage(VGImage image, VGint x, VGint y, VGint width, VGin
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(image), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	Image* img = (Image*)image;
+	Image* img = (Image*)(T_IntPtr)image;	// NOON: widened
 	RI_IF_ERROR(eglvgIsInUse(img), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(width <= 0 || height <= 0, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	img->clear(context->m_clearColor, x, y, width, height);
@@ -3089,7 +3089,7 @@ void RI_APIENTRY vgImageSubData(VGImage image, const void * data, VGint dataStri
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(image), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	Image* img = (Image*)image;
+	Image* img = (Image*)(T_IntPtr)image;	// NOON: widened
 	RI_IF_ERROR(eglvgIsInUse(img), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!isValidImageFormat(dataFormat), VG_UNSUPPORTED_IMAGE_FORMAT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!data || !isAligned(data, dataFormat) || width <= 0 || height <= 0, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
@@ -3123,7 +3123,7 @@ void RI_APIENTRY vgGetImageSubData(VGImage image, void * data, VGint dataStride,
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(image), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	Image* img = (Image*)image;
+	Image* img = (Image*)(T_IntPtr)image;	// NOON: widened
 	RI_IF_ERROR(eglvgIsInUse(img), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!isValidImageFormat(dataFormat), VG_UNSUPPORTED_IMAGE_FORMAT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!data || !isAligned(data, dataFormat) || width <= 0 || height <= 0, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
@@ -3157,8 +3157,8 @@ VGImage RI_APIENTRY vgChildImage(VGImage parent, VGint x, VGint y, VGint width, 
 {
 	RI_GET_CONTEXT(VG_INVALID_HANDLE);
 	RI_IF_ERROR(!context->isValidImage(parent), VG_BAD_HANDLE_ERROR, VG_INVALID_HANDLE);
-	Image* p = (Image*)parent;
-	RI_IF_ERROR(eglvgIsInUse((Image*)parent), VG_IMAGE_IN_USE_ERROR, VG_INVALID_HANDLE);
+	Image* p = (Image*)(T_IntPtr)parent;	// NOON: widened
+	RI_IF_ERROR(eglvgIsInUse((Image*)(T_IntPtr)parent), VG_IMAGE_IN_USE_ERROR, VG_INVALID_HANDLE);	// NOON: widened
 	RI_IF_ERROR(x < 0 || x >= p->getWidth() || y < 0 || y >= p->getHeight() ||
 				width <= 0 || height <= 0 || RI_INT_ADDSATURATE(x, width) > p->getWidth() || RI_INT_ADDSATURATE(y, height) > p->getHeight(), VG_ILLEGAL_ARGUMENT_ERROR, VG_INVALID_HANDLE);
 
@@ -3197,7 +3197,7 @@ VGImage RI_APIENTRY vgGetParent(VGImage image)
 
     //The vgGetParent function returns the closest valid ancestor (i.e., one that has not been the target of a vgDestroyImage call)
     // of the given image.
-	Image* im = ((Image*)image)->getParent();
+	Image* im = ((Image*)(T_IntPtr)image)->getParent();	// NOON: widened
     for(;im;im = im->getParent())
     {
 		if(context->isValidImage((VGImage)im))
@@ -3224,11 +3224,11 @@ void RI_APIENTRY vgCopyImage(VGImage dst, VGint dx, VGint dy, VGImage src, VGint
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(dst) || !context->isValidImage(src), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	RI_IF_ERROR(eglvgIsInUse((Image*)dst) || eglvgIsInUse((Image*)src), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
+	RI_IF_ERROR(eglvgIsInUse((Image*)(T_IntPtr)dst) || eglvgIsInUse((Image*)(T_IntPtr)src), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);	// NOON: widened
 	RI_IF_ERROR(width <= 0 || height <= 0, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	try
 	{
-		((Image*)dst)->blit(*(Image*)src, sx, sy, dx, dy, width, height, dither ? true : false);	//throws bad_alloc
+		((Image*)(T_IntPtr)dst)->blit(*(Image*)(T_IntPtr)src, sx, sy, dx, dy, width, height, dither ? true : false);	//throws bad_alloc	// NOON: widened
 	}
 	catch(std::bad_alloc)
 	{
@@ -3249,7 +3249,7 @@ static bool drawImage(VGContext* context, VGImage image, const Matrix3x3& userTo
     if(!drawable)
         return false;   //no EGL surface is current at the moment
 
-	Image* img = (Image*)image;
+	Image* img = (Image*)(T_IntPtr)image;	// NOON: widened
 	//transform image corners into the surface space
 	Vector3 p0(0, 0, 1);
 	Vector3 p1(0, (RIfloat)img->getHeight(), 1);
@@ -3275,7 +3275,7 @@ static bool drawImage(VGContext* context, VGImage image, const Matrix3x3& userTo
 
 	PixelPipe pixelPipe;
 	pixelPipe.setTileFillColor(context->m_tileFillColor);
-	pixelPipe.setPaint((Paint*)context->m_fillPaint);
+	pixelPipe.setPaint((Paint*)(T_IntPtr)context->m_fillPaint);	// NOON: widened
 	pixelPipe.setImageQuality(context->m_imageQuality);
 	pixelPipe.setBlendMode(context->m_blendMode);
 	pixelPipe.setDrawable(drawable);
@@ -3313,7 +3313,7 @@ void RI_APIENTRY vgDrawImage(VGImage image)
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(image), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	Image* img = (Image*)image;
+	Image* img = (Image*)(T_IntPtr)image;	// NOON: widened
 	RI_IF_ERROR(eglvgIsInUse(img), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 
 	try
@@ -3345,7 +3345,7 @@ void RI_APIENTRY vgSetPixels(VGint dx, VGint dy, VGImage src, VGint sx, VGint sy
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(src), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	RI_IF_ERROR(eglvgIsInUse((Image*)src), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
+	RI_IF_ERROR(eglvgIsInUse((Image*)(T_IntPtr)src), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);	// NOON: widened
 	RI_IF_ERROR(width <= 0 || height <= 0, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
     Drawable* drawable = context->getCurrentDrawable();
     if(!drawable)
@@ -3355,9 +3355,9 @@ void RI_APIENTRY vgSetPixels(VGint dx, VGint dy, VGImage src, VGint sx, VGint sy
 	try
 	{
 		if(context->m_scissoring)
-			drawable->getColorBuffer()->blit(*(Image*)src, sx, sy, dx, dy, width, height, context->m_scissor);	//throws bad_alloc
+			drawable->getColorBuffer()->blit(*(Image*)(T_IntPtr)src, sx, sy, dx, dy, width, height, context->m_scissor);	//throws bad_alloc	// NOON: widened
 		else
-			drawable->getColorBuffer()->blit(*(Image*)src, sx, sy, dx, dy, width, height);	//throws bad_alloc
+			drawable->getColorBuffer()->blit(*(Image*)(T_IntPtr)src, sx, sy, dx, dy, width, height);	//throws bad_alloc	// NOON: widened
 	}
 	catch(std::bad_alloc)
 	{
@@ -3419,7 +3419,7 @@ void RI_APIENTRY vgGetPixels(VGImage dst, VGint dx, VGint dy, VGint sx, VGint sy
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(dst), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	RI_IF_ERROR(eglvgIsInUse((Image*)dst), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
+	RI_IF_ERROR(eglvgIsInUse((Image*)(T_IntPtr)dst), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);	// NOON: widened
 	RI_IF_ERROR(width <= 0 || height <= 0, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
     Drawable* drawable = context->getCurrentDrawable();
     if(!drawable)
@@ -3428,7 +3428,7 @@ void RI_APIENTRY vgGetPixels(VGImage dst, VGint dx, VGint dy, VGint sx, VGint sy
     }
 	try
 	{
-		((Image*)dst)->blit(drawable->getColorBuffer(), sx, sy, dx, dy, width, height);	//throws bad_alloc
+		((Image*)(T_IntPtr)dst)->blit(drawable->getColorBuffer(), sx, sy, dx, dy, width, height);	//throws bad_alloc	// NOON: widened
 	}
 	catch(std::bad_alloc)
 	{
@@ -3520,8 +3520,8 @@ void RI_APIENTRY vgColorMatrix(VGImage dst, VGImage src, const VGfloat * matrix)
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(dst) || !context->isValidImage(src), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	Image* d = (Image*)dst;
-	Image* s = (Image*)src;
+	Image* d = (Image*)(T_IntPtr)dst;	// NOON: widened
+	Image* s = (Image*)(T_IntPtr)src;	// NOON: widened
 	RI_IF_ERROR(eglvgIsInUse(d) || eglvgIsInUse(s), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(d->overlaps(s), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!matrix || !isAligned(matrix,4), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
@@ -3557,8 +3557,8 @@ void RI_APIENTRY vgConvolve(VGImage dst, VGImage src, VGint kernelWidth, VGint k
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(dst) || !context->isValidImage(src), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	Image* d = (Image*)dst;
-	Image* s = (Image*)src;
+	Image* d = (Image*)(T_IntPtr)dst;	// NOON: widened
+	Image* s = (Image*)(T_IntPtr)src;	// NOON: widened
 	RI_IF_ERROR(eglvgIsInUse(d) || eglvgIsInUse(s), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(d->overlaps(s), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!kernel || !isAligned(kernel,2) || kernelWidth <= 0 || kernelHeight <= 0 || kernelWidth > RI_MAX_KERNEL_SIZE || kernelHeight > RI_MAX_KERNEL_SIZE, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
@@ -3589,8 +3589,8 @@ void RI_APIENTRY vgSeparableConvolve(VGImage dst, VGImage src, VGint kernelWidth
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(dst) || !context->isValidImage(src), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	Image* d = (Image*)dst;
-	Image* s = (Image*)src;
+	Image* d = (Image*)(T_IntPtr)dst;	// NOON: widened
+	Image* s = (Image*)(T_IntPtr)src;	// NOON: widened
 	RI_IF_ERROR(eglvgIsInUse(d) || eglvgIsInUse(s), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(d->overlaps(s), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!kernelX || !kernelY || !isAligned(kernelX,2) || !isAligned(kernelY,2) || kernelWidth <= 0 || kernelHeight <= 0 || kernelWidth > RI_MAX_SEPARABLE_KERNEL_SIZE || kernelHeight > RI_MAX_SEPARABLE_KERNEL_SIZE, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
@@ -3623,8 +3623,8 @@ void RI_APIENTRY vgGaussianBlur(VGImage dst, VGImage src, VGfloat stdDeviationX,
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(dst) || !context->isValidImage(src), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	Image* d = (Image*)dst;
-	Image* s = (Image*)src;
+	Image* d = (Image*)(T_IntPtr)dst;	// NOON: widened
+	Image* s = (Image*)(T_IntPtr)src;	// NOON: widened
 	RI_IF_ERROR(eglvgIsInUse(d) || eglvgIsInUse(s), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(d->overlaps(s), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RIfloat sx = inputFloat(stdDeviationX);
@@ -3658,8 +3658,8 @@ void RI_APIENTRY vgLookup(VGImage dst, VGImage src, const VGubyte * redLUT, cons
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(dst) || !context->isValidImage(src), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	Image* d = (Image*)dst;
-	Image* s = (Image*)src;
+	Image* d = (Image*)(T_IntPtr)dst;	// NOON: widened
+	Image* s = (Image*)(T_IntPtr)src;	// NOON: widened
 	RI_IF_ERROR(eglvgIsInUse(d) || eglvgIsInUse(s), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(d->overlaps(s), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!redLUT || !greenLUT || !blueLUT || !alphaLUT, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
@@ -3691,8 +3691,8 @@ void RI_APIENTRY vgLookupSingle(VGImage dst, VGImage src, const VGuint * lookupT
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidImage(dst) || !context->isValidImage(src), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);
-	Image* d = (Image*)dst;
-	Image* s = (Image*)src;
+	Image* d = (Image*)(T_IntPtr)dst;	// NOON: widened
+	Image* s = (Image*)(T_IntPtr)src;	// NOON: widened
 	RI_IF_ERROR(eglvgIsInUse(d) || eglvgIsInUse(s), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(d->overlaps(s), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(!lookupTable || !isAligned(lookupTable,4), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
@@ -3819,7 +3819,7 @@ void RI_APIENTRY vgDestroyFont(VGFont font)
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidFont(font), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid font handle
 
-	context->m_fontManager->removeResource((Font*)font);
+	context->m_fontManager->removeResource((Font*)(T_IntPtr)font);	// NOON: widened
 
 	RI_RETURN(RI_NO_RETVAL);
 }
@@ -3841,7 +3841,7 @@ void RI_APIENTRY vgSetGlyphToPath(VGFont font, VGuint glyphIndex, VGPath path, V
 	RI_IF_ERROR(!context->isValidFont(font), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid font handle
 	RI_IF_ERROR(path != VG_INVALID_HANDLE && !context->isValidPath(path), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid path handle
     RI_IF_ERROR(!glyphOrigin || !escapement || !isAligned(glyphOrigin,sizeof(VGfloat)) || !isAligned(escapement,sizeof(VGfloat)), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
-	Font* f = (Font*)font;
+	Font* f = (Font*)(T_IntPtr)font;	// NOON: widened
 
 	try
 	{
@@ -3872,10 +3872,10 @@ void RI_APIENTRY vgSetGlyphToImage(VGFont font, VGuint glyphIndex, VGImage image
     if(image != VG_INVALID_HANDLE)
     {
         RI_IF_ERROR(!context->isValidImage(image), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid image handle
-        RI_IF_ERROR(eglvgIsInUse((Image*)image), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL); //image in use
+        RI_IF_ERROR(eglvgIsInUse((Image*)(T_IntPtr)image), VG_IMAGE_IN_USE_ERROR, RI_NO_RETVAL); //image in use	// NOON: widened
     }
     RI_IF_ERROR(!glyphOrigin || !escapement || !isAligned(glyphOrigin,sizeof(VGfloat)) || !isAligned(escapement,sizeof(VGfloat)), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
-	Font* f = (Font*)font;
+	Font* f = (Font*)(T_IntPtr)font;	// NOON: widened
 
 	try
 	{
@@ -3903,7 +3903,7 @@ void RI_APIENTRY vgClearGlyph(VGFont font, VGuint glyphIndex)
 {
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidFont(font), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid font handle
-	Font* f = (Font*)font;
+	Font* f = (Font*)(T_IntPtr)font;	// NOON: widened
     Font::Glyph* g = f->findGlyph(glyphIndex);
     RI_IF_ERROR(!g, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);   //glyphIndex not defined
 
@@ -3928,7 +3928,7 @@ void RI_APIENTRY vgDrawGlyph(VGFont font, VGuint glyphIndex, VGbitfield paintMod
 	RI_GET_CONTEXT(RI_NO_RETVAL);
 	RI_IF_ERROR(!context->isValidFont(font), VG_BAD_HANDLE_ERROR, RI_NO_RETVAL);	//invalid font handle
 	RI_IF_ERROR(paintModes & ~(VG_FILL_PATH | VG_STROKE_PATH), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);	//invalid paint mode
-	Font* f = (Font*)font;
+	Font* f = (Font*)(T_IntPtr)font;	// NOON: widened
     Font::Glyph* g = f->findGlyph(glyphIndex);
     RI_IF_ERROR(!g, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);   //glyphIndex not defined
     RI_UNREF(allowAutoHinting); //RI doesn't implement autohinting
@@ -3985,7 +3985,7 @@ void RI_APIENTRY vgDrawGlyphs(VGFont font, VGint glyphCount, const VGuint *glyph
 	RI_IF_ERROR(!glyphIndices || !isAligned(glyphIndices, sizeof(VGuint)) || glyphCount <= 0, VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR((adjustments_x && !isAligned(adjustments_x, sizeof(VGfloat))) || (adjustments_y && !isAligned(adjustments_y, sizeof(VGfloat))), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);
 	RI_IF_ERROR(paintModes & ~(VG_FILL_PATH | VG_STROKE_PATH), VG_ILLEGAL_ARGUMENT_ERROR, RI_NO_RETVAL);	//invalid paint mode
-	Font* f = (Font*)font;
+	Font* f = (Font*)(T_IntPtr)font;	// NOON: widened
 	for(int i=0;i<glyphCount;i++)
 	{
         Font::Glyph* g = f->findGlyph(glyphIndices[i]);

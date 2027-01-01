@@ -819,7 +819,7 @@ bool eglvgIsInUse(void* image)
 //helper functions
 RIEGLContext* CastToRIEGLContext(EGLContext aCtxId)
   {
-  return (RIEGLContext*)(aCtxId);
+  return (RIEGLContext*)(T_IntPtr)(aCtxId);	// NOON: widened
   }
 EGLContext CastFromRIEGLContext(RIEGLContext* aCtx)
   {
@@ -828,7 +828,7 @@ EGLContext CastFromRIEGLContext(RIEGLContext* aCtx)
 
 RIEGLSurface* CastToRIEGLSurface(EGLSurface aSurfaceId)
   {
-  return (RIEGLSurface*)(aSurfaceId);
+  return (RIEGLSurface*)(T_IntPtr)(aSurfaceId);	// NOON: widened
   }
 EGLSurface CastFromRIEGLSurface(RIEGLSurface* aSurface)
   {
@@ -837,7 +837,7 @@ EGLSurface CastFromRIEGLSurface(RIEGLSurface* aSurface)
 
 Image* CastToImage(EGLClientBuffer aBufferId)
   {
-  return (Image*)(aBufferId);
+  return (Image*)(T_IntPtr)(aBufferId);	// NOON: widened
   }
 
 EGLClientBuffer CastFromImage(Image* aBUffer)
@@ -1589,11 +1589,11 @@ EGLSurface eglCreatePbufferFromClientBuffer(EGLDisplay dpy, EGLenum buftype, EGL
 	EGL_IF_ERROR(!display, EGL_NOT_INITIALIZED, EGL_NO_SURFACE);
 	EGL_IF_ERROR(buftype != EGL_OPENVG_IMAGE, EGL_BAD_PARAMETER, EGL_NO_SURFACE);
 	EGL_IF_ERROR(!buffer, EGL_BAD_PARAMETER, EGL_NO_SURFACE);	//TODO should also check if buffer really is a valid VGImage object (needs VG context for that)
-    Image* image = (Image*)buffer;
+    Image* image = (Image*)(T_IntPtr)buffer;	// NOON: widened
 	EGL_IF_ERROR(image->isInUse(), EGL_BAD_ACCESS, EGL_NO_SURFACE);	//buffer is in use by OpenVG
 	EGL_IF_ERROR(!display->configExists(config), EGL_BAD_CONFIG, EGL_NO_SURFACE);
 	EGL_IF_ERROR(attrib_list && attrib_list[0] != EGL_NONE, EGL_BAD_ATTRIBUTE, EGL_NO_SURFACE);	//there are no valid attribs for OpenVG
-	const Color::Descriptor& bc = ((Image*)buffer)->getDescriptor();
+	const Color::Descriptor& bc = ((Image*)(T_IntPtr)buffer)->getDescriptor();	// NOON: widened
 	const Color::Descriptor& cc = display->getConfig(config).m_desc;
 	EGL_IF_ERROR(bc.redBits != cc.redBits || bc.greenBits != cc.greenBits || bc.blueBits != cc.blueBits ||
 				 bc.alphaBits != cc.alphaBits || bc.luminanceBits != cc.luminanceBits, EGL_BAD_MATCH, EGL_NO_SURFACE);
@@ -1689,9 +1689,9 @@ EGLBoolean eglDestroySurface(EGLDisplay dpy, EGLSurface surface)
 	EGL_IF_ERROR(!display, EGL_NOT_INITIALIZED, EGL_FALSE);
 	EGL_IF_ERROR(!display->surfaceExists(surface), EGL_BAD_SURFACE, EGL_FALSE);
 
-    display->removeSurface((RIEGLSurface*)surface);
-	if(!((RIEGLSurface*)surface)->removeReference())
-		RI_DELETE((RIEGLSurface*)surface);
+    display->removeSurface((RIEGLSurface*)(T_IntPtr)surface);	// NOON: widened
+	if(!((RIEGLSurface*)(T_IntPtr)surface)->removeReference())	// NOON: widened
+		RI_DELETE((RIEGLSurface*)(T_IntPtr)surface);	// NOON: widened
 
 	EGL_RETURN(EGL_SUCCESS, EGL_TRUE);
 }
@@ -1736,7 +1736,7 @@ EGLBoolean eglQuerySurface(EGLDisplay dpy, EGLSurface surface, EGLint attribute,
 	EGL_IF_ERROR(!display->surfaceExists(surface), EGL_BAD_SURFACE, EGL_FALSE);
 	//TODO give an error if value is NULL?
 
-	RIEGLSurface* s = (RIEGLSurface*)surface;
+	RIEGLSurface* s = (RIEGLSurface*)(T_IntPtr)surface;	// NOON: widened
 	switch(attribute)
 	{
 	case EGL_VG_ALPHA_FORMAT:
@@ -1840,7 +1840,7 @@ EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share_c
 	RIEGLContext* c = NULL;
 	try
 	{
-		vgctx = RI_NEW(OpenVGRI::VGContext, (share_context ? ((RIEGLContext*)share_context)->getVGContext() : NULL));	//throws bad_alloc
+		vgctx = RI_NEW(OpenVGRI::VGContext, (share_context ? ((RIEGLContext*)(T_IntPtr)share_context)->getVGContext() : NULL));	//throws bad_alloc	// NOON: widened
 		c = RI_NEW(RIEGLContext, (vgctx, config));	//throws bad_alloc
 		c->addReference();
 		display->addContext(c);	//throws bad_alloc
@@ -1872,7 +1872,7 @@ EGLBoolean eglDestroyContext(EGLDisplay dpy, EGLContext ctx)
 	EGL_IF_ERROR(!display, EGL_NOT_INITIALIZED, EGL_FALSE);
 	EGL_IF_ERROR(!display->contextExists(ctx), EGL_BAD_CONTEXT, EGL_FALSE);
 
-	RIEGLContext* context = (RIEGLContext*)ctx;
+	RIEGLContext* context = (RIEGLContext*)(T_IntPtr)ctx;	// NOON: widened
     display->removeContext(context);
 	if(!context->removeReference() )
 		RI_DELETE(context);
@@ -1906,8 +1906,8 @@ EGLBoolean eglMakeCurrent(EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLC
 	{
 		EGL_IF_ERROR(!display, EGL_NOT_INITIALIZED, EGL_FALSE);
 
-		s = (RIEGLSurface*)draw;
-		c = (RIEGLContext*)ctx;
+		s = (RIEGLSurface*)(T_IntPtr)draw;	// NOON: widened
+		c = (RIEGLContext*)(T_IntPtr)ctx;	// NOON: widened
 
         //If either draw or read are pbuffers created with eglCreatePbufferFromClientBuffer, and the underlying bound client API buffers
         //are in use by the client API that created them, an EGL BAD ACCESS error is generated.
@@ -2071,7 +2071,7 @@ EGLBoolean eglQueryContext(EGLDisplay dpy, EGLContext ctx, EGLint attribute, EGL
 	EGL_IF_ERROR(!display->contextExists(ctx), EGL_BAD_CONTEXT, EGL_FALSE);
 	EGL_IF_ERROR(attribute != EGL_CONFIG_ID && attribute != EGL_CONTEXT_CLIENT_TYPE, EGL_BAD_ATTRIBUTE, EGL_FALSE);
 	if(attribute == EGL_CONFIG_ID)
-		*value = display->getConfig(((RIEGLContext*)ctx)->getConfig()).m_configID;
+		*value = display->getConfig(((RIEGLContext*)(T_IntPtr)ctx)->getConfig()).m_configID;	// NOON: widened
 	if(attribute == EGL_CONTEXT_CLIENT_TYPE)
 		*value = EGL_OPENVG_API;
 	// \todo [kalle 05/Jul/05] Handling of EGL_RENDER_BUFFER attribute is missing.
@@ -2193,7 +2193,7 @@ EGLBoolean eglSwapBuffers(EGLDisplay dpy, EGLSurface surface)
 	EGL_IF_ERROR(!display, EGL_NOT_INITIALIZED, EGL_FALSE);
 	EGL_IF_ERROR(!display->surfaceExists(surface), EGL_BAD_SURFACE, EGL_FALSE);
 
-	RIEGLSurface* s = (RIEGLSurface*)surface;
+	RIEGLSurface* s = (RIEGLSurface*)(T_IntPtr)surface;	// NOON: widened
 
 	RIEGLThread* currentThread = egl->getCurrentThread();
 	EGL_IF_ERROR(!currentThread || currentThread->getCurrentSurface() != s, EGL_BAD_SURFACE, EGL_FALSE);
@@ -2257,12 +2257,12 @@ EGLBoolean eglCopyBuffers(EGLDisplay dpy, EGLSurface surface, EGLNativePixmapTyp
 	int* data = NULL;
 	EGLBoolean err = OSGetNativePixmapInfo(target, &width, &height, &stride,&format, &data);
 	
-	TUint* fdata = (TUint*)((TUint)data + ( stride * ( height - 1  ) ) );	
+	TUint* fdata = (TUint*)(T_IntPtr)((TUint)data + ( stride * ( height - 1  ) ) );		// NOON: widened
 	try
 	{
 		Image output(Color::formatToDescriptor(format), width, height, -stride, (RIuint8*)fdata);
         output.addReference();
-		output.blit(((RIEGLSurface*)surface)->getDrawable()->getColorBuffer(), 0, 0, 0, 0, width, height);	//throws bad_alloc
+		output.blit(((RIEGLSurface*)(T_IntPtr)surface)->getDrawable()->getColorBuffer(), 0, 0, 0, 0, width, height);	//throws bad_alloc	// NOON: widened
         output.removeReference();
 	}
 	catch(std::bad_alloc)

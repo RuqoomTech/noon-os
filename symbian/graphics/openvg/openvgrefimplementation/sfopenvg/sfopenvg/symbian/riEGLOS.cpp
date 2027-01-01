@@ -55,7 +55,7 @@ void ReadPixelsToCFbsBitmap(CFbsBitmap& aBitmap, TUint aW, TUint aH);
 void* OSGetCurrentThreadID(void)
 {
 	int g_threadid = RThread().Id();
-	return (void*)g_threadid;
+	return (void*)(T_IntPtr)g_threadid;	// NOON: widened
 }
 
 /*-------------------------------------------------------------------*//*!

@@ -36,7 +36,7 @@
 #include <float.h>
 #include <math.h>
 #include <assert.h>
-#include <new>	//for bad_alloc
+namespace std { class bad_alloc {}; }	// NOON: in place of <new>, which needs Symbian's library for standard C++
 #include <egl.h>
 
 #ifdef USE_NEW_ELEAVE

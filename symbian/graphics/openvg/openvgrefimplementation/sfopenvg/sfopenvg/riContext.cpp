@@ -236,7 +236,7 @@ void VGContext::setDefaultDrawable(Drawable* drawable)
 
 bool VGContext::isValidImage(VGImage image)
 {
-	return m_imageManager->isValid((Image*)image);
+	return m_imageManager->isValid((Image*)(T_IntPtr)image);	// NOON: widened
 }
 
 /*-------------------------------------------------------------------*//*!
@@ -249,7 +249,7 @@ bool VGContext::isValidImage(VGImage image)
 
 bool VGContext::isValidPath(VGPath path)
 {
-	return m_pathManager->isValid((Path*)path);
+	return m_pathManager->isValid((Path*)(T_IntPtr)path);	// NOON: widened
 }
 
 /*-------------------------------------------------------------------*//*!
@@ -262,7 +262,7 @@ bool VGContext::isValidPath(VGPath path)
 
 bool VGContext::isValidPaint(VGPaint paint)
 {
-	return m_paintManager->isValid((Paint*)paint);
+	return m_paintManager->isValid((Paint*)(T_IntPtr)paint);	// NOON: widened
 }
 
 /*-------------------------------------------------------------------*//*!
@@ -275,7 +275,7 @@ bool VGContext::isValidPaint(VGPaint paint)
 
 bool VGContext::isValidFont(VGFont font)
 {
-	return m_fontManager->isValid((Font*)font);
+	return m_fontManager->isValid((Font*)(T_IntPtr)font);	// NOON: widened
 }
 
 /*-------------------------------------------------------------------*//*!
@@ -288,7 +288,7 @@ bool VGContext::isValidFont(VGFont font)
 
 bool VGContext::isValidMaskLayer(VGMaskLayer layer)
 {
-	return m_maskLayerManager->isValid((Surface*)layer);
+	return m_maskLayerManager->isValid((Surface*)(T_IntPtr)layer);	// NOON: widened
 }
 
 /*-------------------------------------------------------------------*//*!
@@ -303,7 +303,7 @@ void VGContext::releasePaint(VGbitfield paintModes)
 	if(paintModes & VG_FILL_PATH)
 	{
 		//release previous paint
-		Paint* prev = (Paint*)m_fillPaint;
+		Paint* prev = (Paint*)(T_IntPtr)m_fillPaint;	// NOON: widened
 		if(prev)
 		{
 			if(!prev->removeReference())
@@ -314,7 +314,7 @@ void VGContext::releasePaint(VGbitfield paintModes)
 	if(paintModes & VG_STROKE_PATH)
 	{
 		//release previous paint
-		Paint* prev = (Paint*)m_strokePaint;
+		Paint* prev = (Paint*)(T_IntPtr)m_strokePaint;	// NOON: widened
 		if(prev)
 		{
 			if(!prev->removeReference())

@@ -164,12 +164,33 @@ unsigned int Color::pack(const Color::Descriptor& outputDesc) const
 * \note		
 *//*-------------------------------------------------------------------*/
 
+// NOON: gamma() and invgamma() run for every pixel and pow() is Symbian's Math::Pow(), which works in software.
+// The n-th root of a number above 0, by Newton's method. The first guess divides the exponent of the number by n.
+static RIfloat root(RIfloat x, int n)
+{
+	union { RIfloat f; RIint32 i; } guess;
+	guess.f = x;
+	guess.i = (guess.i - 0x3f800000) / n + 0x3f800000;
+	RIfloat y = guess.f;
+	for(int step = 0; step < 4; step++)
+	{
+		RIfloat power = y;	// y^(n-1)
+		for(int i = 2; i < n; i++)
+			power *= y;
+		y += (x / power - y) / (RIfloat)n;
+	}
+	return y;
+}
+
 static RIfloat gamma(RIfloat c)
 {
 	if( c <= 0.00304f )
 		c *= 12.92f;
 	else
-		c = 1.0556f * (RIfloat)pow(c, 1.0f/2.4f) - 0.0556f;
+	{
+		c = root(c, 12);	// NOON: pow(c, 1/2.4) is the 12th root to the power of 5
+		c = 1.0556f * (c*c*c*c*c) - 0.0556f;
+	}
 	return c;
 }
 
@@ -178,7 +199,11 @@ static RIfloat invgamma(RIfloat c)
 	if( c <= 0.03928f )
 		c /= 12.92f;
 	else
-		c = (RIfloat)pow((c + 0.0556f)/1.0556f, 2.4f);
+	{
+		c = (c + 0.0556f)/1.0556f;	// NOON: pow(c, 2.4) is c*c times the 5th root squared
+		RIfloat fifth = root(c, 5);
+		c = c*c*fifth*fifth;
+	}
 	return c;
 }
 
