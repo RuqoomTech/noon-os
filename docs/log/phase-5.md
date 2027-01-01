@@ -2,6 +2,23 @@
 
 Newest first. One entry per finished task: date, task, what changed, what's next.
 
+- 2027-01-01 — Tasks 5.20, 5.22 and 5.23, the first Avkon apps
+  ([ADR 0051](../decisions/0051-the-first-avkon-apps.md)).
+  - A ROM with Avkon, its servers, the default theme and S60's own test apps for lists and notes.
+    `t_avkon` starts the servers in Symbian's order, then the apps.
+  - Check: `run.py avkon` compares five pictures: the app, its menu, a list, the second app after
+    the first was closed with its softkey, and a note.
+  - New tools: `skin.py`, `crml.py`, `features.py`, each with tests. The theme's compiler is
+    Symbian's own, built with `g++`.
+  - Found on the way, old faults of Symbian: the icon server gave an icon back without its address;
+    the skin server's memory was empty when a phone has no theme.
+  - Found on the way, faults of 64 bits: the skin server kept places in its shared memory as
+    addresses; Avkon read the settings of its layout from an address that is not a multiple of 8;
+    some casts in Avkon, its key sounds and the state manager.
+  - Slow: the software OpenVG took two powers for each pixel with our 128-bit `pow()`, minutes for
+    a screen. With roots by Newton's method it is done in seconds.
+  - Not done: the 360x800 layout at twice the size (5.19).
+  - Next: that, then stage E.
 - 2026-12-31 — The debug build of Avkon, and CI that sees when it fails.
   - One address in `EIKHFDLG.CPP`, in code only for debug, is whole now (ADR 0046). The debug build
     is complete, and `run.py window --debug` passes.
