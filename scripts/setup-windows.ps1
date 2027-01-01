@@ -19,8 +19,8 @@ $commands = @(
     '# 3. Ninja 1.13.2 (skip if "ninja --version" already prints 1.11 or newer).',
     'winget install --id Ninja-build.Ninja --version 1.13.2 --exact',
     '',
-    '# 4. QEMU, dtc and lz4 from MSYS2 (https://www.msys2.org), called by full path.',
-    'C:\msys64\usr\bin\pacman.exe -S --needed mingw-w64-ucrt-x86_64-qemu mingw-w64-ucrt-x86_64-dtc mingw-w64-x86_64-lz4',
+    '# 4. QEMU, dtc, lz4 and g++ from MSYS2 (https://www.msys2.org), called by full path.',
+    'C:\msys64\usr\bin\pacman.exe -S --needed mingw-w64-ucrt-x86_64-qemu mingw-w64-ucrt-x86_64-dtc mingw-w64-ucrt-x86_64-gcc mingw-w64-x86_64-lz4',
     '',
     '# 5. Git long paths (Symbian paths are deep).',
     'git config --global core.longpaths true'

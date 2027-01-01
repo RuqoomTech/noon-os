@@ -33,6 +33,7 @@ The pinned versions live in `tools.toml`; ADR 0005 explains the choices.
 | LLVM (clang, lld, llvm-objcopy, llvm-readobj, clang-tidy) | 23.1.7 | winget `LLVM.LLVM` |
 | adb (Android platform-tools) | 37.0.3 | winget `Google.PlatformTools` |
 | Ninja | 1.11 or newer | winget, Scoop or MSYS2 |
+| g++ | 11 or newer | MSYS2, `mingw-w64-ucrt-x86_64-gcc`; it builds Symbian's own compiler of themes |
 | QEMU, dtc, lz4 | 11.1+, 1.8.1, 1.10.0 | MSYS2, called by full path |
 | Python | 3.11 or newer | python.org, run as `py -3` |
 

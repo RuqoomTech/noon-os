@@ -76,6 +76,16 @@ match = "minor"
 profiles = ["local", "ci"]
 source = "LLVM"
 
+# Builds Symbian's own tools that run on this PC, such as the skin compiler. The Clang above has no
+# C++ library for Windows. It must be on PATH there: it finds its own DLLs that way.
+[tools."g++"]
+command = "g++"
+args = ["--version"]
+expect = "11"
+match = "min"
+profiles = ["local", "ci"]
+source = "MSYS2 mingw-w64-ucrt-x86_64-gcc; CI: runner image"
+
 # Names the function and line in an exception report (symbian/qemu/baseport/virt/run.py). CI runs no
 # QEMU, so it does not need this.
 [tools.llvm-symbolizer]

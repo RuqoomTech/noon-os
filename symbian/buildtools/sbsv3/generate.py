@@ -181,15 +181,22 @@ STANDALONE = "standalone"  # ours: a program that runs without the full kernel a
 TARGET_TYPES = (*LIBRARY_TYPES, STANDALONE, *ROM_TYPES)
 # Files for a program that Symbian's build made with an extension makefile: where below z/, our tool
 # in RESOURCE_TOOLS, and its source.
-MADE_DATA = {"charconv.dll": [("resource/charconv/basic.snm", "snm.py", "symbian/textandloc/charconvfw/charconv_fw/tools/basic.txt")]}
+MADE_DATA = {"charconv.dll": [("resource/charconv/basic.snm", "snm.py", "symbian/textandloc/charconvfw/charconv_fw/tools/basic.txt")],
+             "featmgrserver.exe": [("private/10205054/features.dat", "features.py",
+                                    "symbian/deviceplatformrelease/foundation_system/sf_config/config/inc/s60_features.xml")]}
 RULES = {".cpp": "cxx", ".s": "as", ".c": "cc"}  # by lower-case extension
 RESOURCE_TOOLS = "symbian/buildtools/resources"
 # A bld.inf can also export into Symbian's own tree. Those files go here, so nothing writes there.
 TREE_EXPORTS = "epoc32/tree"
+INCLUDES = "includes.json"  # what each file includes, kept from one run to the next
 SPELLINGS = "spellings.json"  # headers whose names are written with other capital letters
 # S60's own drawings and pictures. An icon list names them; the first place that has one wins.
 ICON_PLACES = [f"symbian/uiresources/uigraphics/{name}.zip" for name in
                ("Icons/data/Icons", "Icons/data/A_H", "Bitmaps2/data/Bitmaps2", "Bitmaps2/data/A_H")]
+# S60's own compiler of themes, which runs on this PC, and where a theme goes on the device
+SKIN_SOURCES, SKIN_COMPILER = "symbian/uiresources/skins/AknSkins", "tools/AknSkinDescCompiler_NR.exe"
+SKIN_FOLDERS = ("private/10207114/import", "resource/skins")
+SKIN_FLAGS = ["-std=gnu++98", "-O1", "-w", "-static", "-DRD_ENHANCED_SKINNING", "-DRD_SCALABLE_UI", "-D__SERIES60_52__"]
 # Where a resource or picture file goes if its .mmp file does not say. Symbian's build did the same.
 PLUGIN_RESOURCES, RESOURCES = "resource/plugins", "resource/apps"
 
@@ -205,6 +212,8 @@ class Plan:
     names: dict[str, str] = field(default_factory=dict)  # .mmp file -> the folder for its objects
     exports: dict[str, str] = field(default_factory=dict)  # epoc32 path -> source file
     icons: list[symbuild.Icons] = field(default_factory=list)
+    skins: list[symbuild.Skin] = field(default_factory=list)
+    skin_sources: list[str] = field(default_factory=list)  # of the compiler of themes
     execs: str = ""  # the list of system calls, if the kernel has one
     hal: dict[str, tuple[str, str]] = field(default_factory=dict)  # settings -> epoc32 path, option
     roms: list[str] = field(default_factory=list)  # .oby files
@@ -260,13 +269,15 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
         if (root / inf).is_file():
             read_bld_inf(root, inf, index, defines)
     icons: list[symbuild.Icons] = []
+    skins: list[symbuild.Skin] = []
     features: dict[str, symbuild.Macro] = {}
     if header := symbuild.find_real(index, FEATURE_HEADER):
         symbuild.preprocess(root, header, index, features, ["epoc32/include"], FEATURE_HEADER)
     for part in components:
         if part.inf:
-            icons += read_bld_inf(root, f"{part.path}/{part.inf}", index, [*defines, "SBSV2", *PORTED_FEATURES, *features],
-                                  partial=True).icons
+            found = read_bld_inf(root, f"{part.path}/{part.inf}", index, [*defines, "SBSV2", *PORTED_FEATURES, *features], partial=True)
+            icons += found.icons
+            skins += [skin for skin in found.skins if symbuild.find_real(index, f"{skin.folder}/{skin.text}")]  # not one in a .zip
     for archive in (path for path in ICON_PLACES if "Bitmaps" in path and (root / path).is_file()):
         for name in zipfile.ZipFile(root / archive).namelist():  # an .mmp file can name them
             index.add(f"epoc32/s60/bitmaps/{name}", f"{archive}/{name}")
@@ -275,13 +286,17 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
         for name, (path, option) in HAL_SOURCES.items():
             hal[f"{board}/hal/{name}"] = made = (path.format(PurePosixPath(board).name), option)
             index.add(made[0], made[0])  # so that an .mmp can name it
-    mmps = read_bld_inf(root, f"{board}/bld.inf", index, defines).mmps
+    listed_here = read_bld_inf(root, f"{board}/bld.inf", index, defines)
+    mmps = listed_here.mmps
+    icons += listed_here.icons
     if not mmps:
         raise BuildFileError(f"{board}/bld.inf: lists no .mmp files")
 
     plan = Plan(out, variant, f"{board}/{PurePosixPath(board).name}.ld")
     plan.hal = hal
     plan.icons = list({item.target: item for item in icons}.values())  # one bld.inf may include another
+    plan.skins = skins
+    plan.skin_sources = [path for path in index.exact if path.startswith(f"{SKIN_SOURCES}/sdcsrc/")] if skins else []
     for path, source in index.exact.items():
         if path.startswith("epoc32/include/") and path != source:
             if len(index.folded[path.lower()]) > 1:  # they would overwrite each other on Windows
@@ -354,7 +369,7 @@ def make_plan(root: Path, board: str, out: str, defines: list[str], kernel: str 
                 raise BuildFileError(f"{mmp.path}: no .mmp makes {library}")
         if mmp.targettype == STANDALONE and not (root / plan.script).is_file():
             raise BuildFileError(f"{mmp.path}: no linker script {plan.script}")
-    plan.spellings = spellings(root, index, [*made_headers(plan), *EXEC_HEADERS.values()])
+    plan.spellings = spellings(root, index, [*made_headers(plan), *EXEC_HEADERS.values()], root / plan.out / INCLUDES)
     return plan
 
 
@@ -440,10 +455,17 @@ def made_files(mmps: list[ExactMmp]) -> list[str]:
 
 def icon_files(plan: Plan) -> list[str]:
     """The .mif files and the .mbm files beside them, below z/ too."""
-    return [f"{RESOURCES}/{PurePosixPath(icons.target).stem}{end}" for icons in plan.icons for end in (".mif", ".mbm")]
+    return [*(f"{RESOURCES}/{PurePosixPath(icons.target).stem}{end}" for icons in plan.icons for end in (".mif", ".mbm")),
+            *(path for skin in plan.skins for path in skin_files(skin))]
 
 
-def resource_lines(plan: Plan, built: Callable[[str], str]) -> list[str]:
+def skin_files(skin: symbuild.Skin) -> list[str]:
+    """The files of a theme, below z/: what it is made of, its drawings and its pictures."""
+    text, pictures = (f"{folder}/{skin.uid}/{skin.name}" for folder in SKIN_FOLDERS)
+    return [f"{text}.skn", f"{pictures}.mif", f"{pictures}.mbm"]
+
+
+def resource_lines(plan: Plan, built: Callable[[str], str], clang: str | Path) -> list[str]:
     """How the resources and pictures are made. On the device they are in the same folder as in z/ here."""
     lines: list[str] = []
     headers = {PurePosixPath(path).name: path for path in made_headers(plan)}
@@ -451,8 +473,12 @@ def resource_lines(plan: Plan, built: Callable[[str], str]) -> list[str]:
     ported_flags = [*(f"-D{name}" for name in PORTED_FEATURES), "-include", f"{plan.out}/{FEATURE_HEADER}"]
     seen: dict[str, str] = {}  # what is made, and from which file
     for lib in plan.libs:
-        lines += [f"build {esc(f'{plan.out}/z/{path}')}: data {esc(source)} | {RESOURCE_TOOLS}/{tool}\n  tool = {tool}"
-                  for path, tool, source in MADE_DATA.get(lib.target, [])]
+        for path, tool, source in MADE_DATA.get(lib.target, []):
+            lines += [f"build {esc(f'{plan.out}/z/{path}')}: data {esc(source)} | {RESOURCE_TOOLS}/{tool}", f"  tool = {tool}"]
+            if tool == "features.py":
+                lists = [item for item in plan.exports if re.fullmatch(r"epoc32/include/(variant/)?\w+\.hrh", item)]
+                lines[-2] += "".join(f" {esc(f'{plan.out}/{item}')}" for item in lists)
+                lines += [f"  flags = {command('--clang', clang, '--header', f'{plan.out}/{FEATURE_HEADER}', '--', '-I', f'{plan.out}/epoc32/include')}"]
         flags = [*(["-ivfsoverlay", f"{plan.out}/{SPELLINGS}"] if plan.spellings else []), "-DLANGUAGE_SC", "-DLANGUAGE_sc", *(f"-D{name}" for name in DEFINES),
                  *(ported_flags if PORTED.match(lib.path) else []), *(f"-D{macro}" for macro in lib.macros)]
         for folder in [*lib.user, *lib.system]:
@@ -494,6 +520,17 @@ def resource_lines(plan: Plan, built: Callable[[str], str]) -> list[str]:
                   f"  made = {command(*(word for pair in outputs.items() for word in pair))}",
                   f"  name = {icons.target}",
                   f"  icons = {command(*(word for place in places for word in ('--from', place)), '--', *(icons.words or [icons.file]))}"]
+    for skin in plan.skins:
+        skn, mif, mbm = (f"{plan.out}/z/{path}" for path in skin_files(skin))
+        theme = f"{skin.folder}/{skin.text}"
+        archives = [path for path in ICON_PLACES if "Icons" in path]
+        lines += [f"build {' '.join(map(esc, [skn, mif, mbm]))}: skin {esc(theme)} | {esc(f'{plan.out}/{SKIN_COMPILER}')} {tools} "
+                  f"{RESOURCE_TOOLS}/mif.py {RESOURCE_TOOLS}/skin.py " + " ".join(map(esc, archives)),
+                  f"  name = {skin.name}",
+                  f"  flags = {command('--skn', skn, '--mif', mif, *(word for path in archives for word in ('--icons', path)))}"]
+    if plan.skins:
+        lines += [f"build {esc(f'{plan.out}/{SKIN_COMPILER}')}: hostcxx {' '.join(map(esc, plan.skin_sources))} || exports",
+                  f"  flags = {command(*SKIN_FLAGS, '-I', f'{SKIN_SOURCES}/sdcinc', '-I', f'{plan.out}/epoc32/include/mw')}"]
     return lines
 
 
@@ -501,20 +538,43 @@ INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"\r\n]+)[>"]', re.M)
 INCLUDERS = {".h", ".hpp", ".hrh", ".inl", ".rh", ".mmh", ".rss", ".rls", ".ra", ".cpp", ".cia", ".c", ".s", ".hxx", ".bm", ".hbm"}
 
 
-def spellings(root: Path, index: symbuild.FileIndex, made: list[str]) -> dict[str, str]:
+def included_names(root: Path, files: list[str], known: Path) -> set[str]:
+    """What the files include. Opening thousands of files is slow on Windows, so the file `known`
+    keeps what each one had, for as long as its date and size are the same."""
+    try:
+        before = json.loads(known.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        before = {}
+    now = {}
+    for path in files:
+        if PurePosixPath(path).suffix.lower() not in INCLUDERS:
+            continue
+        try:
+            stat = (root / path).stat()
+        except OSError:
+            continue
+        entry = before.get(path)
+        if not entry or entry[:2] != [stat.st_mtime_ns, stat.st_size]:
+            names = {name.decode("latin-1") for name in INCLUDE.findall((root / path).read_bytes())}
+            entry = [stat.st_mtime_ns, stat.st_size, sorted(names)]
+        now[path] = entry
+    if now != before:
+        known.parent.mkdir(parents=True, exist_ok=True)
+        known.write_text(json.dumps(now), encoding="utf-8")
+    return {name for entry in now.values() for name in entry[2]}
+
+
+def spellings(root: Path, index: symbuild.FileIndex, made: list[str], known: Path) -> dict[str, str]:
     """Symbian was built where OpenSystemTrace.h and opensystemtrace.h are one file, and its sources
     write such names as they like. This finds the names that differ from the file's only in their
     letters, so that they work on Linux too."""
-    written = set()
-    for real in set(index.exact.values()):
-        if PurePosixPath(real).suffix.lower() in INCLUDERS and (root / real).is_file():
-            written |= set(INCLUDE.findall((root / real).read_bytes()))
+    written = included_names(root, sorted(set(index.exact.values())), known)
     files: dict[str, list[str]] = {}
     for path in [*index.exact, *made]:
         files.setdefault(PurePosixPath(path).name.lower(), []).append(path)
     found = {}
     for word in written:
-        name = re.sub(r"^(\.\.?/)+", "", word.decode("latin-1").replace("\\", "/"))
+        name = re.sub(r"^(\.\.?/)+", "", word.replace("\\", "/"))
         for path in files.get(PurePosixPath(name).name.lower(), []):
             top, tail = path[:-len(name)], path[-len(name):]
             if tail != name and tail.lower() == name.lower() and top.endswith("/") and top + name not in index.exact:
@@ -586,8 +646,14 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
         f"  command = {command(tools['python'], f'{RESOURCE_TOOLS}/mif.py')} $made $icons",
         "  description = MIF $name",
         "  restat = 1",
+        *(["rule hostcxx",
+           f"  command = {command(tools['g++'])} $flags $in -o $out",
+           "  description = HOSTCXX $out",
+           "rule skin",
+           f"  command = {command(tools['python'], f'{RESOURCE_TOOLS}/skin.py', '--compiler', f'{out}/{SKIN_COMPILER}')} $flags $in",
+           "  description = SKIN $name"] if plan.skins else []),
         "rule data",
-        f"  command = {command(tools['python'])} {RESOURCE_TOOLS}/$tool $in $out",
+        f"  command = {command(tools['python'])} {RESOURCE_TOOLS}/$tool $in $out $flags",
         "  description = DATA $out",
         "rule as",
         f"  command = {command(tools['clang'], *common)} $flags -MMD -MF $out.d -c $in -o $out",
@@ -623,7 +689,7 @@ def ninja_text(plan: Plan, tools: dict[str, str | Path]) -> str:
               for source, (path, option) in plan.hal.items()]
     lines.append("build exports: phony "
                  + " $\n    ".join([*(esc(f"{out}/{path}") for path in plan.exports), *generated]))
-    lines += resource_lines(plan, built)
+    lines += resource_lines(plan, built, tools["clang"])
     lines.append("build headers: phony exports " + " ".join(esc(f"{out}/{path}") for path in made_headers(plan)))
     ready: list[str] = []
     for lib in plan.libs:
@@ -707,11 +773,15 @@ def write_plan(root: Path, plan: Plan, tools: dict[str, str | Path]) -> Path:
     write_if_changed(out / "exports.txt", exports)
     write_if_changed(out / "programs.json", programs_json(root, plan))
     write_if_changed(out / SPELLINGS, spellings_json(plan))
-    if write_if_changed(out / "build.ninja", ninja_text(plan, tools)):
+    steps = ninja_text(plan, tools)
+    before = (out / "build.ninja").read_text(encoding="utf-8") if (out / "build.ninja").is_file() else ""
+    if write_if_changed(out / "build.ninja", steps):
         # llvm-ar adds to an existing library, so one whose source list shrank would keep
         # the old object.
-        for lib in plan.libs:
-            (out / lib.target).unlink(missing_ok=True)
+        same = set(before.split("\nbuild "))
+        for step in steps.split("\nbuild "):
+            if ": ar " in step and step not in same:
+                (root / step.split(": ar ")[0].replace("$ ", " ").replace("$:", ":")).unlink(missing_ok=True)
     return out / "build.ninja"
 
 
@@ -778,7 +848,7 @@ def main() -> int:
                     print(f"  {item}")
         if (plan.missing_sources or plan.missing_folders) and not args.allow_missing:
             raise BuildFileError("files are missing; --allow-missing goes on without them")
-        path = write_plan(REPO, plan, find_tools(["clang", "llvm-ar", "ld-lld"]))
+        path = write_plan(REPO, plan, find_tools(["clang", "llvm-ar", "ld-lld", *(["g++"] if plan.skins else [])]))
     except BuildFileError as err:
         sys.stdout.flush()  # keep the list of missing files above the error
         print(f"FAIL: {err}", file=sys.stderr)

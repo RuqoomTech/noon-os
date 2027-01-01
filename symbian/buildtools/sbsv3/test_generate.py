@@ -21,7 +21,7 @@ import symbuild  # noqa: E402
 
 REPO = generate.REPO
 BOARD = "symbian/qemu/baseport/virt"
-TOOLS = {"python": sys.executable, "clang": "clang", "llvm-ar": "llvm-ar", "ld-lld": "ld.lld"}
+TOOLS = {"python": sys.executable, "clang": "clang", "llvm-ar": "llvm-ar", "ld-lld": "ld.lld", "g++": "g++"}
 
 
 def map_sources() -> dict[str, dict[str, list[str]]]:
@@ -102,7 +102,7 @@ class NanokernelTest(unittest.TestCase):
                                                              "_virt_uhello.exe", "_virt_usertest.exe", "t_leave.exe",
                                                              "t_files.exe", "t_letters.exe", "t_disk.exe", "t_screen.exe", "t_input.exe", "_virt_runner.exe",
                                                              *tests,
-                                                             "sgresource.dll", "t_window.exe", "t_app.exe", "hello.exe",
+                                                             "sgresource.dll", "t_window.exe", "t_app.exe", "t_avkon.exe", "hello.exe",
                                                              "mediaclientaudio.dll", "drmhelper.dll", "esock.dll", "lbs.dll",
                                                              "phoneclient.dll", "rfileloggerclient.dll"])
         text = generate.ninja_text(plan, TOOLS)
@@ -314,6 +314,27 @@ class SmallTreeTest(unittest.TestCase):
         self.assertEqual(made[1], "out/b/z/resource/apps/ui.mif out/b/epoc32/include/ui.mbg out/b/z/resource/apps/ui.mbm")
         self.assertEqual(made[2], "--mif out/b/z/resource/apps/ui.mif --mbg out/b/epoc32/include/ui.mbg")
         self.assertRegex(made[3], r"^--from symbian/ui/part/icons --from \S+Icons\.zip .* -- symbian/ui/part/group/list\.txt$")
+
+    def test_the_boards_own_list_may_have_icons(self) -> None:
+        self.add_component()
+        self.write("board/bld.inf", "PRJ_MMPFILES\nedll\nPRJ_EXTENSIONS\nSTART EXTENSION s60/mifconv\nOPTION TARGETFILE own.mif\n"
+                                    "OPTION SOURCEDIR ../symbian/ui/part/icons\nOPTION SOURCES -c8,8 one.svg\nEND\n")
+        self.assertRegex(generate.ninja_text(self.plan(), TOOLS), r"(?m)^build out/b/z/resource/apps/own\.mif \S+: mif ")
+
+    def test_a_theme(self) -> None:
+        self.add_component()
+        self.assertNotIn("rule skin", generate.ninja_text(self.plan(), TOOLS))  # no need of a compiler for the PC
+        self.write("symbian/ui/part/group/bld.inf", "PRJ_EXTENSIONS\n" + "".join(
+            f"START EXTENSION skins/skingenerator\nOPTION AKNSSKINNAME {name}\nOPTION AKNSSKINREALNAME {name}Skin\n"
+            f"OPTION AKNSSKINUID 101F84B9\nOPTION AKNSSRCDIR ../theme\nEND\n" for name in ("Blue", "Packed")))
+        self.write("symbian/ui/part/theme/Blue.txt", "")  # the other one's text is not there
+        text = generate.ninja_text(self.plan(), TOOLS)
+        made = re.findall(r"^build (.*): skin (\S+) .*\n  name = (.*)\n  flags = (.*)$", text, re.M)
+        self.assertEqual(len(made), 1)
+        self.assertEqual(made[0][:3], ("out/b/z/private/10207114/import/101f84b9/blueskin.skn out/b/z/resource/skins/101f84b9/blueskin.mif "
+                                       "out/b/z/resource/skins/101f84b9/blueskin.mbm", "symbian/ui/part/theme/Blue.txt", "blueskin"))
+        self.assertIn("--icons symbian/uiresources/uigraphics/Icons/data/Icons.zip", made[0][3])
+        self.assertRegex(text, r"(?m)^build out/b/tools/AknSkinDescCompiler_NR\.exe: hostcxx ")
 
     def test_an_export_into_symbians_own_tree_goes_beside_the_headers(self) -> None:
         self.add_component()

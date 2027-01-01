@@ -351,8 +351,10 @@ class Known:
 
 
 def by_library(programs: list[Program]) -> dict[str, Program]:
-    """Programs by the names that a LIBRARY line can have for them, without the ending."""
-    return {PurePosixPath(name).stem.lower(): program for own in (False, True) for program in programs
+    """Programs by the names that a LIBRARY line can have for them, without the ending. Of two with
+    one name, such as AknSkinSrv.exe and AknSkinSrv.dll, it is the DLL."""
+    return {PurePosixPath(name).stem.lower(): program for own in (False, True)
+            for program in sorted(programs, key=lambda program: not program.executable)
             for name in ([program.name] if own else program.facts.get("linkas", []))}
 
 

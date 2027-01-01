@@ -168,9 +168,20 @@ class Icons:
 
 
 @dataclass
+class Skin:
+    """A theme of S60: a START EXTENSION skins/skingenerator block of a bld.inf."""
+
+    text: str = ""  # the name of its .txt file
+    name: str = ""  # of the files on the device
+    uid: str = ""
+    folder: str = ""  # with the text and the theme's own pictures
+
+
+@dataclass
 class Exports:
     count: int = 0
     icons: list[Icons] = field(default_factory=list)
+    skins: list[Skin] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     mmps: list[str] = field(default_factory=list)  # PRJ_MMPFILES, real paths
     test_mmps: list[str] = field(default_factory=list)  # PRJ_TESTMMPFILES
@@ -249,6 +260,7 @@ def parse_bld_inf(
     section = ""
     platforms: list[str] = []
     icons: Icons | None = None  # the open START EXTENSION s60/mifconv
+    skin: Skin | None = None  # the open START EXTENSION skins/skingenerator
     for raw in text.splitlines():
         line = raw.split("//", 1)[0].strip()
         if not line:
@@ -297,8 +309,21 @@ def parse_bld_inf(
             if keyword.upper() == "START" and [word.lower() for word in words] == ["extension", "s60/mifconv"]:
                 icons = Icons("")
                 exports.icons.append(icons)
+            elif keyword.upper() == "START" and [word.lower() for word in words] == ["extension", "skins/skingenerator"]:
+                skin = Skin()
+                exports.skins.append(skin)
             elif keyword.upper() == "END":
-                icons = None
+                icons = skin = None
+            elif skin and keyword.upper() == "OPTION" and len(words) > 1:
+                option, value = words[0].upper(), words[1]
+                if option == "AKNSSKINNAME":
+                    skin.text = f"{value}.txt"
+                elif option == "AKNSSKINREALNAME":
+                    skin.name = value.lower()
+                elif option == "AKNSSKINUID":
+                    skin.uid = value.lower()
+                elif option == "AKNSSRCDIR":
+                    skin.folder = join(here, value)
             elif icons and keyword.upper() == "OPTION" and len(words) > 1:
                 option, value = words[0].upper(), words[1]
                 if option == "TARGETFILE":
@@ -797,6 +822,7 @@ NO_EFFECT_KEYWORDS = {
     "SMPSAFE",  # says the code is safe on several cores; only the old loader's flag uses it
     "ALWAYS_BUILD_AS_ARM",  # ARM rather than Thumb instructions
     "NOEXPORTLIBRARY",  # no library to link with is made here in any case
+    "EXPORTUNFROZEN",  # exports without numbers of its own; every DLL here may have them
     "EPOCALLOWDLLDATA",  # a DLL may have data of its own; the ROM builder allows it
     "STRICTDEPEND",  # how the old build worked out what to compile again
     "UNPAGED",  # keep the program in memory; there is no demand paging yet (Phase 4)
@@ -917,7 +943,7 @@ def read_mmp_exact(
                            "USERINCLUDE", "SYSTEMINCLUDE", "STATICLIBRARY", "LIBRARY", "OPTION", "LINKEROPTION",
                            "FIRSTLIB", *IMAGE_KEYWORDS):
             raise line.error(f"unsupported keyword: {line.text}")
-        if not values and keyword != "NOSTRICTDEF":
+        if not values and keyword not in ("NOSTRICTDEF", "MACRO"):  # a MACRO that a header has defined already, as nothing
             raise line.error(f"{keyword} needs a value")
         if keyword in ("TARGET", "TARGETTYPE", "SOURCEPATH", "FIRSTLIB") and len(values) > 1:
             raise line.error(f"{keyword} takes one value: {line.text}")

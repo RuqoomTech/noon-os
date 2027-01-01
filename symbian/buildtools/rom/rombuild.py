@@ -87,7 +87,15 @@ def wider_pictures(data: bytes) -> bytes:
     return before + bytes(out)
 
 
-CONVERTED = {"text": utf_16, "bitmap": wider_pictures}
+def settings(path: Path) -> bytes:
+    """A file of S60's settings, .crml, as the central repository reads them."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "resources"))
+    import crml
+
+    return crml.read(path)
+
+
+CONVERTED = {"text": lambda path: utf_16(path.read_bytes()), "bitmap": lambda path: wider_pictures(path.read_bytes()), "settings": settings}
 
 
 # --- The description -----------------------------------------------------------------
@@ -398,9 +406,7 @@ class Builder:
                     data = elf2e32.make(self.known.with_exports(file.source), self.linker,
                                         self.elf_folder / f"ram.{file.target.replace(chr(92), '.')}.elf")
                 elif path.is_file():
-                    data = path.read_bytes()
-                    if file.kind in CONVERTED:
-                        data = CONVERTED[file.kind](data)
+                    data = CONVERTED[file.kind](path) if file.kind in CONVERTED else path.read_bytes()
                 else:
                     raise file.where.error(f"{file.source}: no such file")
                 self.sizes[file.target.lower()] = len(data)
